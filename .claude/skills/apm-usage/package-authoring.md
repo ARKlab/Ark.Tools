@@ -172,6 +172,7 @@ resolves it and anchored on the installed plugin root (for example
 `apm install <bundle>` registers these hooks through the same hook merge as a
 source install once the bundle's exact `name#version@sha256:<digest>` key is
 approved in `executables.allow`; otherwise they are skipped with one warning.
+APM orders its own hook entries by source; do not rely on cross-package order; your own entries never move.
 A reinstall whose hooks, MCP or LSP servers are unapproved, denied, or no
 longer shipped removes the ones the bundle registered earlier.
 Packing never executes scripts or translates hook semantics between hosts.
@@ -586,6 +587,11 @@ Review ${input:pr_url} focusing on ${input:focus_areas}.
 When installed as a Claude Code slash command, APM maps `input:` to
 Claude's `arguments:` frontmatter and converts `${input:name}` to `$name`
 placeholders. An `argument-hint` is auto-generated unless one is already set.
+Claude commands also keep `when_to_use`, `disable-model-invocation`,
+`user-invocable`, `disallowed-tools`, `effort`, `context`, `agent`,
+`background`, `shell`, and an authored `arguments` when there is no `input:`.
+`name` and `paths` are dropped, and inline `hooks` are withheld with a warning
+because APM does not yet run frontmatter hooks through executable consent.
 
 For the `copilot` target, prompts deploy to `.github/prompts/<name>.prompt.md`.
 In VS Code, only Local harness sessions load prompt files; the Copilot harness
