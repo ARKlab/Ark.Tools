@@ -130,8 +130,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet
   host: github.com
-  resolved_commit: 2877c712edc20643b72f64e2983b168e6661d607
-  resolved_ref: 2877c712edc20643b72f64e2983b168e6661d607
+  resolved_commit: a273ceb823340c260b796ef49113b399430472a9
+  resolved_ref: a273ceb823340c260b796ef49113b399430472a9
   version: 0.2.6
   virtual_path: plugins/dotnet
   is_virtual: true
@@ -185,8 +185,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-diag
   host: github.com
-  resolved_commit: 2877c712edc20643b72f64e2983b168e6661d607
-  resolved_ref: 2877c712edc20643b72f64e2983b168e6661d607
+  resolved_commit: a273ceb823340c260b796ef49113b399430472a9
+  resolved_ref: a273ceb823340c260b796ef49113b399430472a9
   version: 0.1.3
   virtual_path: plugins/dotnet-diag
   is_virtual: true
@@ -252,8 +252,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-msbuild
   host: github.com
-  resolved_commit: 2877c712edc20643b72f64e2983b168e6661d607
-  resolved_ref: 2877c712edc20643b72f64e2983b168e6661d607
+  resolved_commit: a273ceb823340c260b796ef49113b399430472a9
+  resolved_ref: a273ceb823340c260b796ef49113b399430472a9
   version: 0.1.12
   virtual_path: plugins/dotnet-msbuild
   is_virtual: true
