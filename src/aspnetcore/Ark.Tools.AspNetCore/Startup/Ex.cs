@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -112,20 +113,25 @@ public static class Ex
             {
                 NameClaimTypeRetriever = static (a, b) =>
                 {
-                    if (a is JwtSecurityToken jwt)
+                    // JwtBearer validates with JsonWebTokenHandler by default since .NET 8, so the token is a JsonWebToken
+                    IEnumerable<Claim> claims = a switch
                     {
-                        if (jwt.Claims.Any(static x => x.Type == "http://ark-energy.eu/claims/email"))
-                        {
-                            return "http://ark-energy.eu/claims/email";
-                        }
-                        else if (jwt.Claims.Any(static x => x.Type == ClaimTypes.Email))
-                        {
-                            return ClaimTypes.Email;
-                        }
-                        else if (jwt.Claims.Any(static x => x.Type == "appid") && jwt.Claims.SingleOrDefault(static w => w.Type == "appidacr")?.Value == "1")
-                        {
-                            return "appid";
-                        }
+                        JsonWebToken jwt => jwt.Claims,
+                        JwtSecurityToken jwt => jwt.Claims,
+                        _ => [],
+                    };
+
+                    if (claims.Any(static x => x.Type == "http://ark-energy.eu/claims/email"))
+                    {
+                        return "http://ark-energy.eu/claims/email";
+                    }
+                    else if (claims.Any(static x => x.Type == ClaimTypes.Email))
+                    {
+                        return ClaimTypes.Email;
+                    }
+                    else if (claims.Any(static x => x.Type == "appid") && claims.SingleOrDefault(static w => w.Type == "appidacr")?.Value == "1")
+                    {
+                        return "appid";
                     }
 
                     return ClaimTypes.NameIdentifier;
