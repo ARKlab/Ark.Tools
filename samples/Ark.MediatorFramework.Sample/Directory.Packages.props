@@ -38,7 +38,7 @@
     <PackageVersion Include="Ark.Tools.Solid.SimpleInjector" Version="999.9.9" />
     <PackageVersion Include="Ark.Tools.Solid.Authorization" Version="999.9.9" />
     <PackageVersion Include="Ark.Tools.SystemTextJson" Version="999.9.9" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.2.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Sample dependencies">
