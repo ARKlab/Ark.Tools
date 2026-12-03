@@ -122,7 +122,7 @@
     <PackageVersion Include="DotNetDiag.HealthChecks.Network" Version="10.0.16" />
     <PackageVersion Include="DotNetDiag.HealthChecks.Oracle" Version="10.0.16" />
     <PackageVersion Include="DotNetDiag.HealthChecks.SqlServer" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.UI" Version="10.0.16" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.UI" Version="11.0.1" />
     <PackageVersion Include="DotNetDiag.HealthChecks.UI.Client" Version="10.0.16" />
     <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="10.0.16" />
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
