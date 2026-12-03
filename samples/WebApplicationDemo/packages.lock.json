@@ -676,7 +676,7 @@
           "Azure.Identity": "[1.21.0, )",
           "Azure.Messaging.ServiceBus": "[7.21.0, )",
           "DotNetDiag.HealthChecks.AzureServiceBus": "[10.0.16, )",
-          "DotNetDiag.HealthChecks.Network": "[10.0.16, )",
+          "DotNetDiag.HealthChecks.Network": "[11.0.1, )",
           "DotNetDiag.HealthChecks.SqlServer": "[10.0.16, )",
           "DotNetDiag.HealthChecks.UI.Client": "[10.0.16, )",
           "SSH.NET": "[2026.0.1, )"
@@ -995,9 +995,9 @@
       },
       "DotNetDiag.HealthChecks.Network": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "bXj8TB47dI5JbENUnNrQHt7c8AOmKryPE1UAzdTEK61wX1ujxfPbW4wri92LjXk25xuPrq2QtrpiQ2fk0S4kNw==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "5zypwFoQ2TwvOp//X/NbdBqf51XemYzM08WY/xXjnOP+OehLQsmTPAWtGox9tl0aScznK0c+JolhanzZhPu+1A==",
         "dependencies": {
           "SSH.NET": "2026.0.0"
         }
