@@ -253,18 +253,18 @@
       },
       "DotNetDiag.HealthChecks.UI.Client": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "3OkNnViFX6Y6aGFtEhd/oMw237Aqc8HDMxiUsIxdbax5yHYnmsEnyAIQG3dcZEzkf/G/GCRRd2FvjgxL/3VxLw==",
+        "resolved": "11.0.1",
+        "contentHash": "2fmO7xS3hmE84gonwYpWu74ltLXbZVH5UzkCQ6G9TMW1z5rI7CrC2I3gEUBJ6JE6mPKrj93Q8q4wCmQzY3W3vw==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Core": "10.0.16"
+          "DotNetDiag.HealthChecks.UI.Core": "11.0.1"
         }
       },
       "DotNetDiag.HealthChecks.UI.Core": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "nOeL8CxqNnG/Kf5Aunjr5hYf9C1SB5NcvAAW4PR2fdLJsU7MDN1eV/x6JkRMZQU34aQAyhMaQtT2GSIV4PmS9A==",
+        "resolved": "11.0.1",
+        "contentHash": "X1nAOMmsoCzefiPJq2jnXVmlvy/2ei8GHjapmcPhoSpqv4GdVK+/TqTxB4LrOI7Qht9MW8yQntVtfNao/Ecyhg==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.12"
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15"
         }
       },
       "FluentValidation": {
@@ -572,19 +572,19 @@
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "Ck8nkBxEYPOGtUCp0whKwfE4qAHBnsK0DY1kgZLKvzf7s9xyr4lASa4K4AKNN1VHy7r3Z1Z57U6C0TMzFjD8ig==",
+        "resolved": "10.0.15",
+        "contentHash": "ffxaHVl7BGoq8E233wMQq1AoeQduufEn7Ipj9h0mALmp52UzAA0XNi5eXwbYPbQLU7D6nJSXbbO6uHVkof6HPQ==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.12",
-          "Microsoft.Extensions.Hosting.Abstractions": "10.0.12",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.12",
-          "Microsoft.Extensions.Options": "10.0.12"
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.15",
+          "Microsoft.Extensions.Options": "10.0.15"
         }
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "oN4AYFq+50m7a65GgRxRqjdynWS6kVQAH6gHKRTfsrLP/aH7RvxIQ7139fjbnrxBwzfZQtZRhlcjvEIiRzihrg=="
+        "resolved": "10.0.15",
+        "contentHash": "lmCikcewVyNa7oBLHoES3TF3LscNPDBHuTquo2hOdGLJEmatiWDGKRdz44TrW7QiWXWDQ8kCxgaJ6WmKulcOZQ=="
       },
       "Microsoft.Extensions.FileProviders.Abstractions": {
         "type": "Transitive",
@@ -1408,7 +1408,7 @@
           "DotNetDiag.HealthChecks.AzureServiceBus": "[10.0.16, )",
           "DotNetDiag.HealthChecks.Network": "[10.0.16, )",
           "DotNetDiag.HealthChecks.SqlServer": "[10.0.16, )",
-          "DotNetDiag.HealthChecks.UI.Client": "[10.0.16, )",
+          "DotNetDiag.HealthChecks.UI.Client": "[11.0.1, )",
           "SSH.NET": "[2026.0.1, )"
         }
       },
