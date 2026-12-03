@@ -42,11 +42,11 @@
       },
       "DotNetDiag.HealthChecks.SqlServer": {
         "type": "Direct",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "XdDBXOVV7l6BTntai96jc9lxQUI80/DhFrMmXg0UDPBMxTi8f1EEQvblUz5sa1Tzqizqdbtm/jKqgnK4EKOmAg==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "WsKE7iRSl5ZT9hQmPqVmbRAjuar3buMAXiNyy62GyxK8hC805XcQT9CBDNeOTjDpBplmfyA0OUFk5p7YdP9agQ==",
         "dependencies": {
-          "Microsoft.Data.SqlClient": "7.0.2"
+          "Microsoft.Data.SqlClient": "7.1.2"
         }
       },
       "DotNetDiag.HealthChecks.UI.Client": {
