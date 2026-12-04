@@ -124,7 +124,7 @@
     <PackageVersion Include="DotNetDiag.HealthChecks.SqlServer" Version="10.0.16" />
     <PackageVersion Include="DotNetDiag.HealthChecks.UI" Version="10.0.16" />
     <PackageVersion Include="DotNetDiag.HealthChecks.UI.Client" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="10.0.16" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="11.0.1" />
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
     <!-- SQL -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />

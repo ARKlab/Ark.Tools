@@ -136,16 +136,16 @@
       },
       "DotNetDiag.HealthChecks.UI.Core": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "nOeL8CxqNnG/Kf5Aunjr5hYf9C1SB5NcvAAW4PR2fdLJsU7MDN1eV/x6JkRMZQU34aQAyhMaQtT2GSIV4PmS9A=="
+        "resolved": "11.0.1",
+        "contentHash": "X1nAOMmsoCzefiPJq2jnXVmlvy/2ei8GHjapmcPhoSpqv4GdVK+/TqTxB4LrOI7Qht9MW8yQntVtfNao/Ecyhg=="
       },
       "DotNetDiag.HealthChecks.UI.Data": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "0sKACIKioOjqhLzRHoWffgYWrCxevarfG1Q1DSWo7IWo3wdHd6oVPGDA9fStUHp5F3E9K/RWCDhnMSh2DKGFXg==",
+        "resolved": "11.0.1",
+        "contentHash": "8FKpn4OVTjCBlvPrR1WomHl4fKhxrZ90f6Yo6hf5SGFL4Yo7ZG6AvOEcRuLWz8QK/jytvh6jRJmnKaeu+0FozQ==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Core": "10.0.16",
-          "Microsoft.EntityFrameworkCore": "10.0.12"
+          "DotNetDiag.HealthChecks.UI.Core": "11.0.1",
+          "Microsoft.EntityFrameworkCore": "10.0.15"
         }
       },
       "Flurl": {
@@ -252,22 +252,22 @@
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "e7OrVN8U5yr4kuwdTHWBHGVQIVsGfMkAr0Ej1/BnrS989Q0XBVANpIzNZ2bc1GvMZ0/XwMt5InTnmKskxGy99Q==",
+        "resolved": "10.0.15",
+        "contentHash": "cp0ocqFrk6SXPy5xAI4gf2RlTk7jO4LcybDGWKp5F5zjPKyn2fEulElXIrCWreQFe8/4u01xoVhscrabhOOnhw==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.12",
-          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.12"
+          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.15",
+          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.15"
         }
       },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "kDrux7T6C3V/YYYe2LXr7x6AEsVyq5Y2YoTE9er1SwbDtap3z1g8RgxNh5eKQVyB4T+DKvBBJ4Ezd/VZzJQJZg=="
+        "resolved": "10.0.15",
+        "contentHash": "aLHlTnngp1CcWF5gWbqNwcfROjINCaQVKoySCFpl8O/EQaCdvtW+miv9KoSpKDtWIN+W7lZ8yr4KnbK3hp9oYQ=="
       },
       "Microsoft.EntityFrameworkCore.Analyzers": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "Kd4o2oO1A6dfKxjz5LS16QyLtpCFTUiFWwmBABETAXRsSImBdRdWeKjSgbbRhAMiV3a3/nWr95ZtzClT4uaADQ=="
+        "resolved": "10.0.15",
+        "contentHash": "13C007jEmO1JVsoJ+Vvn0AzOaR5bpGsDsaOB9nQt6denQR8hmv1eWmQ0qGarvz+1Zu5b511uF74A90BQigdYHA=="
       },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Transitive",
@@ -287,10 +287,10 @@
       },
       "Microsoft.EntityFrameworkCore.InMemory": {
         "type": "Transitive",
-        "resolved": "10.0.12",
-        "contentHash": "zpyIER4WRE4wslktQWBi6aD2DbX6AwOVmMar5yO0tbswQ/vh772Ot2j+1f0/1Nxk98WSRmssLQhRpxWZPk7g+w==",
+        "resolved": "10.0.15",
+        "contentHash": "gUn1xV1AR+dum+f4unK4G48rkScxxt9TSkYsu6B2NWPCMJJjo0nMD64z9Xb5Cd7L+SVBtdrwaexao6PhS+704w==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "10.0.12"
+          "Microsoft.EntityFrameworkCore": "10.0.15"
         }
       },
       "Microsoft.EntityFrameworkCore.Relational": {
@@ -646,7 +646,7 @@
           "Asp.Versioning.Mvc.ApiExplorer": "[10.2.1, )",
           "Asp.Versioning.OData.ApiExplorer": "[10.2.1, )",
           "DotNetDiag.HealthChecks.UI": "[10.0.16, )",
-          "DotNetDiag.HealthChecks.UI.InMemory.Storage": "[10.0.16, )",
+          "DotNetDiag.HealthChecks.UI.InMemory.Storage": "[11.0.1, )",
           "FluentValidation": "[12.2.0, )",
           "Hellang.Middleware.ProblemDetails": "[6.5.1, )",
           "Microsoft.AspNetCore.OData": "[10.0.0-preview.2, )",
@@ -1033,12 +1033,12 @@
       },
       "DotNetDiag.HealthChecks.UI.InMemory.Storage": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "6CWE4f1msAQ9l71v/+VrzSMlVWgIQNflNqpDxtkcAMNI9jLOfY9N25A6cm/WG9jtx2hSotepUNNWUp6BXh7/yA==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "SWrp1Rshhidg6EHAnz0+xgDJxePipk4y2mnO5qBEILO9b5E+e3sQEv3SBEG+Ky/6m7ea6j9tD3rLNygm8lJ/XA==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Data": "10.0.16",
-          "Microsoft.EntityFrameworkCore.InMemory": "10.0.12"
+          "DotNetDiag.HealthChecks.UI.Data": "11.0.1",
+          "Microsoft.EntityFrameworkCore.InMemory": "10.0.15"
         }
       },
       "FluentValidation": {
