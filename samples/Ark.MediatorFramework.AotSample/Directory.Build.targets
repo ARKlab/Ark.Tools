@@ -2,6 +2,13 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
 
 
+  <!-- SqlClient 8 bootstraps authentication by reflection (app.config handlers, Azure extension discovery), which Native AOT cannot keep.
+       Turn both off at publish time. To use Entra ID authentication, register the provider with SqlAuthenticationProvider.SetProvider at startup. -->
+  <ItemGroup Label="SqlClient Native AOT" Condition="'$(PublishAot)' == 'true'">
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAppConfig" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAzureExtensionDiscovery" Value="false" Trim="true" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing Platform Settings" Condition="'$(IsTestProject)' == 'true'">
     <PackageReference Include="MSTest.TestAdapter" />
     <PackageReference Include="MSTest.TestFramework" />
