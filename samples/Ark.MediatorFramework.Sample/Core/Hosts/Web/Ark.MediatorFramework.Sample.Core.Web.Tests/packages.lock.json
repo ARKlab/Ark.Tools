@@ -16,9 +16,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.342, )",
-        "resolved": "3.0.342",
-        "contentHash": "g8p2VDRGOui0eTVEOG0MOS6ib4IPNVDwSSier3o95S1xeJltMF8ntpuBWzzmn6A6Y5a0VcEmeGkrMLNXPs/QeQ=="
+        "requested": "[3.0.343, )",
+        "resolved": "3.0.343",
+        "contentHash": "dhLA2PLB5baQSVLk80XFl30rB07Mznl2q9qa7N3a/xfcxj44E6KtmlqW5iZFJ2sjLd/2JxzYy+LXFmuOuoumzA=="
       },
       "Microsoft.AspNetCore.TestHost": {
         "type": "Direct",
@@ -1202,16 +1202,16 @@
       },
       "protobuf-net": {
         "type": "Transitive",
-        "resolved": "3.4.40",
-        "contentHash": "Gds96uOs0bZlDfLIYHRMee1xmrWxUTLM9HSOlDzUmyzkTGDcMWw3Lgx9TPUxD94r+/E/Y9OEL5Cf3PiTHn9bfw==",
+        "resolved": "3.4.51",
+        "contentHash": "6t2MsLvFpW+f4ck9hFnlW6Vnh1wJI5LbcNsoXoGV5Nt5wP7OtAe6LyOUwHi+4QNpMBLNdooW96mErWw/rAiy8w==",
         "dependencies": {
-          "protobuf-net.Core": "3.4.40"
+          "protobuf-net.Core": "3.4.51"
         }
       },
       "protobuf-net.Core": {
         "type": "Transitive",
-        "resolved": "3.4.40",
-        "contentHash": "UDQ8fbEKqpQktJfFyqkZ22S7P01sJWNmqkYjzbwZdZUHFwHIDigmWIzxmExF7NjbNoTqmv2Dfsu3rOpRHXK5EA=="
+        "resolved": "3.4.51",
+        "contentHash": "mMnvIjzaWYJ7aiiImpEwfH7hZduJSoHbGEQX2jyNTWnzVZJLcne4ZstkHd+0zlcgJYvYCqJx9eW08VjNPgm6ZQ=="
       },
       "protobuf-net.Grpc": {
         "type": "Transitive",
@@ -1454,7 +1454,7 @@
           "Azure.Extensions.AspNetCore.Configuration.Secrets": "[1.5.2, )",
           "Azure.Identity": "[1.21.0, )",
           "Microsoft.Identity.Web": "[4.18.0, )",
-          "Scalar.AspNetCore": "[3.2.1, )",
+          "Scalar.AspNetCore": "[3.3.0, )",
           "Swashbuckle.AspNetCore.SwaggerUI": "[11.0.1, )",
           "protobuf-net.Grpc.AspNetCore.Reflection": "[1.3.14, )"
         }
@@ -1575,7 +1575,7 @@
         "dependencies": {
           "Ark.Tools.Outbox": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "protobuf-net": "[3.4.40, )"
+          "protobuf-net": "[3.4.51, )"
         }
       },
       "ark.tools.mediatorframework.grpc": {
@@ -1696,7 +1696,7 @@
           "Google.Protobuf": "[3.36.2, )",
           "NodaTime": "[3.3.7, )",
           "NodaTime.Serialization.Protobuf": "[2.0.2, )",
-          "protobuf-net": "[3.4.40, )"
+          "protobuf-net": "[3.4.51, )"
         }
       },
       "ark.tools.nodatime.systemtextjson": {
@@ -1969,9 +1969,9 @@
       },
       "Scalar.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[3.2.1, )",
-        "resolved": "3.2.1",
-        "contentHash": "wGrsLOwWvTffOeOLkvNFQFuRVClo4EOADsEby490Hze/5eIxrSkAzqmZ8slJDMRiRrKRoyBzijzTlHS0KSDzyA=="
+        "requested": "[3.3.0, )",
+        "resolved": "3.3.0",
+        "contentHash": "QlSfwIKJLpjIT8NO1gkKjlrqnt087UDIFZu267a9WEA/4nIH6fVYFn7Rr60mytmvce7pQpxAt0Tgp7t1MRaCHQ=="
       },
       "Swashbuckle.AspNetCore.SwaggerUI": {
         "type": "CentralTransitive",

@@ -28,9 +28,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.342, )",
-        "resolved": "3.0.342",
-        "contentHash": "g8p2VDRGOui0eTVEOG0MOS6ib4IPNVDwSSier3o95S1xeJltMF8ntpuBWzzmn6A6Y5a0VcEmeGkrMLNXPs/QeQ=="
+        "requested": "[3.0.343, )",
+        "resolved": "3.0.343",
+        "contentHash": "dhLA2PLB5baQSVLk80XFl30rB07Mznl2q9qa7N3a/xfcxj44E6KtmlqW5iZFJ2sjLd/2JxzYy+LXFmuOuoumzA=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -1458,8 +1458,8 @@
       },
       "Rebus": {
         "type": "Transitive",
-        "resolved": "8.10.0",
-        "contentHash": "QPXaG5H1xU+ybiWiHI2NPRw820k8a/bR7RUq+gQ0P3nxqZqBpNbsyj1YFmsacSwjJHT0z8yZiKW79u+X6gKahw==",
+        "resolved": "8.11.0",
+        "contentHash": "AsBBEfRC6iMZEP2CaPixGchE9KBVhc397lNcTZn3OKx0BYjmESohasOIsg2ha6AcymWML6zq2F7u58xbeQ7MaA==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.4"
         }
@@ -2131,7 +2131,7 @@
           "Ark.Tools.SimpleInjector": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
           "Azure.Messaging.ServiceBus": "[7.21.0, )",
-          "Rebus": "[8.10.0, )",
+          "Rebus": "[8.11.0, )",
           "Rebus.AzureBlobs": "[1.1.0, )",
           "Rebus.AzureServiceBus": "[10.7.1, )",
           "Rebus.NLog": "[6.0.0, )",
