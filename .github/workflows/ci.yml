@@ -62,7 +62,7 @@ jobs:
           --health-timeout=2s
           --health-retries=60
       sftp:
-        image: atmoz/sftp:alpine@sha256:c5fb9e4beb8b7054a4c0b65c5e11df47cc20da95ad6002e88aecff62bab06372
+        image: atmoz/sftp:alpine@sha256:30f6580882b37548d7a2ebc852aa632c623565e5badf2a3dace243e1008a7290
         ports:
           - 2222:22
         # Service containers take no command; the image reads the same user spec from SFTP_USERS.
