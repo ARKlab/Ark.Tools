@@ -130,7 +130,6 @@
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
     <!-- SQL -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <!-- AUTH -->
@@ -138,8 +137,6 @@
     <PackageVersion Include="Auth0.ManagementApi" Version="10.7.0" />
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.93.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
-    <!-- Keep the broker from Microsoft.Data.SqlClient.Extensions.Azure on the same version as MSAL. -->
-    <PackageVersion Include="Microsoft.Identity.Client.Broker" Version="4.93.0" />
     <PackageVersion Include="JWT" Version="12.0.0" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.25.0" />

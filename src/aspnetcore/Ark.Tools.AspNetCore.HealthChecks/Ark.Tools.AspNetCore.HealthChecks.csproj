@@ -35,8 +35,6 @@
 		<PackageReference Include="DotNetDiag.HealthChecks.AzureServiceBus" />
 		<PackageReference Include="DotNetDiag.HealthChecks.Network" />
 		<PackageReference Include="DotNetDiag.HealthChecks.SqlServer" />
-		<!-- SqlClient 8 loads Entra ID authentication from this package by reflection; keeps "Authentication=Active Directory ..." working in SQL health checks. -->
-		<PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" TreatAsUsed="true" />
 		<PackageReference Include="DotNetDiag.HealthChecks.UI.Client" />
 		<PackageReference Include="SSH.NET" />
 		<PackageReference Include="Azure.Messaging.ServiceBus" />
