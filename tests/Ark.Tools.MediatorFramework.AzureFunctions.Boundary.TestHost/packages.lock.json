@@ -452,15 +452,6 @@
           "Microsoft.Extensions.Options": "10.0.13"
         }
       },
-      "Microsoft.Identity.Client.Broker": {
-        "type": "Transitive",
-        "resolved": "4.92.0",
-        "contentHash": "9tJPOC77rIiRZHREdRRgOV6aJcqB/9fs6f6fhxu65emrD+Q5HWTjOskMS75/n1HEh/ng3qotXFSpYyNEyqWs+Q==",
-        "dependencies": {
-          "Microsoft.Identity.Client": "4.92.0",
-          "Microsoft.Identity.Client.NativeInterop": "0.20.7"
-        }
-      },
       "Microsoft.Identity.Client.NativeInterop": {
         "type": "Transitive",
         "resolved": "0.20.7",
@@ -566,6 +557,7 @@
           "DotNetDiag.HealthChecks.Network": "[11.0.1, )",
           "DotNetDiag.HealthChecks.SqlServer": "[11.0.1, )",
           "DotNetDiag.HealthChecks.UI.Client": "[11.0.1, )",
+          "Microsoft.Data.SqlClient.Extensions.Azure": "[8.0.0, )",
           "SSH.NET": "[2026.0.1, )"
         }
       },
@@ -1234,6 +1226,16 @@
         "contentHash": "qZ/W3LlpFZS3ld7vHQLKNWOvPvrXbFwSmAKcwS/j5NKpNKzLYMSPuGAxGrhmO07ww0kSJkCYxrEP7dBey/f6eA==",
         "dependencies": {
           "Microsoft.IdentityModel.Abstractions": "8.14.0"
+        }
+      },
+      "Microsoft.Identity.Client.Broker": {
+        "type": "CentralTransitive",
+        "requested": "[4.93.0, )",
+        "resolved": "4.93.0",
+        "contentHash": "nMuND8Qn3NOkXN4wl775U8cEWBM7ACaIuQkGmMRrqCLaAUdnrRVL3n4S+flFLpbfHyRvb/uskoc9VoE1iOKXRA==",
+        "dependencies": {
+          "Microsoft.Identity.Client": "4.93.0",
+          "Microsoft.Identity.Client.NativeInterop": "0.20.7"
         }
       },
       "Microsoft.Identity.Client.Extensions.Msal": {

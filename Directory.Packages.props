@@ -19,7 +19,7 @@
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
-    <!-- CVE-2026-128145: Microsoft.IdentityModel.Tokens (10.0.2) and Microsoft.Data.SqlClient (9.0.21) bring older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
+    <!-- CVE-2026-128145: Microsoft.IdentityModel.Tokens and Microsoft.Data.SqlClient bring older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
@@ -138,6 +138,8 @@
     <PackageVersion Include="Auth0.ManagementApi" Version="10.7.0" />
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.93.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
+    <!-- Keep the broker from Microsoft.Data.SqlClient.Extensions.Azure on the same version as MSAL. -->
+    <PackageVersion Include="Microsoft.Identity.Client.Broker" Version="4.93.0" />
     <PackageVersion Include="JWT" Version="12.0.0" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.25.0" />

@@ -1744,6 +1744,7 @@
           "DotNetDiag.HealthChecks.Network": "[11.0.1, )",
           "DotNetDiag.HealthChecks.SqlServer": "[11.0.1, )",
           "DotNetDiag.HealthChecks.UI.Client": "[11.0.1, )",
+          "Microsoft.Data.SqlClient.Extensions.Azure": "[8.0.0, )",
           "SSH.NET": "[2026.0.1, )"
         }
       },
