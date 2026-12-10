@@ -19,6 +19,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- SqlClient 8 discovers authentication providers by reflection; trimmed apps turn the discovery off at publish time.
+         Entra ID authentication would need an explicitly registered provider. -->
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAppConfig" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAzureExtensionDiscovery" Value="false" Trim="true" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/common/Ark.Tools.Nodatime.Dapper/Ark.Tools.Nodatime.Dapper.csproj" />
     <ProjectReference Include="../../src/resourcewatcher/Ark.Tools.ResourceWatcher.Sql/Ark.Tools.ResourceWatcher.Sql.csproj" />
   </ItemGroup>

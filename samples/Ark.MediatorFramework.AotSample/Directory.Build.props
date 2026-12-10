@@ -32,4 +32,11 @@
   </PropertyGroup>
 
 
+  <!-- SqlClient 8 discovers authentication providers by reflection; Native AOT hosts turn the discovery off at publish time.
+       To use Entra ID authentication, reference Microsoft.Data.SqlClient.Extensions.Azure and register its provider explicitly. -->
+  <ItemGroup Label="SqlClient Native AOT" Condition="'$(PublishAot)' == 'true'">
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAppConfig" Value="false" Trim="true" />
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.EnableAzureExtensionDiscovery" Value="false" Trim="true" />
+  </ItemGroup>
+
 </Project>
