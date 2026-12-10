@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- Ark.Tools packages now require `Microsoft.Bcl.Cryptography` 10.0.16 or later. Earlier 10.0.x versions, which `Microsoft.IdentityModel.Tokens` brings in, have a high-severity denial-of-service vulnerability (CVE-2026-128145).
+
 ### Changed
 
 - **Breaking:** `Ark.Tools.AspNetCore` and `Ark.Tools.AspNetCore.Swashbuckle` move to Swashbuckle.AspNetCore 11, which uses OpenAPI.NET (`Microsoft.OpenApi`) 3. Custom Swashbuckle filters must follow the [Swashbuckle v11 migration guide](https://github.com/domaindrivendev/Swashbuckle.AspNetCore/blob/master/docs/migrating-to-v11.md), for example response content is now `IDictionary<string, IOpenApiMediaType>`. `Microsoft.AspNetCore.OpenApi` 10 only supports OpenAPI.NET 2, so one application cannot use the MVC startups and the `Ark.Tools.MediatorFramework.MinimalApi` OpenAPI documents together. If you pin `Microsoft.OpenApi` 2.x with central package management, remove the pin for projects that use `Ark.Tools.AspNetCore`.
