@@ -52,6 +52,58 @@ public sealed class SdkPackageTests
     }
 
     /// <summary>
+    /// Ensures the injected Ark.Tools.Build reference is private by default, so packed libraries do not impose the
+    /// build policy on NuGet consumers, and public only with EnableArkToolsBuildTransitive=true.
+    /// </summary>
+    [TestMethod]
+    public async Task SdkBuildReferenceIsPrivateUnlessTransitiveIsEnabled()
+    {
+        var fixtureRoot = Path.Join(_root, "artifacts", "sdk-build-reference-privacy");
+        var feed = _prepareSdkFixture(fixtureRoot);
+
+        using var packable = await _evaluateSdkAsync(fixtureRoot, feed, "packable", "Consumer.csproj", _createSdkCSharpProject());
+        Assert.AreEqual("all", _getPackageReferences(packable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets"));
+
+        using var transitiveInBody = await _evaluateSdkAsync(
+            fixtureRoot,
+            feed,
+            "transitive-in-body",
+            "Consumer.csproj",
+            _createSdkCSharpProject("<EnableArkToolsBuildTransitive>true</EnableArkToolsBuildTransitive>"));
+        Assert.AreEqual("", _getPackageReferences(transitiveInBody)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+
+        using var transitive = await _evaluateSdkAsync(
+            fixtureRoot,
+            feed,
+            "transitive",
+            "Consumer.csproj",
+            _createSdkCSharpProject(),
+            directoryProperties: "<EnableArkToolsBuildTransitive>true</EnableArkToolsBuildTransitive>");
+        Assert.AreEqual("", _getPackageReferences(transitive)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+
+        CollectionAssert.DoesNotContain(await _packDependencyIdsAsync(fixtureRoot, "packable"), "Ark.Tools.Build");
+        CollectionAssert.Contains(await _packDependencyIdsAsync(fixtureRoot, "transitive"), "Ark.Tools.Build");
+    }
+
+    private static async Task<string?[]> _packDependencyIdsAsync(string fixtureRoot, string scenario)
+    {
+        var scenarioRoot = Path.Join(fixtureRoot, scenario);
+        var output = Path.Join(scenarioRoot, "nupkg");
+        await _runAsync(
+            "dotnet",
+            $"pack \"{Path.Join(scenarioRoot, "Consumer.csproj")}\" -c Release -o \"{output}\" -p:PackageVersion=1.0.0 -p:RestoreConfigFile=\"{Path.Join(scenarioRoot, "NuGet.Config")}\" -p:RestoreLockedMode=false",
+            _createSdkEnvironment(fixtureRoot));
+        using var archive = await ZipFile.OpenReadAsync(Path.Join(output, "Consumer.1.0.0.nupkg")).ConfigureAwait(false);
+        var nuspecEntry = archive.Entries.Single(static entry => entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
+        await using var nuspecStream = await nuspecEntry.OpenAsync().ConfigureAwait(false);
+        var nuspec = await XDocument.LoadAsync(nuspecStream, LoadOptions.None, CancellationToken.None).ConfigureAwait(false);
+        return nuspec.Descendants()
+            .Where(static element => element.Name.LocalName == "dependency")
+            .Select(static element => (string?)element.Attribute("id"))
+            .ToArray();
+    }
+
+    /// <summary>
     /// Ensures the SDK package carries repository provenance without provider-specific Source Link packages.
     /// </summary>
     [TestMethod]

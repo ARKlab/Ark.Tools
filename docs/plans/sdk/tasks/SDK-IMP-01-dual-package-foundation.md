@@ -61,6 +61,8 @@ and stale global-package-cache content can hide packaging defects.
   `IsImplicitlyDefined=true`.
 - `EnableArkToolsBuild=false` prevents the implicit Build reference and imports.
 - `Ark.Tools.Build` is public in the consumer assets file and packed nuspec.
+  (Superseded by the SDK-24 revision: private by default, public only with
+  `EnableArkToolsBuildTransitive=true`.)
 - A control SDK package with only a nuspec dependency does not import Build
   assets.
 - Direct Build consumption does not evaluate the canonical implementation

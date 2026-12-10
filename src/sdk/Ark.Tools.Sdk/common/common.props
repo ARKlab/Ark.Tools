@@ -68,7 +68,11 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_ArkToolsSdkSourceBuild)' != 'true' and '$(EnableArkToolsBuild)' != 'false'">
-    <PackageReference Include="Ark.Tools.Build" Version="$(Version)" IsImplicitlyDefined="true" />
+    <PackageReference Include="Ark.Tools.Build" Version="$(Version)" IsImplicitlyDefined="true">
+      <!-- Private by default so a packed library does not impose the build policy on its NuGet consumers.
+           EnableArkToolsBuildTransitive=true lets the policy flow to downstream projects that omit the SDK. -->
+      <PrivateAssets Condition="'$(EnableArkToolsBuildTransitive)' != 'true'">all</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
 
 
