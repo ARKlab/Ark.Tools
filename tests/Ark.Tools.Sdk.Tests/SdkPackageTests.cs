@@ -52,6 +52,47 @@ public sealed class SdkPackageTests
     }
 
     /// <summary>
+    /// Ensures the injected Ark.Tools.Build reference is private for packable projects, so packed libraries do not
+    /// impose the build policy on NuGet consumers, and stays transitive for non-packable projects.
+    /// </summary>
+    [TestMethod]
+    public async Task SdkBuildReferenceIsPrivateOnlyForPackableProjects()
+    {
+        var fixtureRoot = Path.Join(_root, "artifacts", "sdk-build-reference-privacy");
+        var feed = _prepareSdkFixture(fixtureRoot);
+
+        using var packable = await _evaluateSdkAsync(fixtureRoot, feed, "packable", "Consumer.csproj", _createSdkCSharpProject());
+        Assert.AreEqual("all", _getPackageReferences(packable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets"));
+
+        using var notPackable = await _evaluateSdkAsync(
+            fixtureRoot,
+            feed,
+            "not-packable",
+            "Consumer.csproj",
+            _createSdkCSharpProject("<IsPackable>false</IsPackable>"));
+        Assert.AreEqual("", _getPackageReferences(notPackable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+
+        using var test = await _evaluateSdkAsync(fixtureRoot, feed, "test", "Consumer.Tests.csproj", _createSdkTestProject());
+        Assert.AreEqual("", _getPackageReferences(test)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+
+        var packableRoot = Path.Join(fixtureRoot, "packable");
+        var output = Path.Join(packableRoot, "nupkg");
+        await _runAsync(
+            "dotnet",
+            $"pack \"{Path.Join(packableRoot, "Consumer.csproj")}\" -c Release -o \"{output}\" -p:PackageVersion=1.0.0 -p:RestoreConfigFile=\"{Path.Join(packableRoot, "NuGet.Config")}\" -p:RestoreLockedMode=false",
+            _createSdkEnvironment(fixtureRoot));
+        using var archive = await ZipFile.OpenReadAsync(Path.Join(output, "Consumer.1.0.0.nupkg")).ConfigureAwait(false);
+        var nuspecEntry = archive.Entries.Single(static entry => entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
+        await using var nuspecStream = await nuspecEntry.OpenAsync().ConfigureAwait(false);
+        var nuspec = await XDocument.LoadAsync(nuspecStream, LoadOptions.None, CancellationToken.None).ConfigureAwait(false);
+        var dependencies = nuspec.Descendants()
+            .Where(static element => element.Name.LocalName == "dependency")
+            .Select(static element => (string?)element.Attribute("id"))
+            .ToArray();
+        CollectionAssert.DoesNotContain(dependencies, "Ark.Tools.Build");
+    }
+
+    /// <summary>
     /// Ensures the SDK package carries repository provenance without provider-specific Source Link packages.
     /// </summary>
     [TestMethod]

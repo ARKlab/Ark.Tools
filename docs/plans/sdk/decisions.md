@@ -36,7 +36,7 @@ Status: **design decisions complete; ready for implementation planning**.
 | SDK-21 | DECIDED | B — SDK bans plus consumer `AdditionalFiles` and suppressions. |
 | SDK-22 | DECIDED | A — build-breaking policy changes follow semantic versioning. |
 | SDK-23 | DECIDED | B — migrate ReferenceProject category by category. |
-| SDK-24 | DECIDED | A — public transitive policy, limited to sane defaults. |
+| SDK-24 | REVISED | A, private for packable projects — public transitive policy only in projects that are not packable. |
 | SDK-25 | DECIDED | A — narrow public safety baseline with project opt-outs. |
 
 ## SDK-01 — Distribution model
@@ -251,10 +251,23 @@ Neither option protects a referenced project that omitted the SDK, because
 NuGet dependency assets flow from dependencies to consumers, never backwards.
 An isolated project also receives nothing.
 
-`Ark.Tools.Build` remains a public dependency of packed libraries. Its
-`buildTransitive` assets therefore reach downstream package consumers. The
-package is restricted by the SDK-25 safety criteria and every included default
-has an override or escape hatch.
+### Revision — private for packable projects
+
+The original decision kept `Ark.Tools.Build` a public dependency of packed
+libraries, so its `buildTransitive` assets reached external package consumers.
+That imposed `TreatWarningsAsErrors`, `Nullable`, analyzer configuration and the
+other baseline settings on projects outside ARK, and every packed library had to
+override the reference by hand to avoid it.
+
+The SDK now sets `PrivateAssets="all"` on the injected reference when
+`IsPackable` is `true`. Item metadata is evaluated after all properties, so the
+condition sees the final value, including one set in the project body or the
+default from the NuGet pack targets. Packed libraries no longer list
+`Ark.Tools.Build` as a dependency. Projects that are not packable keep the
+public reference, so policy still flows to their downstream project references.
+The cost is that a project referencing a packable library without the SDK no
+longer receives the policy through it; SDK-presence validation covers that gap.
+The package stays restricted by the SDK-25 safety criteria.
 
 SDK activation is still validated because transitive flow is directional:
 referenced and isolated projects do not inherit policy from their consumers.

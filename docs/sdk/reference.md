@@ -32,9 +32,13 @@ Add it alongside the primary project SDK:
 </Project>
 ```
 
-The SDK injects the matching `Ark.Tools.Build` package. Its build assets flow
-to downstream package consumers, but SDK-only package references and test
-behavior do not. Add the SDK to every project that needs the complete profile.
+The SDK injects the matching `Ark.Tools.Build` package. In a project that is
+not packable (`IsPackable=false`, for example test projects) its build assets
+flow to downstream projects. In a packable project the reference is private, so
+the packed library does not list `Ark.Tools.Build` as a dependency and does not
+impose the build policy on its NuGet consumers. SDK-only package references and
+test behavior never flow. Add the SDK to every project that needs the complete
+profile.
 
 Set `EnableArkToolsBuild=false` before SDK props are evaluated to disable the
 entire profile. Individual capabilities can be disabled with the switches in
@@ -200,7 +204,8 @@ generated TRX, dump, and coverage artifacts.
 
 ## Package capabilities
 
-`Ark.Tools.Sdk` injects these private, exact package references:
+`Ark.Tools.Sdk` injects these exact package references. All are private,
+except `Ark.Tools.Build` in a project that is not packable:
 
 | Package | Condition |
 | --- | --- |

@@ -128,8 +128,11 @@ Ark.Tools.Sdk.nupkg
 ```
 
 The production implementation must use an SDK-owned constant version rather
-than deriving it from consumer CPM. The reference remains public so
-`Ark.Tools.Build` flows through project and package dependencies.
+than deriving it from consumer CPM. The reference is private
+(`PrivateAssets="all"`) when `IsPackable` is `true`, so a packed library does
+not carry `Ark.Tools.Build` to its NuGet consumers. It stays public in projects
+that are not packable, so `Ark.Tools.Build` flows through their project
+dependencies.
 `EnableArkToolsBuild=false`, set before SDK props evaluation, removes the
 implicit package and its imports.
 
@@ -201,8 +204,9 @@ A local restore experiment with .NET SDK 10.0.100 verified:
    project. Every project still needs the SDK unless it has a downstream
    dependency path carrying `Ark.Tools.Build`.
 4. Leaving the reference transitive also writes `Ark.Tools.Build` as a
-   dependency when the project is packed, so its deliberately limited baseline
-   reaches external package consumers.
+   dependency when the project is packed, so its baseline would reach external
+   package consumers. The SDK therefore makes the reference private in
+   packable projects (SDK-24 revision).
 5. Making `Ark.Tools.Build` an ordinary dependency of the SDK nuspec downloads
    it only for SDK resolution; it does not place it in the project assets file
    or import its build assets.
