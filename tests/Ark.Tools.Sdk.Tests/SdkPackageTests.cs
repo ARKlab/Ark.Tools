@@ -52,11 +52,11 @@ public sealed class SdkPackageTests
     }
 
     /// <summary>
-    /// Ensures the injected Ark.Tools.Build reference is private for packable projects, so packed libraries do not
-    /// impose the build policy on NuGet consumers, and stays transitive for non-packable projects.
+    /// Ensures the injected Ark.Tools.Build reference is private by default, so packed libraries do not impose the
+    /// build policy on NuGet consumers, and public only with EnableArkToolsBuildTransitive=true.
     /// </summary>
     [TestMethod]
-    public async Task SdkBuildReferenceIsPrivateOnlyForPackableProjects()
+    public async Task SdkBuildReferenceIsPrivateUnlessTransitiveIsEnabled()
     {
         var fixtureRoot = Path.Join(_root, "artifacts", "sdk-build-reference-privacy");
         var feed = _prepareSdkFixture(fixtureRoot);
@@ -70,10 +70,16 @@ public sealed class SdkPackageTests
             "not-packable",
             "Consumer.csproj",
             _createSdkCSharpProject("<IsPackable>false</IsPackable>"));
-        Assert.AreEqual("", _getPackageReferences(notPackable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+        Assert.AreEqual("all", _getPackageReferences(notPackable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets"));
 
-        using var test = await _evaluateSdkAsync(fixtureRoot, feed, "test", "Consumer.Tests.csproj", _createSdkTestProject());
-        Assert.AreEqual("", _getPackageReferences(test)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
+        using var transitive = await _evaluateSdkAsync(
+            fixtureRoot,
+            feed,
+            "transitive",
+            "Consumer.csproj",
+            _createSdkCSharpProject(),
+            directoryProperties: "<EnableArkToolsBuildTransitive>true</EnableArkToolsBuildTransitive>");
+        Assert.AreEqual("", _getPackageReferences(transitive)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
 
         var packableRoot = Path.Join(fixtureRoot, "packable");
         var output = Path.Join(packableRoot, "nupkg");

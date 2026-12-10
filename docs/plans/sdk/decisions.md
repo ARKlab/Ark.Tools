@@ -36,7 +36,7 @@ Status: **design decisions complete; ready for implementation planning**.
 | SDK-21 | DECIDED | B — SDK bans plus consumer `AdditionalFiles` and suppressions. |
 | SDK-22 | DECIDED | A — build-breaking policy changes follow semantic versioning. |
 | SDK-23 | DECIDED | B — migrate ReferenceProject category by category. |
-| SDK-24 | REVISED | A, private for packable projects — public transitive policy only in projects that are not packable. |
+| SDK-24 | REVISED | Private by default; `EnableArkToolsBuildTransitive=true` restores the public transitive policy. |
 | SDK-25 | DECIDED | A — narrow public safety baseline with project opt-outs. |
 
 ## SDK-01 — Distribution model
@@ -78,8 +78,9 @@ MTP command-line properties, and test-build analyzer suppression.
   matching `Ark.Tools.Build` version. An ordinary dependency in the SDK nuspec
   is insufficient: it is restored for SDK resolution but does not enter the
   consumer assets file or activate `buildTransitive`.
-- A downstream project can inherit `Ark.Tools.Build` through a project or
-  package dependency even if it omitted the SDK. A referenced project and an
+- With `EnableArkToolsBuildTransitive=true`, a downstream project can inherit
+  `Ark.Tools.Build` through a project or package dependency even if it omitted
+  the SDK. A referenced project and an
   isolated project cannot inherit policy backwards; this remains a safety net,
   not a replacement for SDK activation.
 - Runtime Ark.Tools packages do not directly depend on `Ark.Tools.Build`; only
@@ -236,7 +237,7 @@ lock-file updates.
 
 ## SDK-24 — Transitive publication boundary
 
-**Status:** DECIDED — A, with a deliberately limited public baseline.
+**Status:** REVISED — private by default, public with `EnableArkToolsBuildTransitive=true`.
 
 ### Verified constraint
 
@@ -251,7 +252,7 @@ Neither option protects a referenced project that omitted the SDK, because
 NuGet dependency assets flow from dependencies to consumers, never backwards.
 An isolated project also receives nothing.
 
-### Revision — private for packable projects
+### Revision — private by default
 
 The original decision kept `Ark.Tools.Build` a public dependency of packed
 libraries, so its `buildTransitive` assets reached external package consumers.
@@ -259,22 +260,24 @@ That imposed `TreatWarningsAsErrors`, `Nullable`, analyzer configuration and the
 other baseline settings on projects outside ARK, and every packed library had to
 override the reference by hand to avoid it.
 
-The SDK now sets `PrivateAssets="all"` on the injected reference when
-`IsPackable` is `true`. Item metadata is evaluated after all properties, so the
-condition sees the final value, including one set in the project body or the
-default from the NuGet pack targets. Packed libraries no longer list
-`Ark.Tools.Build` as a dependency. Projects that are not packable keep the
-public reference, so policy still flows to their downstream project references.
+The SDK now sets `PrivateAssets="all"` on the injected reference unless
+`EnableArkToolsBuildTransitive` is `true`. Packed libraries no longer list
+`Ark.Tools.Build` as a dependency.
 
-The cost: almost every non-test SDK project is packable by default, and a
-private package does not flow through `ProjectReference` either. So in practice
-the forgotten-project safety net is gone. A project without the SDK no longer
-receives the policy, including the security analyzer severities and
-`TreatWarningsAsErrors`, through the libraries it references. No automatic
-SDK-presence check exists yet; every project must add the SDK.
+A condition on `IsPackable` was rejected: class libraries and console apps are
+packable by default, so it removed the safety net almost everywhere anyway,
+with a less obvious rule.
+
+The cost: a private package does not flow through `ProjectReference` either, so
+by default the forgotten-project safety net is gone. A project without the SDK
+does not receive the policy, including the security analyzer severities and
+`TreatWarningsAsErrors`, through the projects it references. No automatic
+SDK-presence check exists; every project must add the SDK. A solution that
+wants the safety net, and accepts that its packed libraries carry
+`Ark.Tools.Build`, sets `EnableArkToolsBuildTransitive=true`.
 The package stays restricted by the SDK-25 safety criteria.
 
-SDK activation is still validated because transitive flow is directional:
+Even with `EnableArkToolsBuildTransitive=true`, transitive flow is directional:
 referenced and isolated projects do not inherit policy from their consumers.
 
 ## SDK-25 — `Ark.Tools.Build` baseline cross-check

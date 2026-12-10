@@ -129,9 +129,9 @@ Ark.Tools.Sdk.nupkg
 
 The production implementation must use an SDK-owned constant version rather
 than deriving it from consumer CPM. The reference is private
-(`PrivateAssets="all"`) when `IsPackable` is `true`, so a packed library does
-not carry `Ark.Tools.Build` to its NuGet consumers. It stays public in projects
-that are not packable, so `Ark.Tools.Build` flows through their project
+(`PrivateAssets="all"`) by default, so a packed library does not carry
+`Ark.Tools.Build` to its NuGet consumers. `EnableArkToolsBuildTransitive=true`
+makes it public, so `Ark.Tools.Build` flows through project and package
 dependencies.
 `EnableArkToolsBuild=false`, set before SDK props evaluation, removes the
 implicit package and its imports.
@@ -205,14 +205,15 @@ A local restore experiment with .NET SDK 10.0.100 verified:
    dependency path carrying `Ark.Tools.Build`.
 4. Leaving the reference transitive also writes `Ark.Tools.Build` as a
    dependency when the project is packed, so its baseline would reach external
-   package consumers. The SDK therefore makes the reference private in
-   packable projects (SDK-24 revision).
+   package consumers. The SDK therefore makes the reference private by
+   default (SDK-24 revision); `EnableArkToolsBuildTransitive=true` restores it.
 5. Making `Ark.Tools.Build` an ordinary dependency of the SDK nuspec downloads
    it only for SDK resolution; it does not place it in the project assets file
    or import its build assets.
 
-This is a safety net, not a complete substitute for adding the SDK to every
-project. SDK-presence validation remains required.
+With `EnableArkToolsBuildTransitive=true` this is a safety net, not a complete
+substitute for adding the SDK to every project. By default there is no safety
+net, and no automatic SDK-presence check exists.
 
 ### Selected public transitive baseline
 
@@ -319,7 +320,7 @@ provided by the .NET SDK remain repository/project or platform owned.
 | Conditional package references | Supported | Restore-affecting items are excluded |
 | Conditional build properties/targets | Supported | Supported if they do not affect restore |
 | Configuration/additional files | Supported | Supported |
-| Transitive policy propagation | No | Downstream project and package consumers |
+| Transitive policy propagation | No | Only with `EnableArkToolsBuildTransitive=true` |
 | Multiple project profiles | Restore-affecting conditions | Non-restore conditions only |
 | Existing SDK composition | Additional SDK or wrappers | Native |
 | Consumer project simplicity | One additional SDK | No explicit reference when injected by the SDK |
@@ -331,8 +332,9 @@ provided by the .NET SDK remain repository/project or platform owned.
 Implement the selected hybrid: one additional `Ark.Tools.Sdk`, pinned once in
 `global.json`, plus its exact `Ark.Tools.Build` package reference. Do not make
 Ark.Tools runtime libraries carry the policy package; only the SDK injects it.
-The reference is public so packed libraries carry the deliberately limited
-`Ark.Tools.Build` baseline to their consumers.
+The reference is private by default so packed libraries do not carry the
+`Ark.Tools.Build` baseline to their consumers; `EnableArkToolsBuildTransitive=true`
+opts back in.
 
 The accepted policy is strong defaults with escape hatches. Properties are set
 when empty so repository/project values override them. Package-backed features

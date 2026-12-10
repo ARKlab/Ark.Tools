@@ -32,13 +32,13 @@ Add it alongside the primary project SDK:
 </Project>
 ```
 
-The SDK injects the matching `Ark.Tools.Build` package. In a project that is
-not packable (`IsPackable=false`, for example test projects) its build assets
-flow to downstream projects. In a packable project the reference is private, so
-the packed library does not list `Ark.Tools.Build` as a dependency and does not
-impose the build policy on its NuGet consumers. SDK-only package references and
-test behavior never flow. Add the SDK to every project that needs the complete
-profile.
+The SDK injects the matching `Ark.Tools.Build` package as a private reference.
+A packed library therefore does not list `Ark.Tools.Build` as a dependency and
+does not impose the build policy on its NuGet consumers, and a project that
+references it without the SDK does not receive the policy either. Add the SDK
+to every project. Set `EnableArkToolsBuildTransitive=true` to make the
+reference public, so its build assets flow to downstream projects and package
+consumers. SDK-only package references and test behavior never flow.
 
 Set `EnableArkToolsBuild=false` before SDK props are evaluated to disable the
 entire profile. Individual capabilities can be disabled with the switches in
@@ -74,6 +74,7 @@ directly unless the table says that a switch controls the capability.
 | Property | Default or condition | Evaluation | Direct override |
 | --- | --- | --- | --- |
 | `EnableArkToolsBuild` | Enabled unless `false` | Early and package imports | Set `false` before SDK/NuGet props |
+| `EnableArkToolsBuildTransitive` | Disabled unless `true`; makes the `Ark.Tools.Build` reference public | Package injection | Set `true` |
 | `ArkToolsBuildImported` | `true` once; import guard | Build props | Do not override |
 | `ArkToolsBuildImportCount` | `1` on the first import | Build props | Do not override |
 | `TreatWarningsAsErrors` | `true` when empty | Build props | Set a value in the project |
@@ -205,7 +206,7 @@ generated TRX, dump, and coverage artifacts.
 ## Package capabilities
 
 `Ark.Tools.Sdk` injects these exact package references. All are private,
-except `Ark.Tools.Build` in a project that is not packable:
+except `Ark.Tools.Build` when `EnableArkToolsBuildTransitive=true`:
 
 | Package | Condition |
 | --- | --- |
