@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Ark.Tools packages now require MessagePack 4 (4.1.1 or later) and MessagePack.NodaTime 4. The wire format does not change. Follow the [MessagePack v3 to v4 migration guide](https://github.com/Cysharp/MessagePack-CSharp/blob/master/doc/migrating_v3-v4.md) for your own formatters and resolvers.
+- **Breaking:** every Ark.Tools API that took an `IFormatterResolver` now takes a `MessagePackFormatterFactory` chain, for example `MessagePackFormatterFactory.Combine(NodatimeFormatterFactory.Instance, MessagePackFormatterFactory.Default)`. This covers the `GetMsgPackAsync`, `PostMsgPackAsync` and `PutMsgPackAsync` helpers and the media type formatters of `Ark.Tools.Http`, the MVC formatters and `AddMessagePackFormatter` of `Ark.Tools.AspNetCore.MessagePack`, `AddArkMessagePack` and `ValidateMessagePackFormatter` of `Ark.Tools.MediatorFramework.MinimalApi`, and `MessagePackMessagingCodec`. Register a `MessagePackFormatterFactory` in the service collection where you registered an `IFormatterResolver`. The constructors that took `MessagePackSerializerOptions` are unchanged.
+- **Breaking:** the parameterless formatter constructors use `MessagePackSerializerOptions.Default`, since MessagePack 4 has no global `MessagePackSerializer.DefaultOptions`, and are marked as not trim or Native AOT safe. Trimmed and Native AOT apps pass a chain built on `MessagePackFormatterFactory.DefaultAot`.
+- **Breaking:** `Ark.Tools.MessagePack`: `EvolvableEnumFormatterResolver` is replaced by `EvolvableEnumFormatterFactory`, and `WithEvolvableEnumSupport()` now extends a `MessagePackFormatterFactory` (`MessagePackFormatterFactory.Default.WithEvolvableEnumSupport()`). Native AOT apps compose `EvolvableEnumFormatterFactory<TEnum>` per enum type.
+- **Breaking:** `Ark.Tools.Compliance.MessagePack`: `SensitiveValueFormatterResolver` is replaced by `SensitiveValueFormatterFactory`, with the same `Register<T>()` and `RegisterBuiltIn()`. On a member, use `[MessagePackFormatter(typeof(SensitiveValueFormatterFactory<T>))]`.
+- **Breaking:** `Ark.Tools.Http` and `Ark.Tools.AspNetCore.MessagePack` now depend on `MessagePack.LZ4` for their LZ4 formatters. It ships native libraries for x64 and arm64 only, not x86.
+- The MessagePack media type and MVC formatters accept every type: MessagePack 4 cannot tell in advance whether a type has a formatter, so an unsupported type now fails when it is serialized.
+- Vogen up to 9.0.0-beta.1 generates MessagePack 3 formatters only. Value objects that used Vogen's `[MessagePack]` conversion need a `MessagePackFormatterFactory` of your own; the MediatorFramework sample's `SampleMessagePackFormatters` shows one.
+
 ## [7.2.0] - 2026-12-10
 
 ### Changed

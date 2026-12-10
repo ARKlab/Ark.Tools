@@ -21,6 +21,8 @@ using Ark.Tools.Solid;
 using Ark.Tools.Solid.SimpleInjector;
 
 
+using MessagePack;
+
 using Scalar.AspNetCore;
 
 using SimpleInjector;

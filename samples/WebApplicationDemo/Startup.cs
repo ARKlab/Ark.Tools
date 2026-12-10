@@ -23,6 +23,9 @@ using WebApplicationDemo.Application.Host;
 using WebApplicationDemo.Configuration;
 using WebApplicationDemo.Dto;
 
+// Served at run time by NodatimeFormatterFactory, which the MessagePack analyzer cannot see.
+[assembly: MessagePackKnownType(typeof(NodaTime.LocalDate))]
+
 namespace WebApplicationDemo;
 
 public class Startup : ArkStartupWebApi

@@ -83,8 +83,7 @@ public sealed class HttpRoundTripTests
 
         using var body = new ByteArrayContent(MessagePackSerializer.Serialize(
             new DescribeBookEditionRequest.V1 { Edition = new PrintBookEdition { Format = EditionFormat.From("Paperback"), PageCount = PageCount.From(320) } },
-            options,
-            ctk));
+            options));
         body.Headers.ContentType = new("application/x-msgpack");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/books/editions/describe", UriKind.Relative))
         {
@@ -98,8 +97,7 @@ public sealed class HttpRoundTripTests
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/x-msgpack");
         var description = MessagePackSerializer.Deserialize<BookEditionDescription>(
             await response.Content.ReadAsByteArrayAsync(ctk).ConfigureAwait(false),
-            options,
-            ctk);
+            options);
         description.Description.Should().Be("Paperback print edition with 320 pages");
     }
 

@@ -30,19 +30,21 @@ public sealed record CreateGreetingRequest : IRequest<GreetingResponse>
 ```
 Source: [`BookStreamingContracts.cs`](../../samples/Ark.MediatorFramework.Sample/Core/Ark.MediatorFramework.Sample.Core.API/BookStreamingContracts.cs)
 
-Register an `IFormatterResolver` that can format every MessagePack contract with
-`AddArkMessagePack` from `Ark.Tools.MediatorFramework.MinimalApi`.
-The sample composes NodaTime, enum-as-string, and the standard resolver:
+Register a MessagePack 4 `MessagePackFormatterFactory` chain that can format every MessagePack
+contract with `AddArkMessagePack` from `Ark.Tools.MediatorFramework.MinimalApi`.
+The sample composes its value objects, NodaTime, enum-as-string, and the default chain:
 
 ```csharp
-var messagePackResolver = CompositeResolver.Create(
-    MessagePack.NodaTime.NodatimeResolver.Instance,
-    DynamicEnumAsStringResolver.Instance,
-    StandardResolver.Instance);
-services.AddArkMessagePack(messagePackResolver);
+var messagePackFactory = MessagePackFormatterFactory.Combine(
+    SampleMessagePackFormatters.Factory,
+    MessagePack.NodaTime.NodatimeFormatterFactory.Instance,
+    new GenericEnumAsStringFormatterFactory(),
+    MessagePackFormatterFactory.Default);
+services.AddArkMessagePack(messagePackFactory);
 ```
 
-`AddArkMessagePack` registers the resolver and builds the serializer options once.
+`AddArkMessagePack` registers the factory chain and builds the serializer options once.
+Native AOT hosts build the chain on `MessagePackFormatterFactory.DefaultAot` instead of `Default`.
 The call is required: a host with MessagePack endpoints that does not make it fails
 with an `InvalidOperationException`, at startup when it maps endpoints that read
 MessagePack bodies, otherwise on the first MessagePack response.
@@ -169,11 +171,13 @@ compatible. Every deployed network must use one stack end to end.
 
 Call `UseMessagePack()` or `UseProtobuf()` on the fluent composition builder to
 install `application/x-msgpack` or `application/x-protobuf`. The MessagePack
-overload accepting an `IFormatterResolver` uses the host's contract
-configuration; the parameterless overload uses the standard resolver.
-Native AOT hosts must pass a source-generated resolver, because the standard
-resolver generates formatters with `Reflection.Emit`.
-MessagePack reads use the `UntrustedData` security mode.
+codec uses the `MessagePackFormatterFactory` registered in the service
+collection, or `MessagePackFormatterFactory.Default` when the host registers none.
+Native AOT and trimmed hosts must register a chain built on
+`MessagePackFormatterFactory.DefaultAot` first, because the default chain closes
+generic formatters and reads `[MessagePackObject]` types by reflection at run time.
+MessagePack 4 reads with its untrusted-data protections (depth limit,
+hash-flooding-resistant collections) on by default.
 
 Native messaging contract validation is performed from Roslyn symbols while the
 topology is generated. A route's effective protocol is the processing or
@@ -296,9 +300,10 @@ the full rules table):
   surrogate registered on the open generic type definition). The generated
   `.proto` field is the matching `int32`, `uint32`, `int64`, or `uint64`.
 - **MessagePack** (`Ark.Tools.MessagePack`): compose
-  `options.WithEvolvableEnumSupport()` into the serializer options once — the
-  resolver supports every wrapped enum type automatically, no per-type call
-  needed.
+  `MessagePackFormatterFactory.Default.WithEvolvableEnumSupport()` into the factory
+  chain once — the factory supports every wrapped enum type automatically, no
+  per-type call needed. Native AOT hosts compose
+  `new EvolvableEnumFormatterFactory<GreetingStatus>()` per wrapped enum type instead.
 - **Rebus**: whichever body serializer the host configures (STJ or
   protobuf-net) applies the same rules above; no separate Rebus-specific setup.
 

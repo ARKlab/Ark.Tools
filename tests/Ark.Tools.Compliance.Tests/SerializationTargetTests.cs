@@ -123,7 +123,7 @@ public sealed class SerializationTargetTests
         var bytes = MessagePackSerializer.Serialize(value, options);
         var restored = MessagePackSerializer.Deserialize<NationalIdentifier>(bytes, options);
 
-        MessagePackSerializer.ConvertToJson(bytes, options)
+        MessagePackSerializer.ConvertToJson(bytes)
             .Should().Be("\"" + ComplianceFakes.NationalIdentifier() + "\"");
         restored.Reveal(_purpose).Should().Be(ComplianceFakes.NationalIdentifier());
         restored.ToString().Should().Be("***");

@@ -38,7 +38,18 @@ public sealed class SensitiveValueFormatter<TWriteBuffer, TReadBuffer, T> : IMes
 
     /// <inheritdoc />
     public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref T value)
-        => value = SensitiveValueSerialization.FromTransport<T>(buffer.ReadString());
+    {
+        var transport = buffer.ReadString();
+        try
+        {
+            value = SensitiveValueSerialization.FromTransport<T>(transport);
+        }
+        catch (FormatException ex)
+        {
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract.
+            throw new MessagePackSerializationException($"Invalid {typeof(T).Name} value.", ex);
+        }
+    }
 #pragma warning restore MsgPack104
 }
 

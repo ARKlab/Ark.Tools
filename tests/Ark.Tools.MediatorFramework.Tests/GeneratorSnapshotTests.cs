@@ -81,6 +81,8 @@ public sealed class GeneratorSnapshotTests
         var deserialize = () => MessagePackSerializer.Deserialize<object>(nested, options);
 
         deserialize.Should().Throw<MessagePackSerializationException>();
+        options.MaxDepth.Should().BePositive("a depth limit must guard untrusted request bodies");
+        options.Resolver.HashFloodingResistant.Should().BeTrue();
         method.Invoke(null, [context]).Should().BeSameAs(options, "options are cached per factory");
     }
 
