@@ -7599,10 +7599,30 @@ public sealed class GeneratorSnapshotTests
 
 internal readonly record struct RejectedValue(int Value);
 
+internal sealed class RejectedMessage;
+
 internal sealed partial class RejectingValueFormatterFactory : MessagePackFormatterFactory
 {
     public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
-        => type == typeof(RejectedValue) ? new RejectingFormatter<TWriteBuffer, TReadBuffer>() : null;
+        => type == typeof(RejectedValue) ? new RejectingFormatter<TWriteBuffer, TReadBuffer>()
+            : type == typeof(RejectedMessage) ? new RejectingMessageFormatter<TWriteBuffer, TReadBuffer>()
+            : null;
+
+    // Rejects in both directions, as a value object or third-party formatter would with its own exception type.
+    private sealed class RejectingMessageFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, RejectedMessage>
+        where TWriteBuffer : struct, SerializerFoundation.IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, SerializerFoundation.IReadBuffer, allows ref struct
+    {
+        public void Initialize(MessagePackFormatterResolver resolver)
+        {
+        }
+
+        public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, RejectedMessage value)
+            => throw new FormatException("Rejected on write");
+
+        public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref RejectedMessage value)
+            => throw new FormatException("Rejected " + buffer.ReadInt32());
+    }
 
     private sealed class RejectingFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, RejectedValue>
         where TWriteBuffer : struct, SerializerFoundation.IWriteBuffer, allows ref struct

@@ -162,6 +162,19 @@ public sealed partial class MessagingRuntimeTests
     }
 
     [TestMethod]
+    public void MessagePackCodecWrapsFormatterErrorsOnBothSides()
+    {
+        var codec = new MessagePackMessagingCodec(
+            MessagePackFormatterFactory.Combine(new RejectingValueFormatterFactory(), MessagePackFormatterFactory.Default));
+
+        var write = () => codec.Serialize(new RejectedMessage(), new ArrayBufferWriter<byte>());
+        var read = () => codec.Deserialize<RejectedMessage>(new ReadOnlySequence<byte>(new byte[] { 0x01 }));
+
+        write.Should().Throw<MessagePackSerializationException>().WithInnerException<FormatException>();
+        read.Should().Throw<MessagePackSerializationException>().WithInnerException<FormatException>();
+    }
+
+    [TestMethod]
     public void MultipleCodecsRoundTripPayloadsSelectedByContentType()
     {
         var messagePack = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);

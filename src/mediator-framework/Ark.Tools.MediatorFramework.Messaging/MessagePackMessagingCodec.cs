@@ -39,7 +39,15 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         // MessagePack buffers the whole message either way; writing to the pipe skips its private copy.
         // MessagePack 4 serialization takes no token: stop before it when the caller already cancelled.
         ctk.ThrowIfCancellationRequested();
-        MessagePackSerializer.Serialize(writer, value, _options);
+        try
+        {
+            MessagePackSerializer.Serialize(writer, value, _options);
+        }
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException))
+        {
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers.
+            throw new MessagePackSerializationException($"Failed to serialize contract '{typeof(T)}'.", exception);
+        }
         await writer.FlushAsync(ctk).ConfigureAwait(false);
     }
 
