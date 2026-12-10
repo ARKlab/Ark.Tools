@@ -43,7 +43,7 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         {
             MessagePackSerializer.Serialize(writer, value, _options);
         }
-        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException))
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException or MessagingFailFastException))
         {
             // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers.
             throw new MessagePackSerializationException($"Failed to serialize contract '{typeof(T)}'.", exception);
@@ -65,9 +65,10 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
                 .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _options, ctk)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException))
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException or MessagingFailFastException))
         {
-            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers.
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers. A fail-fast from the
+            // payload stream (size limit, decompression) keeps its own reason.
             throw new MessagePackSerializationException($"Failed to deserialize contract '{typeof(T)}'.", exception);
         }
 
