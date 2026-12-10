@@ -12,7 +12,6 @@ on:
 permissions:
   contents: read
   actions: write
-  checks: write
   code-quality: write
 
 jobs:
@@ -155,6 +154,7 @@ jobs:
       if: success() || failure()        # run this step even if previous step failed
       with:
         name: test-results
+        if-no-files-found: error
         # Only the solution's results; fixture projects run nested `dotnet test` and leave their own TRX under bin/.
         path: TestResults/*.trx
 
@@ -195,7 +195,7 @@ jobs:
     name: 'DotNET Tests'
     needs: build
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: 'ubuntu-26.04'
     permissions:
       contents: read
       actions: read
