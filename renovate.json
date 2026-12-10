@@ -5,7 +5,7 @@
   ],
   "constraints": {
     "dotnet": "10.0.404",
-    "apm": "0.39.3"
+    "apm": "0.39.4"
   },
   "lockFileMaintenance": {
     "enabled": false
