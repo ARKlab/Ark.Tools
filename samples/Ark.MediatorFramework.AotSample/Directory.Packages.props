@@ -20,9 +20,11 @@
     <PackageVersion Include="Ark.Tools.SystemTextJson" Version="999.9.9" />
   </ItemGroup>
   <ItemGroup Label="Sample dependencies">
+    <!-- CVE-2026-128145: Microsoft.Data.SqlClient brings older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Dapper.AOT" Version="1.1.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Transitive pin: aligns the version Ark.Tools.MediatorFramework.MinimalApi builds against. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.1" />
