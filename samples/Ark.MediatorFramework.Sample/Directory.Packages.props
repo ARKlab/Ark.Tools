@@ -42,6 +42,8 @@
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Sample dependencies">
+    <!-- CVE-2026-128145: Microsoft.IdentityModel.Tokens (10.0.2) and Microsoft.Data.SqlClient (9.0.21) bring older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Google.Api.CommonProtos" Version="2.17.0" />
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
