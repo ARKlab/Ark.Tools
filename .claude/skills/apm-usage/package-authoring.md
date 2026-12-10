@@ -73,7 +73,7 @@ backfills one from the other:
 The corrected OpenAPM v0.1 candidate uses
 `https://microsoft.github.io/apm/specs/schemas/manifest-v0.1.48.schema.json`
 as its explicit `$schema` identity. Adopt it only after publication and with a
-CLI that recognizes it; see [schema status](../../../../../docs/src/content/docs/specs/openapm-v0.1.md#appendix-a-normative-json-schemas-inline).
+CLI that recognizes it; see [schema status](https://microsoft.github.io/apm/specs/openapm-v01/#appendix-a-normative-json-schemas-inline).
 It accepts existing Git-plus-path, registry ID/version and self-defined MCP
 forms in both dependency blocks while retaining alias and connection checks.
 The older v0.1 and 0.1.41 URLs keep their bytes and their erroneous rejections.
@@ -289,14 +289,15 @@ alternatives. Choose one hook route per dependency:
 native `cursor`, or `claude` with Cursor's existing import. APM never changes
 import settings. Reinstall and target retirement preserve unrelated user hooks.
 See the
-[Cursor native hooks guide](../../../../../docs/src/content/docs/producer/author-primitives/hooks-and-commands.md#cursor-native-hooks-and-claude-import)
-for supported mappings and limitations. Test execution in each harness;
+[hooks and commands guide](https://microsoft.github.io/apm/producer/write-primitives/#hooks-and-commands)
+and the [Cursor target notes](https://microsoft.github.io/apm/reference/targets-matrix/#cursor)
+for how hooks are written. Test execution in each harness;
 configuration compatibility does not guarantee equivalent behavior.
 
 For Antigravity, APM translates `PreToolUse`/`PostToolUse` matchers to the
 [documented tool names](https://antigravity.google/docs/hooks) (`Bash` ->
-`run_command`, `Write` -> `write_to_file`, `Edit` ->
-`replace_file_content|multi_replace_file_content`; full map in the targets
+`run_command`, `Read` -> `read_file`, `Write` -> `write_file`, `Edit` ->
+`edit_file`; full map in the targets
 matrix). Antigravity tool names, the documented `browser_.*` pattern, `*`,
 `.*` and an empty matcher pass through. An entry whose matcher has no
 documented Antigravity tool (such as `NotebookEdit` or `run_.*`) is left out of
@@ -386,7 +387,7 @@ references so the user-scope config resolves without a fixed cwd. Where the
 harness documents POSIX shell execution, the path is anchored to `$HOME` on
 macOS/Linux (for example `$HOME/.claude/hooks/<pkg>/run.sh`) so the file stays
 identical across machines: Claude Code shell-form `command` (not `args` exec
-form or `shell: "powershell"`), Copilot CLI `bash`, Gemini CLI `command`, and
+form or `shell: "powershell"`), Copilot CLI `bash`, `command` and `powershell`, Gemini CLI `command`, and
 Kiro command actions. Cursor, Codex, and Windsurf keep absolute paths, as do
 Windows hosts, single-quoted references, and config roots outside the home
 directory such as `CLAUDE_CONFIG_DIR`. If a manifest in `hooks/` or `.apm/hooks/` uses
@@ -423,7 +424,7 @@ canonical names plus the deprecated `vscode` alias of `copilot`. The legacy
 | Form | Behaviour |
 |------|-----------|
 | `targets: [claude, copilot]` | Canonical list form; only listed targets are compiled/installed |
-| `target: copilot` | Deprecated singular form (warns: use `targets: [copilot]`); stable values include `copilot`, `claude`, `grok-build`, `cursor`, `opencode`, `codex`, `gemini`, `antigravity`, `windsurf`, `kiro`, and `agent-skills` |
+| `target: copilot` | Deprecated singular form (warns: use `targets: [copilot]`); stable values include `copilot`, `claude`, `grok-build`, `cursor`, `opencode`, `codex`, `gemini`, `antigravity`, `windsurf`, `kiro`, `pi`, and `agent-skills` |
 | `target: claude,copilot` | Deprecated CSV-string form; aliases are normalized and order is preserved |
 | `target: vscode` / `targets: [vscode]` | Deprecated alias; selects exactly what `copilot` selects and warns |
 | `target: all` | Deprecated; selects every supported target (the warning prints the explicit `targets:` list) |
@@ -433,7 +434,7 @@ canonical names plus the deprecated `vscode` alias of `copilot`. The legacy
 | `targets: []`, `targets: ""`, or `targets: null` | **Parse error** -- remove the line if you meant auto-detect |
 | `target: null` | Legacy omission spelling; adds no package restriction |
 | `target: []` or `target: ""` | **Parse error** -- remove the line if you meant auto-detect |
-| `targets:`/`target:` omitted | Resolution falls through to auto-detect from filesystem signals (`.github/copilot-instructions.md`, `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/`, `.claude/`, `CLAUDE.md`, `.grok/`, `.cursor/`, `.cursorrules`, `.codex/`, `.gemini/`, `GEMINI.md`, `.opencode/`, `.windsurf/`, `.kiro/`). For MCP, this makes lockfile runtime ownership intentionally machine-dependent; declare targets for portable ownership. |
+| `targets:`/`target:` omitted | Resolution falls through to auto-detect from filesystem signals (`.github/copilot-instructions.md`, `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/`, `.claude/`, `CLAUDE.md`, `.grok/`, `.cursor/`, `.cursorrules`, `.codex/`, `.gemini/`, `GEMINI.md`, `.opencode/`, `.windsurf/`, `.kiro/`, `.pi/`). For MCP, this makes lockfile runtime ownership intentionally machine-dependent; declare targets for portable ownership. |
 | `target: bogus` (unknown token) | **Parse error** -- fix the typo |
 | `target: [all, claude]` (`all` mixed with other targets) | **Parse error** -- use `all` alone |
 
@@ -598,6 +599,9 @@ Deployed as slash commands to targets that support them:
 - Cursor: `.cursor/commands/*.md` (Cursor 1.6+; Cursor is de-emphasizing commands in favor of rules/skills)
 - OpenCode: `.opencode/commands/*.md` (normalized to supported command frontmatter)
 - Gemini CLI: `.gemini/commands/*.toml` (converted to TOML command format)
+- Pi: `.pi/prompts/<name>.md` or `$PI_CODING_AGENT_DIR/prompts/<name>.md`
+  (default `~/.pi/agent/prompts/`) with `--global`; `/name` comes from the
+  filename. Pi loads project prompts and skills only after project trust.
 - Kiro CLI: `.kiro/prompts/<name>.md` or `~/.kiro/prompts/<name>.md`
   with `--global` (body-only Markdown, qualified with CLI 2.33.0 V3).
   APM removes `.prompt` from the filename and strips YAML frontmatter;
@@ -763,6 +767,11 @@ and emits an install-time warning when it detects either of these
 known incompatibilities -- the file is still copied so you can fix
 it in place, but OpenCode will fail to start until you do.
 
+One exception: an agent from a Claude-style plugin (`.claude-plugin/`)
+that declares no `mode:` is deployed with `mode: all`, because OpenCode
+treats a custom agent without `mode` as `primary`, which cannot run as a
+subagent. An authored `mode:` and agents from APM packages stay as written.
+
 - `tools:` must be a **mapping of tool-name to boolean**, not a list
   or comma-separated string:
 
@@ -857,7 +866,7 @@ precedence between managed packages.
 Packaged distribution format created with `apm pack` (the default, no-flag
 Claude plugin bundle). This is the Claude-compatible `plugin.json` layout,
 distinct from the portable Agent Plugins v1 `plugin.json` produced by
-`apm pack --format agent-plugin` -- see [Package Types](../../../../../docs/src/content/docs/reference/package-types.md#agent-plugin-pluginjson-with-an-agent-plugins-schema)
+`apm pack --format agent-plugin` -- see [Package Types](https://microsoft.github.io/apm/reference/package-types/#agent-plugin-pluginjson-with-an-agent-plugins-schema)
 for the portable format.
 
 When `apm.yml` `targets:` includes `claude`, `copilot`, or `codex`, `apm pack` also generates an ecosystem-specific `plugin.json` automatically (`.codex-plugin/plugin.json` for Codex) -- authors no longer need to maintain this file manually. The manifest is synthesised from `apm.yml` identity fields (`name`, `version`, `description`, `author`, `license`). See the apm pack reference (reference/cli/pack/#plugin-manifests) for output paths, credential stripping, and per-ecosystem differences, or run `apm pack --help`.
@@ -891,7 +900,7 @@ equivalent. Authoring rules:
   keep them minimal.
 - Governance: the org `executables.deny` policy can deny deployment per
   package (the legacy `bin_deploy` rule remains a deprecated alias).
-  See the [policy schema](../../../../../docs/src/content/docs/reference/policy-schema.md#executables).
+  See the [policy schema](https://microsoft.github.io/apm/reference/policy-schema/#executables).
 
 ## Canvas extensions (experimental, Copilot-only)
 
@@ -911,7 +920,7 @@ first-party canvas in the root package deploys once the flag is on. With
 `--global`, a dependency canvas deploys to `~/.copilot/extensions/<name>/`
 (always requiring the trust flag; default `~/.copilot` only; first-party root
 canvases are project-scope only). `apm pack` preserves `.apm/extensions/`. See
-the [canvas integration guide](../../../../../docs/src/content/docs/integrations/canvas.md).
+the [canvas integration guide](https://microsoft.github.io/apm/integrations/canvas/).
 
 ## Marketplace source bases
 
@@ -994,7 +1003,7 @@ apm install org/my-package#v1.0.0
 
 REST-based APM registries are an alternative distribution channel to Git
 (and a separate surface from marketplaces). Use `apm publish` to push a
-package version to a registry that implements the [Registry HTTP API](../../../../../docs/src/content/docs/reference/registry-http-api.md).
+package version to a registry that implements the [Registry HTTP API](https://microsoft.github.io/apm/reference/registry-http-api/).
 
 ```bash
 # 1. Enable the feature
@@ -1039,7 +1048,7 @@ Re-publishing an existing version returns `409 Conflict` (registry
 versions are immutable) -- bump `version:` in `apm.yml` to publish again.
 
 **Supported registries:** any backend that implements the
-[Registry HTTP API](../../../../../docs/src/content/docs/reference/registry-http-api.md)
+[Registry HTTP API](https://microsoft.github.io/apm/reference/registry-http-api/)
 (JFrog Artifactory, custom services). GitHub / Git remotes are NOT
 registries -- they remain the default Git resolver. APM marketplaces
 (`apm pack` + `.claude-plugin/marketplace.json`) are a separate surface.
@@ -1242,7 +1251,7 @@ is a hard error -- run `migrate` to consolidate.
 
 For annotated or signed tags, `source.sha` records the checkout commit,
 while `source.ref` keeps the selected tag. See
-[Publish to a marketplace](../../../../../docs/src/content/docs/producer/publish-to-a-marketplace.md#author-the-registry)
+[Publish to a marketplace](https://microsoft.github.io/apm/producer/publish-to-a-marketplace/#create-the-marketplace)
 for repacking older indexes, signature limitations, and the maintainer workflow.
 
 ## Org-wide packages
