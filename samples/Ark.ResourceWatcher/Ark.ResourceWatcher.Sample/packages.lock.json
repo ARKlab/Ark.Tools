@@ -155,10 +155,10 @@
       },
       "MessagePack.NodaTime": {
         "type": "Transitive",
-        "resolved": "4.0.0",
-        "contentHash": "kRk+19TrsjXzQ4QkPZppxHEgG//g2XkDeqJU7Unwo4tBS5WGGaoOM7QBmWao9txJxSSp+KccJuDsYrZIvQwPBQ==",
+        "resolved": "4.0.1",
+        "contentHash": "cw5OesO9k0GjPjAtzNu7sbF127z1QXhpS1IhVGkz/ci2GbYEwVIQSz1CeyetGtvEImGUfwYOg+J4xpROV8eY0g==",
         "dependencies": {
-          "MessagePack": "4.0.0",
+          "MessagePack": "4.1.1",
           "NodaTime": "3.3.7"
         }
       },
@@ -991,7 +991,7 @@
           "Flurl.Http": "[4.0.2, )",
           "Flurl.Http.Newtonsoft": "[0.9.1, )",
           "MessagePack.LZ4": "[4.1.1, )",
-          "MessagePack.NodaTime": "[4.0.0, )"
+          "MessagePack.NodaTime": "[4.0.1, )"
         }
       },
       "ark.tools.newtonsoftjson": {
