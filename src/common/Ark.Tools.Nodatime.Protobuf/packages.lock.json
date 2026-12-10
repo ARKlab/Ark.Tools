@@ -25,15 +25,15 @@
       },
       "Grpc.Tools": {
         "type": "Direct",
-        "requested": "[2.85.0, )",
-        "resolved": "2.85.0",
-        "contentHash": "JpACpJuD56v9MBlgJEakwBLbbDifYwE3fpktbsKMPOI3yvs/VFFQVGnmWatu6mgZSNo7gzFe+TDmda9SOKg+NQ=="
+        "requested": "[2.86.0, )",
+        "resolved": "2.86.0",
+        "contentHash": "JkqBry18MoDq1aycMNT6VVDl4QXZHvmqqVM2OCxrBIuEiglrPmnJekcL6NWTlpfllzXjxzzFBNvpyqH2PrWzyQ=="
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.343, )",
-        "resolved": "3.0.343",
-        "contentHash": "dhLA2PLB5baQSVLk80XFl30rB07Mznl2q9qa7N3a/xfcxj44E6KtmlqW5iZFJ2sjLd/2JxzYy+LXFmuOuoumzA=="
+        "requested": "[3.0.344, )",
+        "resolved": "3.0.344",
+        "contentHash": "SoujFQ4sDV+tx0NzVKq6mfjpguPJHySmylKoSJvh/FlHc38Dd4R43a9kNF1zH8inxtB40pzkbgUuk5Sk2l3PWA=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
