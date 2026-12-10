@@ -61,6 +61,14 @@ public sealed class MsgPackExTests
             .Should().BeEquivalentTo(payload);
     }
 
+    /// <summary>Verifies that the formatter declines a type its factory chain does not serve, so negotiation can fall back.</summary>
+    [TestMethod]
+    public void Formatter_DeclinesTypesTheChainDoesNotServe()
+    {
+        new MessagePackMediaTypeFormatter(MessagePackFormatterFactory.Default).CanWriteType(typeof(Payload)).Should().BeFalse();
+        new MessagePackMediaTypeFormatter(_factory).CanWriteType(typeof(Payload)).Should().BeTrue();
+    }
+
     /// <summary>MessagePack test payload.</summary>
     public sealed class Payload
     {

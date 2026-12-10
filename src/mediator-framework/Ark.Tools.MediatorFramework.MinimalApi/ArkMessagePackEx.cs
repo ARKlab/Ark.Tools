@@ -41,14 +41,16 @@ public static class ArkMessagePackEx
 
     private static async Task<TRequest?> _readMessagePackAsync<TRequest>(HttpContext context, CancellationToken cancellationToken)
     {
+        var options = _getDeserializationOptions(context);
         try
         {
             return await MessagePackSerializer.DeserializeAsync<TRequest>(
                 context.Request.Body,
-                _getDeserializationOptions(context),
+                options,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not MessagePackSerializationException and not OperationCanceledException)
+        // IOException covers Kestrel's BadHttpRequestException (body too large, client gone), which keeps its own status.
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException))
         {
             // MessagePack 4 no longer wraps formatter exceptions (for example a value object rejecting its value);
             // restore the v3 contract so generated endpoints answer 400 instead of 500.

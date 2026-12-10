@@ -87,6 +87,25 @@ public sealed class GeneratorSnapshotTests
     }
 
     [TestMethod]
+    public async Task MessagePackFormatterErrorsBecomeSerializationErrors()
+    {
+        var context = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection()
+                .AddArkMessagePack(MessagePackFormatterFactory.Combine(new RejectingValueFormatterFactory(), MessagePackFormatterFactory.Default))
+                .BuildServiceProvider(),
+        };
+        context.Request.ContentType = "application/x-msgpack";
+        context.Request.Body = new MemoryStream([0x01]);
+
+        // MessagePack 4 no longer wraps formatter exceptions; generated endpoints answer 400 only for MessagePackSerializationException.
+        var read = () => ArkMessagePackEx.ReadRequestAsync<RejectedValue>(context, CancellationToken.None);
+
+        (await read.Should().ThrowAsync<MessagePackSerializationException>().ConfigureAwait(false))
+            .WithInnerException<FormatException>();
+    }
+
+    [TestMethod]
     public void MessagePackFormatterValidationNamesUnformattableContracts()
     {
         var services = new ServiceCollection()
@@ -7575,5 +7594,28 @@ public sealed class GeneratorSnapshotTests
             public override bool TryGetValue(string key, out string value)
                 => opts.TryGetValue(key, out value!);
         }
+    }
+}
+
+internal readonly record struct RejectedValue(int Value);
+
+internal sealed partial class RejectingValueFormatterFactory : MessagePackFormatterFactory
+{
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+        => type == typeof(RejectedValue) ? new RejectingFormatter<TWriteBuffer, TReadBuffer>() : null;
+
+    private sealed class RejectingFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, RejectedValue>
+        where TWriteBuffer : struct, SerializerFoundation.IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, SerializerFoundation.IReadBuffer, allows ref struct
+    {
+        public void Initialize(MessagePackFormatterResolver resolver)
+        {
+        }
+
+        public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, RejectedValue value) => buffer.WriteInt32(value.Value);
+
+        // Stands in for a value object or third-party formatter that rejects its input with its own exception type.
+        public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref RejectedValue value)
+            => throw new FormatException("Rejected " + buffer.ReadInt32());
     }
 }

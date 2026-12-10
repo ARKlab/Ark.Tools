@@ -145,6 +145,20 @@ public sealed class SerializationTargetTests
         MessagePackSerializer.Serialize<NationalIdentifier?>(null, options).Should().Equal(nil);
     }
 
+    /// <summary>The per-type factory serves a nullable member on its own, without registration in the chain.</summary>
+    [TestMethod]
+    public void MessagePack_MemberFactoryServesNullableSensitiveValue()
+    {
+        var options = new MessagePackSerializerOptions(MessagePackFormatterFactory.Default);
+        var contract = new MessagePackContract { Id = NationalIdentifier.From(ComplianceFakes.NationalIdentifier()) };
+
+        var restored = MessagePackSerializer.Deserialize<MessagePackContract>(MessagePackSerializer.Serialize(contract, options), options);
+        var empty = MessagePackSerializer.Deserialize<MessagePackContract>(MessagePackSerializer.Serialize(new MessagePackContract(), options), options);
+
+        restored.Id!.Value.Reveal(_purpose).Should().Be(ComplianceFakes.NationalIdentifier());
+        empty.Id.Should().BeNull();
+    }
+
     /// <summary>The OpenAPI mapping documents the primitive schema, the classification, and a reserved example.</summary>
     [TestMethod]
     public void OpenApi_MapsPrimitiveSchemaWithClassificationAndReservedExample()
@@ -265,4 +279,14 @@ internal sealed class ProtobufContract
     /// <summary>Gets or sets the optional email address.</summary>
     [ProtoMember(1)]
     public EmailAddress? Email { get; set; }
+}
+
+/// <summary>A MessagePack contract naming the sensitive value factory on an optional member.</summary>
+[MessagePackObject]
+public sealed partial class MessagePackContract
+{
+    /// <summary>Gets or sets the optional national identifier.</summary>
+    [Key(0)]
+    [MessagePackFormatter(typeof(SensitiveValueFormatterFactory<NationalIdentifier>))]
+    public NationalIdentifier? Id { get; set; }
 }
