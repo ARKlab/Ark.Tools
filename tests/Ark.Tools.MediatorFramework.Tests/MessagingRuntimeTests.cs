@@ -10,7 +10,6 @@ using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -152,7 +151,7 @@ public sealed partial class MessagingRuntimeTests
     [TestMethod]
     public void MessagePackCodecRoundTripsWithUntrustedDataOptions()
     {
-        var codec = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var codec = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var writer = new ArrayBufferWriter<byte>();
 
         codec.Serialize(new MessagePackRuntimeContract { Name = "Ada" }, writer);
@@ -165,7 +164,7 @@ public sealed partial class MessagingRuntimeTests
     [TestMethod]
     public void MultipleCodecsRoundTripPayloadsSelectedByContentType()
     {
-        var messagePack = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var messagePack = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var protobuf = new ProtobufMessagingCodec();
         var registry = new MessagingCodecRegistry([messagePack, protobuf]);
 
@@ -195,7 +194,7 @@ public sealed partial class MessagingRuntimeTests
     [TestMethod]
     public void MalformedPayloadsFailFast()
     {
-        var messagePack = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var messagePack = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var protobuf = new ProtobufMessagingCodec();
 
         var messagePackAction = () => messagePack.Deserialize<MessagePackRuntimeContract>(

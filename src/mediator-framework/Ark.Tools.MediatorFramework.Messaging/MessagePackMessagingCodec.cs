@@ -7,19 +7,18 @@ using MessagePack;
 
 namespace Ark.Tools.MediatorFramework.Messaging;
 
-/// <summary>MessagePack codec over a host-registered formatter resolver.</summary>
+/// <summary>MessagePack codec over a host-registered formatter factory chain.</summary>
 public sealed class MessagePackMessagingCodec : IMessagingCodec
 {
-    private readonly MessagePackSerializerOptions _serializeOptions;
-    private readonly MessagePackSerializerOptions _deserializeOptions;
+    // MessagePack 4 reads untrusted data safely by default, so one instance serves both directions.
+    private readonly MessagePackSerializerOptions _options;
 
-    /// <summary>Creates a codec from a host-registered formatter resolver.</summary>
-    /// <param name="resolver">The formatter resolver.</param>
-    public MessagePackMessagingCodec(IFormatterResolver resolver)
+    /// <summary>Creates a codec from a host-registered formatter factory chain.</summary>
+    /// <param name="factory">The formatter factory chain.</param>
+    public MessagePackMessagingCodec(MessagePackFormatterFactory factory)
     {
-        ArgumentNullException.ThrowIfNull(resolver);
-        _serializeOptions = MessagePackSerializerOptions.Standard.WithResolver(resolver);
-        _deserializeOptions = _serializeOptions.WithSecurity(MessagePackSecurity.UntrustedData);
+        ArgumentNullException.ThrowIfNull(factory);
+        _options = new MessagePackSerializerOptions(factory);
     }
 
     /// <inheritdoc />
@@ -38,7 +37,7 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(writer);
         // MessagePack buffers the whole message either way; writing to the pipe skips its private copy.
-        MessagePackSerializer.Serialize(writer, value, _serializeOptions, ctk);
+        MessagePackSerializer.Serialize(writer, value, _options);
         await writer.FlushAsync(ctk).ConfigureAwait(false);
     }
 
@@ -50,7 +49,7 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
     {
         ArgumentNullException.ThrowIfNull(reader);
         return await MessagePackSerializer
-            .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _deserializeOptions, ctk)
+            .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _options, ctk)
             .ConfigureAwait(false)
             ?? throw new MessagePackSerializationException(
                 $"Payload deserialized to null for contract '{typeof(T)}'.");

@@ -6,55 +6,90 @@ using System.Collections.Concurrent;
 using MessagePack;
 using MessagePack.Formatters;
 
+using SerializerFoundation;
+
 namespace Ark.Tools.Compliance.MessagePack;
 
 /// <summary>Writes a sensitive value object as its cleartext transport value.</summary>
+/// <typeparam name="TWriteBuffer">The MessagePack write buffer.</typeparam>
+/// <typeparam name="TReadBuffer">The MessagePack read buffer.</typeparam>
 /// <typeparam name="T">The sensitive value object.</typeparam>
 /// <remarks>
 /// A MessagePack <c>nil</c> is rejected: nullability is the business of the
-/// <see cref="StaticNullableFormatter{T}"/> registered for <typeparamref name="T"/>?, so a
+/// <see cref="NullableFormatter{TWriteBuffer, TReadBuffer, T}"/> served for <typeparamref name="T"/>?, so a
 /// <c>nil</c> reaching this formatter is a missing value for a non-nullable member and must
 /// fail rather than rehydrate as an empty sensitive value.
 /// </remarks>
-public sealed class SensitiveValueFormatter<T> : IMessagePackFormatter<T>
+public sealed class SensitiveValueFormatter<TWriteBuffer, TReadBuffer, T> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, T>
+    where TWriteBuffer : struct, IWriteBuffer, allows ref struct
+    where TReadBuffer : struct, IReadBuffer, allows ref struct
     where T : struct, ISensitiveValue<T>
 {
     /// <inheritdoc />
-    public void Serialize(ref MessagePackWriter writer, T value, MessagePackSerializerOptions options)
-        => writer.Write(SensitiveValueSerialization.ToTransport(value, "MessagePack"));
+    public void Initialize(MessagePackFormatterResolver resolver)
+    {
+    }
+
+    // MsgPack104: the transport string is this formatter's wire form for T, not a string member of the object model.
+#pragma warning disable MsgPack104
+    /// <inheritdoc />
+    public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, T value)
+        => buffer.WriteString(SensitiveValueSerialization.ToTransport(value, "MessagePack"));
 
     /// <inheritdoc />
-    public T Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
-        => SensitiveValueSerialization.FromTransport<T>(reader.ReadString());
+    public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref T value)
+        => value = SensitiveValueSerialization.FromTransport<T>(buffer.ReadString());
+#pragma warning restore MsgPack104
 }
 
 /// <summary>
-/// MessagePack <see cref="IFormatterResolver"/> serving the sensitive value objects
-/// registered through <see cref="Register{T}"/>. Registration is explicit and closed
-/// generic, so no formatter is constructed by reflection and the AoT/trim guarantee holds.
+/// Serves one sensitive value object and its nullable form. Name it on a member with
+/// <c>[MessagePackFormatter(typeof(SensitiveValueFormatterFactory&lt;T&gt;))]</c>, or register it
+/// with <see cref="SensitiveValueFormatterFactory.Register{T}"/>.
 /// </summary>
-public sealed class SensitiveValueFormatterResolver : IFormatterResolver
+/// <typeparam name="T">The sensitive value object.</typeparam>
+public sealed partial class SensitiveValueFormatterFactory<T> : MessagePackFormatterFactory
+    where T : struct, ISensitiveValue<T>
 {
-    private static readonly ConcurrentDictionary<Type, object> _formatters = new();
+    /// <inheritdoc />
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+    {
+        if (type == typeof(T))
+            return new SensitiveValueFormatter<TWriteBuffer, TReadBuffer, T>();
+        if (type == typeof(T?))
+            return new NullableFormatter<TWriteBuffer, TReadBuffer, T>();
+        return null;
+    }
+}
 
-    /// <summary>Gets the singleton instance of this resolver.</summary>
-    public static readonly SensitiveValueFormatterResolver Instance = new();
+/// <summary>
+/// Serves the sensitive value objects registered through <see cref="Register{T}"/>. Put it before the
+/// default chain: <c>MessagePackFormatterFactory.Combine(SensitiveValueFormatterFactory.Instance, MessagePackFormatterFactory.Default)</c>.
+/// Registration is explicit and closed generic, so no formatter is constructed by reflection and the
+/// AoT/trim guarantee holds.
+/// </summary>
+public sealed partial class SensitiveValueFormatterFactory : MessagePackFormatterFactory
+{
+    private static readonly ConcurrentDictionary<Type, MessagePackFormatterFactory> _factories = new();
 
-    private SensitiveValueFormatterResolver()
+    /// <summary>Gets the singleton instance of this factory.</summary>
+    public static readonly SensitiveValueFormatterFactory Instance = new();
+
+    private SensitiveValueFormatterFactory()
     {
     }
 
     /// <summary>
     /// Registers the formatter for a sensitive value object and for its nullable form.
-    /// Register before the first serialization: MessagePack caches resolver lookups per type.
+    /// Register before the first serialization: the resolver caches formatter lookups per type.
     /// </summary>
     /// <typeparam name="T">The sensitive value object.</typeparam>
     public static void Register<T>()
         where T : struct, ISensitiveValue<T>
     {
-        var formatter = new SensitiveValueFormatter<T>();
-        _formatters[typeof(T)] = formatter;
-        _formatters[typeof(T?)] = new StaticNullableFormatter<T>(formatter);
+        var factory = new SensitiveValueFormatterFactory<T>();
+        _factories[typeof(T)] = factory;
+        _factories[typeof(T?)] = factory;
     }
 
     /// <summary>
@@ -72,6 +107,6 @@ public sealed class SensitiveValueFormatterResolver : IFormatterResolver
     }
 
     /// <inheritdoc />
-    public IMessagePackFormatter<T>? GetFormatter<T>()
-        => _formatters.TryGetValue(typeof(T), out var formatter) ? formatter as IMessagePackFormatter<T> : null;
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+        => _factories.TryGetValue(type, out var factory) ? factory.CreateFormatter<TWriteBuffer, TReadBuffer>(type) : null;
 }

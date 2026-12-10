@@ -10,7 +10,6 @@ using AwesomeAssertions;
 using Ark.Tools.MediatorFramework.Grpc;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using NodaTime;
 
@@ -45,12 +44,12 @@ public sealed class NodaTimeContractRoundtripTests
             json,
             SampleApiJsonSerializerContext.Default.AuditRecord);
 
-        var messagePackOptions = MessagePackSerializerOptions.Standard.WithResolver(
-            CompositeResolver.Create(
-                SampleMessagePackFormatters.Resolver,
-                MessagePack.NodaTime.NodatimeResolver.Instance,
-                DynamicEnumAsStringResolver.Instance,
-                StandardResolver.Instance));
+        var messagePackOptions = new MessagePackSerializerOptions(
+            MessagePackFormatterFactory.Combine(
+                SampleMessagePackFormatters.Factory,
+                MessagePack.NodaTime.NodatimeFormatterFactory.Instance,
+                new GenericEnumAsStringFormatterFactory(),
+                MessagePackFormatterFactory.Default));
         var messagePack = MessagePackSerializer.Serialize(original, messagePackOptions);
         var messagePackClone = MessagePackSerializer.Deserialize<AuditRecord>(
             messagePack,

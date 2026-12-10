@@ -10,13 +10,11 @@
       },
       "MessagePack": {
         "type": "Direct",
-        "requested": "[3.1.12, )",
-        "resolved": "3.1.12",
-        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "K3Nf2mwp+yeFfZpmKrCMiJqrdMIUGrIxp0HwzO7JOfkWz4uxel4A3cczaZP5VOUUFVxmKyfOiwCzaQwQqEl5kw==",
         "dependencies": {
-          "MessagePack.Annotations": "3.1.12",
-          "MessagePackAnalyzer": "3.1.12",
-          "Microsoft.NET.StringTools": "17.11.4"
+          "SerializerFoundation": "1.4.2"
         }
       },
       "Meziantou.Analyzer": {
@@ -131,16 +129,6 @@
           "Grpc.Core.Api": "2.80.0"
         }
       },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
-      },
-      "MessagePackAnalyzer": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
-      },
       "Microsoft.Azure.Amqp": {
         "type": "Transitive",
         "resolved": "2.7.0",
@@ -198,11 +186,6 @@
         "resolved": "8.14.0",
         "contentHash": "iwbCpSjD3ehfTwBhtSNEtKPK0ICun6ov7Ibx6ISNA9bfwIyzI2Siwyi9eJFCJBwxowK9xcA1mj+jBWiigeqgcQ=="
       },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "17.11.4",
-        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
-      },
       "Microsoft.OpenApi": {
         "type": "Transitive",
         "resolved": "2.13.0",
@@ -251,6 +234,11 @@
           "Grpc.Core.Api": "2.80.0",
           "protobuf-net": "2.4.8"
         }
+      },
+      "SerializerFoundation": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "EA0K1OxHMO04Av1UTkuSEOkS2ZEAThACSZKz6HTY5tzCAUOBMAB+mBFLdEhz8VU6FRZ5CSqarsLl04HWBgTmjA=="
       },
       "System.ClientModel": {
         "type": "Transitive",
@@ -368,8 +356,8 @@
           "Ark.Tools.Compliance.OpenApi": "[999.9.9, )",
           "Ark.Tools.MediatorFramework": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "MessagePack": "[3.1.12, )",
-          "MessagePack.NodaTime": "[3.5.12, )",
+          "MessagePack": "[4.1.1, )",
+          "MessagePack.NodaTime": "[4.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )"
         }
       },
@@ -574,11 +562,11 @@
       },
       "MessagePack.NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.5.12, )",
-        "resolved": "3.5.12",
-        "contentHash": "XgCOwojj4NyyziPiyP9g4gyGYFZ88jv71/qIyPdLnHZl5/I/IY2j0K4LbiIIJIyIxfEm5qMZ4R/UwOHA8gJpHw==",
+        "requested": "[4.0.0, )",
+        "resolved": "4.0.0",
+        "contentHash": "kRk+19TrsjXzQ4QkPZppxHEgG//g2XkDeqJU7Unwo4tBS5WGGaoOM7QBmWao9txJxSSp+KccJuDsYrZIvQwPBQ==",
         "dependencies": {
-          "MessagePack": "3.1.12",
+          "MessagePack": "4.0.0",
           "NodaTime": "3.3.7"
         }
       },

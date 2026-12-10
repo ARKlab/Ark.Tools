@@ -26,7 +26,7 @@ public sealed record AuditRecord
     /// <summary>Gets the authenticated user identifier.</summary>
     [ProtoMember(2)]
     [Key(1)]
-    [MessagePackFormatter(typeof(SensitiveValueFormatter<UserId>))]
+    [MessagePackFormatter(typeof(SensitiveValueFormatterFactory<UserId>))]
     public required UserId UserId { get; init; }
 
     /// <summary>Gets the type of entity affected by the operation.</summary>

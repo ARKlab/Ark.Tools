@@ -26,7 +26,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 namespace Ark.Tools.MediatorFramework.Tests;
 
@@ -64,28 +63,32 @@ public sealed class GeneratorSnapshotTests
     }
 
     [TestMethod]
-    public void MessagePackDeserializationUsesUntrustedSecurity()
+    public void MessagePackDeserializationRejectsUntrustedNesting()
     {
         var context = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
-                .AddArkMessagePack(StandardResolver.Instance)
+                .AddArkMessagePack(MessagePackFormatterFactory.Default)
                 .BuildServiceProvider(),
         };
         var method = typeof(ArkMessagePackEx)
             .GetMethod("_getDeserializationOptions", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         var options = (MessagePackSerializerOptions)method.Invoke(null, [context])!;
+        // 600 nested one-element arrays: deeper than the untrusted-data depth limit (500).
+        var nested = Enumerable.Repeat((byte)0x91, 600).Append(MessagePackCode.Nil).ToArray();
 
-        options.Security.Should().BeSameAs(MessagePackSecurity.UntrustedData);
-        method.Invoke(null, [context]).Should().BeSameAs(options, "options are cached per resolver");
+        var deserialize = () => MessagePackSerializer.Deserialize<object>(nested, options);
+
+        deserialize.Should().Throw<MessagePackSerializationException>();
+        method.Invoke(null, [context]).Should().BeSameAs(options, "options are cached per factory");
     }
 
     [TestMethod]
     public void MessagePackFormatterValidationNamesUnformattableContracts()
     {
         var services = new ServiceCollection()
-            .AddArkMessagePack(StandardResolver.Instance)
+            .AddArkMessagePack(MessagePackFormatterFactory.Default)
             .BuildServiceProvider();
 
         Action action = () => Ark.Tools.MediatorFramework.MinimalApi.ArkMessagePackEx.ValidateMessagePackContracts(
@@ -102,7 +105,7 @@ public sealed class GeneratorSnapshotTests
         var context = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
-                .AddArkMessagePack(StandardResolver.Instance)
+                .AddArkMessagePack(MessagePackFormatterFactory.Default)
                 .BuildServiceProvider(),
         };
         context.Request.Headers.Accept = "application/x-msgpack";

@@ -14,26 +14,24 @@ public sealed class LZ4MessagePackInputFormatter : InputFormatter
 
     readonly MessagePackSerializerOptions _options;
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public LZ4MessagePackInputFormatter()
-        : this(MessagePackSerializer.DefaultOptions)
+        : this(MessagePackSerializerOptions.Default)
     {
     }
 
-    public LZ4MessagePackInputFormatter(IFormatterResolver resolver)
-        : this(MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public LZ4MessagePackInputFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
     {
     }
 
     public LZ4MessagePackInputFormatter(MessagePackSerializerOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         SupportedMediaTypes.Add(_contentType);
 
-        _options = options.WithCompression(MessagePackCompression.Lz4Block);
-    }
-
-    protected override bool CanReadType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null && base.CanReadType(type);
+        _options = options.WithLz4Block();
     }
 
     public override async Task<InputFormatterResult> ReadRequestBodyAsync(InputFormatterContext context)

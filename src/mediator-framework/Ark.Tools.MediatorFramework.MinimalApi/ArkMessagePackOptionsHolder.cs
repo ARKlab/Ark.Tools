@@ -5,19 +5,17 @@ using MessagePack;
 
 namespace Ark.Tools.MediatorFramework.MinimalApi;
 
-/// <summary>Holds the MessagePack options built once from the host resolver.</summary>
+/// <summary>Holds the MessagePack options built once from the host factory chain.</summary>
 internal sealed class ArkMessagePackOptionsHolder
 {
-    public ArkMessagePackOptionsHolder(IFormatterResolver resolver)
+    public ArkMessagePackOptionsHolder(MessagePackFormatterFactory factory)
     {
-        Resolver = resolver;
-        Serialization = MessagePackSerializerOptions.Standard.WithResolver(resolver);
-        Deserialization = Serialization.WithSecurity(MessagePackSecurity.UntrustedData);
+        Factory = factory;
+        // MessagePack 4 reads untrusted data safely by default, so one instance serves both directions.
+        Options = new MessagePackSerializerOptions(factory);
     }
 
-    public IFormatterResolver Resolver { get; }
+    public MessagePackFormatterFactory Factory { get; }
 
-    public MessagePackSerializerOptions Serialization { get; }
-
-    public MessagePackSerializerOptions Deserialization { get; }
+    public MessagePackSerializerOptions Options { get; }
 }

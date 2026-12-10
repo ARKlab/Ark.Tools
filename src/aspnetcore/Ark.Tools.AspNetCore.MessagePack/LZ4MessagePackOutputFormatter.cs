@@ -14,27 +14,30 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
 
     readonly MessagePackSerializerOptions _options;
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public LZ4MessagePackOutputFormatter()
-        : this(MessagePackSerializer.DefaultOptions)
+        : this(MessagePackSerializerOptions.Default)
     {
     }
 
-    public LZ4MessagePackOutputFormatter(IFormatterResolver resolver)
-        : this(MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public LZ4MessagePackOutputFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
     {
     }
 
     public LZ4MessagePackOutputFormatter(MessagePackSerializerOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         SupportedMediaTypes.Add(_contentType);
 
-        _options = options.WithCompression(MessagePackCompression.Lz4Block);
+        _options = options.WithLz4Block();
     }
 
     protected override bool CanWriteType(Type? type)
     {
-        if (type == null) return false;
-        return _options.Resolver.GetFormatterDynamic(type) != null;
+        // MessagePack 4 resolves formatters per buffer type only: an unsupported type fails when it is serialized.
+        return type != null;
     }
 
     public override Task WriteResponseBodyAsync(OutputFormatterWriteContext context)
@@ -63,7 +66,7 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
                 return MessagePackSerializer.SerializeAsync(objectType, context.HttpContext.Response.Body, context.Object, _options, context.HttpContext.RequestAborted);
             }
 
-            MessagePackSerializer.Serialize(objectType, writer, context.Object, _options, context.HttpContext.RequestAborted);
+            MessagePackSerializer.Serialize(objectType, writer, context.Object, _options);
             return writer.FlushAsync(context.HttpContext.RequestAborted).AsTask();
         }
     }

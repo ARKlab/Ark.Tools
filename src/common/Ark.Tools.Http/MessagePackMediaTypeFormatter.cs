@@ -15,15 +15,15 @@ public sealed class MessagePackMediaTypeFormatter : MediaTypeFormatter
 
     public static MediaTypeHeaderValue DefaultMediaType { get; } = new MediaTypeHeaderValue("application/x-msgpack");
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public MessagePackMediaTypeFormatter()
-        : this(MessagePackSerializer.DefaultOptions.Resolver)
+        : this(MessagePackSerializerOptions.Default)
     {
     }
 
-    public MessagePackMediaTypeFormatter(IFormatterResolver resolver)
-        : this(resolver == null
-            ? MessagePackSerializer.DefaultOptions
-            : MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public MessagePackMediaTypeFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
     {
     }
 
@@ -34,15 +34,10 @@ public sealed class MessagePackMediaTypeFormatter : MediaTypeFormatter
         _options = options;
     }
 
-    public override bool CanReadType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null;
-    }
+    // MessagePack 4 resolves formatters per buffer type only: an unsupported type fails when it is serialized.
+    public override bool CanReadType(Type type) => type != null;
 
-    public override bool CanWriteType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null;
-    }
+    public override bool CanWriteType(Type type) => type != null;
 
     public override Task WriteToStreamAsync(Type type, object? value, Stream writeStream, HttpContent content, TransportContext transportContext)
     {

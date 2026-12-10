@@ -28,8 +28,8 @@ public enum BookEditionKind
 [ProtoInclude(10, typeof(PrintBookEdition))]
 [ProtoInclude(11, typeof(DigitalBookEdition))]
 [MessagePackObject]
-[Union(10, typeof(PrintBookEdition))]
-[Union(11, typeof(DigitalBookEdition))]
+[UnionTag(typeof(PrintBookEdition), 10)]
+[UnionTag(typeof(DigitalBookEdition), 11)]
 public abstract record BookEdition
 {
     /// <summary>Gets the discriminator identifying the concrete edition.</summary>

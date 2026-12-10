@@ -12,13 +12,13 @@ using MessagePack;
 namespace Ark.Tools.MessagePack.Tests;
 
 /// <summary>
-/// Round-trip tests proving <see cref="EvolvableEnumFormatterResolver"/> preserves defined and
+/// Round-trip tests proving <see cref="EvolvableEnumFormatterFactory"/> preserves defined and
 /// unknown numeric values across every closed <see cref="EvolvableEnum{TEnum}"/> instantiation
 /// without per-type registration, and fails explicitly for unrepresentable unknown-name values, as
 /// required by GEN-12.
 /// </summary>
 [TestClass]
-public sealed class EvolvableEnumFormatterResolverTests
+public sealed class EvolvableEnumFormatterFactoryTests
 {
     private enum Status
     {
@@ -34,7 +34,7 @@ public sealed class EvolvableEnumFormatterResolverTests
     }
 
     private static readonly MessagePackSerializerOptions _options =
-        MessagePackSerializerOptions.Standard.WithEvolvableEnumSupport();
+        new(MessagePackFormatterFactory.Default.WithEvolvableEnumSupport());
 
     /// <summary>Verifies that a defined value round-trips through MessagePack serialization.</summary>
     [TestMethod]
@@ -87,7 +87,7 @@ public sealed class EvolvableEnumFormatterResolverTests
     /// <summary>
     /// Verifies that serializing an unknown-name-only value (with no numeric representation) fails
     /// explicitly instead of silently corrupting the value, since MessagePack has no way to carry a name.
-    /// MessagePack wraps formatter exceptions in <see cref="MessagePackSerializationException"/>, so the
+    /// The formatter wraps the conversion error in <see cref="MessagePackSerializationException"/>, so the
     /// original explicit-fail exception is asserted as the inner exception.
     /// </summary>
     [TestMethod]
@@ -105,11 +105,11 @@ public sealed class EvolvableEnumFormatterResolverTests
     }
 
     /// <summary>
-    /// Verifies that the resolver supports different closed <see cref="EvolvableEnum{TEnum}"/>
-    /// instantiations from a single shared resolver instance, without per-type registration.
+    /// Verifies that the factory supports different closed <see cref="EvolvableEnum{TEnum}"/>
+    /// instantiations from a single shared factory instance, without per-type registration.
     /// </summary>
     [TestMethod]
-    public void Resolver_SupportsMultipleClosedGenericTypes_WithoutPerTypeRegistration()
+    public void Factory_SupportsMultipleClosedGenericTypes_WithoutPerTypeRegistration()
     {
         // Arrange
         var status = EvolvableEnum<Status>.FromValue(Status.Active);

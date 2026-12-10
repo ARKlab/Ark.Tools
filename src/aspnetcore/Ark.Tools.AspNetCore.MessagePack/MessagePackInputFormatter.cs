@@ -14,26 +14,24 @@ public sealed class MessagePackInputFormatter : InputFormatter
 
     readonly MessagePackSerializerOptions _options;
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public MessagePackInputFormatter()
-        : this(MessagePackSerializer.DefaultOptions)
+        : this(MessagePackSerializerOptions.Default)
     {
     }
 
-    public MessagePackInputFormatter(IFormatterResolver resolver)
-        : this(MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public MessagePackInputFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
     {
     }
 
     public MessagePackInputFormatter(MessagePackSerializerOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         SupportedMediaTypes.Add(_contentType);
 
         _options = options;
-    }
-
-    protected override bool CanReadType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null && base.CanReadType(type);
     }
 
     public override async Task<InputFormatterResult> ReadRequestBodyAsync(InputFormatterContext context)

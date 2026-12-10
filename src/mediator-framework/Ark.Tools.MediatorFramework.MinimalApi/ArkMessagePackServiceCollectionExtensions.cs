@@ -12,19 +12,20 @@ namespace Ark.Tools.MediatorFramework.MinimalApi;
 public static class ArkMessagePackServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the MessagePack resolver used by generated Minimal API endpoints and builds
+    /// Registers the MessagePack factory chain used by generated Minimal API endpoints and builds
     /// their serializer options once. Hosts with MessagePack endpoints must call it.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="resolver">A resolver that can format every MessagePack contract.</param>
+    /// <param name="factory">A factory chain that can format every MessagePack contract, for example
+    /// <c>MessagePackFormatterFactory.Combine(myFactory, MessagePackFormatterFactory.Default)</c>.</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddArkMessagePack(this IServiceCollection services, IFormatterResolver resolver)
+    public static IServiceCollection AddArkMessagePack(this IServiceCollection services, MessagePackFormatterFactory factory)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(factory);
 
-        services.Replace(ServiceDescriptor.Singleton<IFormatterResolver>(resolver));
-        services.Replace(ServiceDescriptor.Singleton(new ArkMessagePackOptionsHolder(resolver)));
+        services.Replace(ServiceDescriptor.Singleton(factory));
+        services.Replace(ServiceDescriptor.Singleton(new ArkMessagePackOptionsHolder(factory)));
         return services;
     }
 }

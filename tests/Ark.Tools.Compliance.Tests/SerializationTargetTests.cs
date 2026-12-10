@@ -10,7 +10,6 @@ using Ark.Tools.Compliance.Reqnroll;
 using AwesomeAssertions;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Microsoft.OpenApi;
 
@@ -116,9 +115,9 @@ public sealed class SerializationTargetTests
     [TestMethod]
     public void MessagePack_RoundTripsCleartextAndStaysRedacted()
     {
-        SensitiveValueFormatterResolver.RegisterBuiltIn();
-        var options = MessagePackSerializerOptions.Standard.WithResolver(
-            CompositeResolver.Create(SensitiveValueFormatterResolver.Instance, StandardResolver.Instance));
+        SensitiveValueFormatterFactory.RegisterBuiltIn();
+        var options = new MessagePackSerializerOptions(
+            MessagePackFormatterFactory.Combine(SensitiveValueFormatterFactory.Instance, MessagePackFormatterFactory.Default));
         var value = NationalIdentifier.From(ComplianceFakes.NationalIdentifier());
 
         var bytes = MessagePackSerializer.Serialize(value, options);
@@ -134,9 +133,9 @@ public sealed class SerializationTargetTests
     [TestMethod]
     public void MessagePack_RejectsNilForNonNullableMembers()
     {
-        SensitiveValueFormatterResolver.RegisterBuiltIn();
-        var options = MessagePackSerializerOptions.Standard.WithResolver(
-            CompositeResolver.Create(SensitiveValueFormatterResolver.Instance, StandardResolver.Instance));
+        SensitiveValueFormatterFactory.RegisterBuiltIn();
+        var options = new MessagePackSerializerOptions(
+            MessagePackFormatterFactory.Combine(SensitiveValueFormatterFactory.Instance, MessagePackFormatterFactory.Default));
         var nil = MessagePackSerializer.Serialize<string?>(null, options);
 
         var deserialize = () => MessagePackSerializer.Deserialize<NationalIdentifier>(nil, options);
