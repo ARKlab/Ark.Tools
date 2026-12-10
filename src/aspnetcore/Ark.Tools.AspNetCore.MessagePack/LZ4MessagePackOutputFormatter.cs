@@ -13,22 +13,29 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
     const string _contentType = "application/x.msgpacklz4";
 
     readonly MessagePackSerializerOptions _options;
+    readonly MessagePackTypeSupport _typeSupport;
 
     [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
     [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public LZ4MessagePackOutputFormatter()
-        : this(MessagePackSerializerOptions.Default)
+        : this(MessagePackSerializerOptions.Default, MessagePackFormatterFactory.Default)
     {
     }
 
     public LZ4MessagePackOutputFormatter(MessagePackFormatterFactory factory)
-        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))), factory)
     {
     }
 
     public LZ4MessagePackOutputFormatter(MessagePackSerializerOptions options)
+        : this(options, null)
+    {
+    }
+
+    internal LZ4MessagePackOutputFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(_contentType);
 
         _options = options.WithLz4Block();
@@ -36,8 +43,7 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
 
     protected override bool CanWriteType(Type? type)
     {
-        // MessagePack 4 resolves formatters per buffer type only: an unsupported type fails when it is serialized.
-        return type != null;
+        return type != null && _typeSupport.CanFormat(type);
     }
 
     public override Task WriteResponseBodyAsync(OutputFormatterWriteContext context)

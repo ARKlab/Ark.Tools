@@ -31,15 +31,29 @@ public static class ArkMessagePackEx
         ArgumentNullException.ThrowIfNull(context);
 
         return _isMessagePack(context.Request.ContentType)
-            ? await MessagePackSerializer.DeserializeAsync<TRequest>(
-                context.Request.Body,
-                _getDeserializationOptions(context),
-                cancellationToken).ConfigureAwait(false)
+            ? await _readMessagePackAsync<TRequest>(context, cancellationToken).ConfigureAwait(false)
             : await context.Request.ReadFromJsonAsync(
                 (System.Text.Json.Serialization.Metadata.JsonTypeInfo<TRequest>)context.RequestServices
                     .GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()
                     .Value.SerializerOptions.GetTypeInfo(typeof(TRequest)),
                 cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<TRequest?> _readMessagePackAsync<TRequest>(HttpContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await MessagePackSerializer.DeserializeAsync<TRequest>(
+                context.Request.Body,
+                _getDeserializationOptions(context),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not MessagePackSerializationException and not OperationCanceledException)
+        {
+            // MessagePack 4 no longer wraps formatter exceptions (for example a value object rejecting its value);
+            // restore the v3 contract so generated endpoints answer 400 instead of 500.
+            throw new MessagePackSerializationException($"Failed to deserialize {typeof(TRequest)}.", exception);
+        }
     }
 
     /// <summary>Validates the MessagePack formatters required by generated endpoints.</summary>
@@ -63,7 +77,7 @@ public static class ArkMessagePackEx
             {
                 validator(factory);
             }
-            catch (Exception exception) when (exception is MessagePackSerializationException or InvalidOperationException)
+            catch (Exception exception) when (exception is MessagePackSerializationException or InvalidOperationException or ArgumentException or NotSupportedException)
             {
                 failures.Add(exception.Message);
             }
@@ -252,6 +266,8 @@ public static class ArkMessagePackEx
         {
             // Serialize straight into the response pipe, avoiding the intermediate buffer copy of the Stream overload.
             var writer = httpContext.Response.BodyWriter;
+            // MessagePack 4 serialization takes no token: stop before it when the client is already gone.
+            cancellationToken.ThrowIfCancellationRequested();
             MessagePackSerializer.Serialize(writer, _value, _options);
             await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         }

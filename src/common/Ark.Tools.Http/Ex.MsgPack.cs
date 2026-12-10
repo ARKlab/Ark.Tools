@@ -27,7 +27,7 @@ public static partial class Ex
         public MsgPackCacheEntry(MessagePackFormatterFactory factory)
         {
             Options = new MessagePackSerializerOptions(factory);
-            Formatter = new MessagePackMediaTypeFormatter(Options);
+            Formatter = new MessagePackMediaTypeFormatter(Options, factory);
         }
 
         public MessagePackSerializerOptions Options { get; }

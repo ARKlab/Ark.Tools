@@ -37,6 +37,8 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(writer);
         // MessagePack buffers the whole message either way; writing to the pipe skips its private copy.
+        // MessagePack 4 serialization takes no token: stop before it when the caller already cancelled.
+        ctk.ThrowIfCancellationRequested();
         MessagePackSerializer.Serialize(writer, value, _options);
         await writer.FlushAsync(ctk).ConfigureAwait(false);
     }
@@ -48,10 +50,20 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         where T : class
     {
         ArgumentNullException.ThrowIfNull(reader);
-        return await MessagePackSerializer
-            .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _options, ctk)
-            .ConfigureAwait(false)
-            ?? throw new MessagePackSerializationException(
-                $"Payload deserialized to null for contract '{typeof(T)}'.");
+        T? result;
+        try
+        {
+            result = await MessagePackSerializer
+                .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _options, ctk)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not MessagePackSerializationException and not OperationCanceledException)
+        {
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers.
+            throw new MessagePackSerializationException($"Failed to deserialize contract '{typeof(T)}'.", exception);
+        }
+
+        return result ?? throw new MessagePackSerializationException(
+            $"Payload deserialized to null for contract '{typeof(T)}'.");
     }
 }

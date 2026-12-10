@@ -68,7 +68,12 @@ public sealed partial class SensitiveValueFormatterFactory<T> : MessagePackForma
         if (type == typeof(T))
             return new SensitiveValueFormatter<TWriteBuffer, TReadBuffer, T>();
         if (type == typeof(T?))
-            return new NullableFormatter<TWriteBuffer, TReadBuffer, T>();
+        {
+            // Hand the element formatter over, so T? works on a member even when the chain does not serve T.
+            var nullable = new NullableFormatter<TWriteBuffer, TReadBuffer, T>();
+            ((ICollectionFormatterInitializer<TWriteBuffer, TReadBuffer, T>)nullable).Initialize(new SensitiveValueFormatter<TWriteBuffer, TReadBuffer, T>());
+            return nullable;
+        }
         return null;
     }
 }

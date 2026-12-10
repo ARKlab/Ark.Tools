@@ -417,7 +417,11 @@ public static class MessagingServiceCollectionExtensions
     // so the default chain is only resolved in JIT hosts, as StandardResolver was with MessagePack 3.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only resolved when the host registered no MessagePackFormatterFactory; AOT and trimmed hosts register one built on DefaultAot.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only resolved when the host registered no MessagePackFormatterFactory; AOT and trimmed hosts register one built on DefaultAot.")]
-    private static MessagePackFormatterFactory _defaultMessagePackFactory(IServiceProvider _) => MessagePackFormatterFactory.Default;
+    private static MessagePackFormatterFactory _defaultMessagePackFactory(IServiceProvider _)
+        => System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported
+            ? MessagePackFormatterFactory.Default
+            : throw new InvalidOperationException(
+                "Native AOT hosts that use MessagePack messaging must register a MessagePackFormatterFactory built on MessagePackFormatterFactory.DefaultAot.");
 
     /// <summary>Registers the MessagePack messaging codec.</summary>
     /// <param name="services">The service collection.</param>

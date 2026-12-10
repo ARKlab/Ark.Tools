@@ -12,32 +12,33 @@ namespace Ark.Tools.Http;
 public sealed class MessagePackMediaTypeFormatter : MediaTypeFormatter
 {
     private readonly MessagePackSerializerOptions _options;
+    private readonly MessagePackTypeSupport _typeSupport;
 
     public static MediaTypeHeaderValue DefaultMediaType { get; } = new MediaTypeHeaderValue("application/x-msgpack");
 
     [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
     [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public MessagePackMediaTypeFormatter()
-        : this(MessagePackSerializerOptions.Default)
+        : this(MessagePackSerializerOptions.Default, MessagePackFormatterFactory.Default)
     {
     }
 
     public MessagePackMediaTypeFormatter(MessagePackFormatterFactory factory)
-        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))))
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))), factory)
     {
     }
 
-    internal MessagePackMediaTypeFormatter(MessagePackSerializerOptions options)
+    internal MessagePackMediaTypeFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory = null)
     {
+        _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(DefaultMediaType);
 
         _options = options;
     }
 
-    // MessagePack 4 resolves formatters per buffer type only: an unsupported type fails when it is serialized.
-    public override bool CanReadType(Type type) => type != null;
+    public override bool CanReadType(Type type) => type != null && _typeSupport.CanFormat(type);
 
-    public override bool CanWriteType(Type type) => type != null;
+    public override bool CanWriteType(Type type) => type != null && _typeSupport.CanFormat(type);
 
     public override Task WriteToStreamAsync(Type type, object? value, Stream writeStream, HttpContent content, TransportContext transportContext)
     {
