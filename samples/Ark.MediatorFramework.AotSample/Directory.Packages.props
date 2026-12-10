@@ -5,6 +5,8 @@
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup Label="Ark.Tools packages">
+    <!-- CVE-2026-128145: Microsoft.Data.SqlClient brings older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Ark.Tools.Compliance" Version="999.9.9" />
     <PackageVersion Include="Ark.Tools.Compliance.Dapper" Version="999.9.9" />
     <PackageVersion Include="Ark.Tools.Dapper" Version="999.9.9" />
