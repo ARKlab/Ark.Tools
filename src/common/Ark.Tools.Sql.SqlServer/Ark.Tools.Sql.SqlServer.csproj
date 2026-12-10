@@ -22,6 +22,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<!-- SqlClient 8 loads Entra ID authentication from this package by reflection; keeps "Authentication=Active Directory ..." working. -->
+		<PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" TreatAsUsed="true" />
 	</ItemGroup>
 	
   <ItemGroup>
