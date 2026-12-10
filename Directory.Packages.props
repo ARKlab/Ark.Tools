@@ -19,7 +19,7 @@
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
-    <!-- CVE-2026-128145: Microsoft.IdentityModel.Tokens brings Microsoft.Bcl.Cryptography 10.0.2; transitive pinning lifts it. -->
+    <!-- CVE-2026-128145: Microsoft.IdentityModel.Tokens (10.0.2) and Microsoft.Data.SqlClient (9.0.21) bring older Microsoft.Bcl.Cryptography versions; transitive pinning lifts them. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
