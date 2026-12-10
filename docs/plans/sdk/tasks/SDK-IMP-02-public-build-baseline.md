@@ -3,7 +3,7 @@
 **Category**: build-policy · **Priority**: foundation
 **Depends on**: SDK-IMP-01
 **Scope**: BUILD PROPS + SQL PROPS + TESTS
-**Design**: [Selected public transitive baseline](../../../design/sdk/design.md#selected-public-transitive-baseline)
+**Design**: [Selected public transitive baseline](../../../design/sdk/design.md#selected-transitive-baseline)
 
 ## Problem
 

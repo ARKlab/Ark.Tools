@@ -285,7 +285,7 @@ referenced and isolated projects do not inherit policy from their consumers.
 **Status:** DECIDED — A.
 
 The complete selected classification and rationale are in
-[`../design.md`](../../design/sdk/design.md#selected-public-transitive-baseline).
+[`../design.md`](../../design/sdk/design.md#selected-transitive-baseline).
 
 ### Selected `Ark.Tools.Build`
 

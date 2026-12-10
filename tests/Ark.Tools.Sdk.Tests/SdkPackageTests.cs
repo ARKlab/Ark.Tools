@@ -64,13 +64,13 @@ public sealed class SdkPackageTests
         using var packable = await _evaluateSdkAsync(fixtureRoot, feed, "packable", "Consumer.csproj", _createSdkCSharpProject());
         Assert.AreEqual("all", _getPackageReferences(packable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets"));
 
-        using var notPackable = await _evaluateSdkAsync(
+        using var transitiveInBody = await _evaluateSdkAsync(
             fixtureRoot,
             feed,
-            "not-packable",
+            "transitive-in-body",
             "Consumer.csproj",
-            _createSdkCSharpProject("<IsPackable>false</IsPackable>"));
-        Assert.AreEqual("all", _getPackageReferences(notPackable)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets"));
+            _createSdkCSharpProject("<EnableArkToolsBuildTransitive>true</EnableArkToolsBuildTransitive>"));
+        Assert.AreEqual("", _getPackageReferences(transitiveInBody)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
 
         using var transitive = await _evaluateSdkAsync(
             fixtureRoot,
