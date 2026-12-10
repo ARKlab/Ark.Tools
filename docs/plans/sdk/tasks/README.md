@@ -15,8 +15,8 @@ choices and rejected alternatives are in
   of creating task-specific test harnesses or scripts.
 - Pack test artifacts into an isolated local feed and use an isolated global
   packages folder. Tests must not depend on packages left by an earlier run.
-- Keep `Ark.Tools.Build` dependency-free and public; keep restore-affecting
-  behavior in `Ark.Tools.Sdk`.
+- Keep `Ark.Tools.Build` dependency-free; the SDK injects it as private unless
+  `EnableArkToolsBuildTransitive=true`. Keep restore-affecting behavior in `Ark.Tools.Sdk`.
 - Do not activate the new SDK in existing repository projects until
   SDK-IMP-09.
 - Update the task file and this board together. Status is derived only from the

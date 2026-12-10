@@ -21,8 +21,9 @@ and adoption steps.
 
 - `Ark.Tools.Sdk` is the additional SDK. Pin it in `global.json` and add
   `<Sdk Name="Ark.Tools.Sdk" />` beside the primary project SDK.
-- `Ark.Tools.Build` is the dependency-free transitive build-policy package
-  injected by `Ark.Tools.Sdk`.
+- `Ark.Tools.Build` is the dependency-free build-policy package injected by
+  `Ark.Tools.Sdk`. The SDK keeps it private; `EnableArkToolsBuildTransitive=true`
+  lets it flow to downstream projects and package consumers.
 - The package pages use the concise [repository README](../../README.md);
   the complete property table is the stable [capability reference](reference.md).
 
