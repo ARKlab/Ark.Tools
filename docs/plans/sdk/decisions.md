@@ -265,8 +265,13 @@ condition sees the final value, including one set in the project body or the
 default from the NuGet pack targets. Packed libraries no longer list
 `Ark.Tools.Build` as a dependency. Projects that are not packable keep the
 public reference, so policy still flows to their downstream project references.
-The cost is that a project referencing a packable library without the SDK no
-longer receives the policy through it; SDK-presence validation covers that gap.
+
+The cost: almost every non-test SDK project is packable by default, and a
+private package does not flow through `ProjectReference` either. So in practice
+the forgotten-project safety net is gone. A project without the SDK no longer
+receives the policy, including the security analyzer severities and
+`TreatWarningsAsErrors`, through the libraries it references. No automatic
+SDK-presence check exists yet; every project must add the SDK.
 The package stays restricted by the SDK-25 safety criteria.
 
 SDK activation is still validated because transitive flow is directional:
