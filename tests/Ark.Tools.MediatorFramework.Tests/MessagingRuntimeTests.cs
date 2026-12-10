@@ -162,15 +162,17 @@ public sealed partial class MessagingRuntimeTests
     }
 
     [TestMethod]
-    public void MessagePackCodecWrapsFormatterErrorsOnBothSides()
+    public async Task MessagePackCodecWrapsFormatterErrorsOnBothSides()
     {
         var codec = new MessagePackMessagingCodec(
             MessagePackFormatterFactory.Combine(new RejectingValueFormatterFactory(), MessagePackFormatterFactory.Default));
 
-        var write = () => codec.Serialize(new RejectedMessage(), new ArrayBufferWriter<byte>());
+        // Straight to the pipe: the sync Serialize test adapter waits for a writer that a failed serialize never completes.
+        var write = () => codec.SerializeAsync(new RejectedMessage(), new Pipe().Writer, CancellationToken.None);
         var read = () => codec.Deserialize<RejectedMessage>(new ReadOnlySequence<byte>(new byte[] { 0x01 }));
 
-        write.Should().Throw<MessagePackSerializationException>().WithInnerException<FormatException>();
+        (await write.Should().ThrowAsync<MessagePackSerializationException>().ConfigureAwait(false))
+            .WithInnerException<FormatException>();
         read.Should().Throw<MessagePackSerializationException>().WithInnerException<FormatException>();
     }
 
@@ -178,7 +180,7 @@ public sealed partial class MessagingRuntimeTests
     public async Task MessagePackCodecKeepsPayloadStreamFailFastReasons()
     {
         var codec = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
-        var reader = System.IO.Pipelines.PipeReader.Create(new FailFastStream());
+        var reader = PipeReader.Create(new FailFastStream());
 
         var read = () => codec.DeserializeAsync<MessagePackRuntimeContract>(reader, CancellationToken.None);
 
