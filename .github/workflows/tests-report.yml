@@ -17,6 +17,7 @@ jobs:
       with:
         artifact: test-results            # artifact name
         name: DotNET Tests
-        path: "**/*.trx"                            
+        path: "*.trx"                     # the artifact holds the files of TestResults/ at its root
         reporter: dotnet-trx
+        list-tests: failed
         use-actions-summary: 'false'      # create a Check Run on the PR instead of only writing to Actions Summary

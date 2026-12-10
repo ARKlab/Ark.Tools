@@ -156,16 +156,19 @@ jobs:
       if: success() || failure()        # run this step even if previous step failed
       with:
         name: test-results
-        path: "**/*.trx"
+        # Only the solution's results; fixture projects run nested `dotnet test` and leave their own TRX under bin/.
+        path: TestResults/*.trx
 
     - name: Publish test report for same-repository pull requests
       if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       uses: dorny/test-reporter@v3
       with:
         name: DotNET Tests
-        path: "**/*.trx"
+        path: TestResults/*.trx
         reporter: dotnet-trx
         use-actions-summary: 'false'
+        # About 2000 tests exceed the check summary limit; list only failures.
+        list-tests: failed
 
     - name: Install dotnet-coverage
       run: dotnet tool install -g dotnet-coverage
