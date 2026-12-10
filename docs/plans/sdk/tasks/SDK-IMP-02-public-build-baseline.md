@@ -8,7 +8,8 @@
 ## Problem
 
 `Ark.Tools.Build` is deliberately public and can reach an unknown package
-consumer. It must provide the accepted compiler-safety baseline without
+consumer. (Superseded by the SDK-24 revision: the SDK keeps it private unless
+`EnableArkToolsBuildTransitive=true`; the baseline criteria still apply.) It must provide the accepted compiler-safety baseline without
 selecting packages, inferring project roles, changing artifacts, or overriding
 consumer intent.
 

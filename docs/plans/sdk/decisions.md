@@ -37,7 +37,7 @@ Status: **design decisions complete; ready for implementation planning**.
 | SDK-22 | DECIDED | A — build-breaking policy changes follow semantic versioning. |
 | SDK-23 | DECIDED | B — migrate ReferenceProject category by category. |
 | SDK-24 | REVISED | Private by default; `EnableArkToolsBuildTransitive=true` restores the public transitive policy. |
-| SDK-25 | DECIDED | A — narrow public safety baseline with project opt-outs. |
+| SDK-25 | DECIDED | A — narrow transitive safety baseline with project opt-outs. |
 
 ## SDK-01 — Distribution model
 
@@ -342,8 +342,9 @@ The complete selected classification and rationale are in
 
 ### Decision
 
-**A.** Keep the narrow classification. It gives a forgotten-SDK consumer the
-compiler safety and analyzer configuration baseline without selecting
+**A.** Keep the narrow classification. With `EnableArkToolsBuildTransitive=true`
+(SDK-24 revision) it gives a forgotten-SDK consumer the compiler safety and
+analyzer configuration baseline without selecting
 dependencies, inferring project roles, changing output/pack topology, or
 overriding defaults already maintained by the .NET SDK.
 

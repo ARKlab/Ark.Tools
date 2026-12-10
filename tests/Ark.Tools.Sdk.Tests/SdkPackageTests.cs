@@ -81,21 +81,26 @@ public sealed class SdkPackageTests
             directoryProperties: "<EnableArkToolsBuildTransitive>true</EnableArkToolsBuildTransitive>");
         Assert.AreEqual("", _getPackageReferences(transitive)["Ark.Tools.Build"].GetValueOrDefault("PrivateAssets", ""));
 
-        var packableRoot = Path.Join(fixtureRoot, "packable");
-        var output = Path.Join(packableRoot, "nupkg");
+        CollectionAssert.DoesNotContain(await _packDependencyIdsAsync(fixtureRoot, "packable"), "Ark.Tools.Build");
+        CollectionAssert.Contains(await _packDependencyIdsAsync(fixtureRoot, "transitive"), "Ark.Tools.Build");
+    }
+
+    private static async Task<string?[]> _packDependencyIdsAsync(string fixtureRoot, string scenario)
+    {
+        var scenarioRoot = Path.Join(fixtureRoot, scenario);
+        var output = Path.Join(scenarioRoot, "nupkg");
         await _runAsync(
             "dotnet",
-            $"pack \"{Path.Join(packableRoot, "Consumer.csproj")}\" -c Release -o \"{output}\" -p:PackageVersion=1.0.0 -p:RestoreConfigFile=\"{Path.Join(packableRoot, "NuGet.Config")}\" -p:RestoreLockedMode=false",
+            $"pack \"{Path.Join(scenarioRoot, "Consumer.csproj")}\" -c Release -o \"{output}\" -p:PackageVersion=1.0.0 -p:RestoreConfigFile=\"{Path.Join(scenarioRoot, "NuGet.Config")}\" -p:RestoreLockedMode=false",
             _createSdkEnvironment(fixtureRoot));
         using var archive = await ZipFile.OpenReadAsync(Path.Join(output, "Consumer.1.0.0.nupkg")).ConfigureAwait(false);
         var nuspecEntry = archive.Entries.Single(static entry => entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
         await using var nuspecStream = await nuspecEntry.OpenAsync().ConfigureAwait(false);
         var nuspec = await XDocument.LoadAsync(nuspecStream, LoadOptions.None, CancellationToken.None).ConfigureAwait(false);
-        var dependencies = nuspec.Descendants()
+        return nuspec.Descendants()
             .Where(static element => element.Name.LocalName == "dependency")
             .Select(static element => (string?)element.Attribute("id"))
             .ToArray();
-        CollectionAssert.DoesNotContain(dependencies, "Ark.Tools.Build");
     }
 
     /// <summary>
