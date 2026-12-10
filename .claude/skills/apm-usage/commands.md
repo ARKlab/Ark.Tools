@@ -390,7 +390,7 @@ such as `plugins/my-plugin-1.2.3`, including positional `--dry-run` previews.
 Directory content and path validation still apply. Git directory probes reject
 files, symbolic links, and submodules.
 
-`apm install` validates subdirectory packages (`owner/repo/path#ref`) before writing to `apm.yml` using the same credential chain as the actual install. Git-source semver ranges (for example, `owner/repo/path#^1.2.0`) defer raw-ref validation to semver tag resolution; registry-routed dependencies retain registry version validation. See [Authentication > Install validation chain](../authentication/) for the full probe sequence and troubleshooting.
+`apm install` validates subdirectory packages (`owner/repo/path#ref`) before writing to `apm.yml` using the same credential chain as the actual install. Git-source semver ranges (for example, `owner/repo/path#^1.2.0`) defer raw-ref validation to semver tag resolution; registry-routed dependencies retain registry version validation. See [Authentication > Install validation chain](./authentication.md#install-validation-chain) for the full probe sequence and troubleshooting.
 
 When a default registry is configured, plain shorthand deps (`owner/repo#<ref>`) bypass the GitHub probe. `apm install` requires a version selector before writing to `apm.yml`; deps with no `#<ref>` at all are rejected. Semver selectors (`1.0.0`, `^1.2.3`) use range matching; non-semver selectors (`stable`, `v1.4.2`, any opaque label) are matched exactly against the registry's published versions.
 
@@ -479,7 +479,7 @@ A missing required value declines that target configuration.
 1. `--target` flag (highest; CSV form: `--target claude,cursor`).
 2. `apm.yml` `targets:` list (the singular `target:` key is deprecated: it still works but warns once per run on stderr, naming the exact `targets:` replacement; `vscode` is a deprecated alias of `copilot` and warns too).
 3. `apm config set target <value>` default.
-4. Auto-detect file-primitive targets from project signals (`.github/copilot-instructions.md` or any of `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/` -> copilot, `.claude/` or `CLAUDE.md` -> claude, `.grok/` -> grok-build, `.cursor/` or legacy `.cursorrules` -> cursor, `.codex/` -> codex, `.gemini/` or `GEMINI.md` -> gemini, `.opencode/` -> opencode, `.windsurf/` -> windsurf, `.kiro/` -> kiro).
+4. Auto-detect file-primitive targets from project signals (`.github/copilot-instructions.md` or any of `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/` -> copilot, `.claude/` or `CLAUDE.md` -> claude, `.grok/` -> grok-build, `.cursor/` or legacy `.cursorrules` -> cursor, `.codex/` -> codex, `.gemini/` or `GEMINI.md` -> gemini, `.opencode/` -> opencode, `.windsurf/` -> windsurf, `.kiro/` -> kiro, `.pi/` -> pi).
 
 MCP runtime discovery separately recognizes the user-scope JetBrains Copilot
 config directory (`github-copilot/intellij/`). That machine-global signal can
@@ -570,9 +570,9 @@ Agent Plugins v1 packages register natively only with the effective `copilot`
 target today. If target exclusion leaves a non-dry-run install with no deployed package,
 `apm install` exits `1` and prints a recovery command such as
 `apm install kunchenguid/lavish-axi/skills/lavish#main --target codex`; mixed
-installs that deploy at least one other package still exit `0`. For this target
-exclusion, `--dry-run` succeeds as a preview without the per-package recovery
-diagnostic; it does not certify real install success.
+installs that deploy at least one other package still exit `0`. `--dry-run`
+reports the same decision: the excluded package shows as `-> skip` with the same
+recovery diagnostic, once. It exits `0` and does not certify real install success.
 
 Compatibility-only `.codex-plugin/plugin.json` bundles use
 `apm install -g <package> --target codex` with Codex CLI 0.163.0 or later on
@@ -715,7 +715,8 @@ descendants, are skipped.
 |---------|---------|-----------|
 | `apm run SCRIPT` | Execute a named script (experimental; the interface may change, so do not depend on it in automation) | `-p name=value` (repeatable) |
 | `apm preview SCRIPT` | Preview script without running | `-p name=value` |
-| `apm list` | List available scripts | -- |
+| `apm run --list` | List the scripts in `apm.yml`; runs nothing | -- |
+| `apm list [NAME \| FOLDER]` | Offline, read-only inventory: every copy of skills, agents, instructions, MCP servers, hooks and plugins on disk, one row per copy grouped by folder. Columns NAME, KIND, SCOPE, STATUS (`locked`, `modified`, `missing`, `orphaned`, `edits not tracked`, `untracked`), PACKAGE@PIN. `NAME` compares every copy of one name by content (raw bytes); `FOLDER` (a path) shows one folder or everything under it. Makes no claim about which copy a harness loads. Exits 0 whenever it renders (1 = NAME or FOLDER matched nothing, 2 = usage error); `apm audit --ci` is the gate. In CI it reads project scope only. Scripts moved to `apm run --list`. | `-t HARNESS` (harness home + the folders APM deploys to), `-g` user scope only, `-f json` (`schema_version` 1; per-location `harnesses` deprecated), `-v` adds a `files:` comparison line |
 
 ## Security and audit
 
@@ -879,7 +880,7 @@ Credentials resolve via `APM_REGISTRY_TOKEN_{NAME}` env var (or `apm config set 
 | `apm marketplace add SOURCE` | Register a marketplace. `SOURCE` accepts `OWNER/REPO`, `HOST/OWNER/REPO`, nested `HOST/group/sub/.../REPO` (each with optional `#ref`), HTTPS git URL with optional `#ref`, hosted `marketplace.json` URL, SSH URL (`git@host:org/repo.git` or `ssh://git@host[:PORT]/org/repo.git`), local directory or file path (including a local `apm.yml` read as a live catalog), or `file://` URI. `--ref` applies only to git-backed sources; `--host` applies only to shorthand sources. Without `--path`, the catalog is discovered at `marketplace.json`, `.github/plugin/marketplace.json`, then `.claude-plugin/marketplace.json` (first wins). `--path` selects a repository-relative catalog JSON (for example one per audience, `catalogs/frontend/marketplace.json`), is saved in the registration, and must stay inside the repository; not for hosted `marketplace.json` URLs or a direct file. Separate catalogs are not access control. Registering a second name for an already registered catalog (same origin and path) warns `[!]`. Reusing a name for a different catalog needs confirmation or `--yes`. A ref must be a branch or tag of the catalog's repository (or the SHA one points to). | `-n NAME`, `-r REF`, `--host HOST`, `--path PATH`, `-y`/`--yes`, `--offline` (local `apm.yml` only) |
 | `apm marketplace list` | List registered marketplaces | -- |
 | `apm marketplace browse NAME` | Browse marketplace plugins as a list of full install names (`plugin@marketplace`) with wrapped descriptions; reread live local `apm.yml` catalogs | `--offline` (local YAML only) |
-| `apm marketplace update [NAME]` | Revalidate marketplace index; reread live local `apm.yml` catalogs. A failed catalog keeps its last valid cache and the command exits non-zero naming it | -- |
+| `apm marketplace update [NAME]` | Revalidate marketplace index; reread live local `apm.yml` catalogs. A failed catalog keeps its last valid cache and the command exits non-zero naming it. A malformed entry fails its catalog; an entry with a source type APM cannot install (e.g. `command`) is skipped with one `[!]` line naming it (also under `install --refresh`, `update`, `lock --update`) | -- |
 | `apm marketplace remove NAME` | Remove a marketplace | `-y` skip confirm |
 | `apm marketplace validate NAME` | Validate raw structure, plugin schema, and duplicate plugin names. Add accepts unsupported or malformed entries with a warning; validate reports paths and exits 1 without rewriting the source manifest or registered marketplace entry. | `-v` |
 | `apm search QUERY@MARKETPLACE` | Search marketplace | `--limit N` |

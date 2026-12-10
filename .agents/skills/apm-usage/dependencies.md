@@ -246,7 +246,7 @@ and records each copy under `carried_licenses` in `apm.lock.yaml`. Whole-repo
 skills below the root get the root licence the same way. Uninstall removes the
 copies; `apm audit` flags missing or edited ones.
 
-Git [skill collections](../../../../../docs/src/content/docs/reference/package-types.md)
+Git [skill collections](https://microsoft.github.io/apm/reference/package-types/)
 with `skills/<name>/SKILL.md` support `skills: [name]` without root `apm.yml` or `SKILL.md`.
 
 `skills: ["*"]` installs every skill the package ships, including skills added
@@ -388,8 +388,11 @@ is a semver range or bare version number, the resolver lists the package
 repository's git tags (the catalog's tags only for in-catalog packages)
 using the `source.tag_pattern` emitted by `apm pack`. The package-level
 `tag_pattern` overrides `marketplace.build.tagPattern`. APM filters by the
-constraint and picks the highest matching tag. Old `marketplace.json` files
-that omit `source.tag_pattern` fall back to `{name}--v{version}`. Patterns
+constraint and picks the highest matching tag. A source without
+`source.tag_pattern` (the Copilot CLI catalog has no such key) derives it from
+its rendered `ref` and the plugin `version` (`review-v1.0.0` + `1.0.0` ->
+`review-v{version}`) only when the ref is a tag that ends with that exact version;
+otherwise it falls back to `{name}--v{version}`. Patterns
 must contain exactly one `{version}` placeholder, and a no-match does not
 silently become a raw ref or consult a different repository. Use
 object-form `version: v1.0.1` or `apm install pkg@catalog#v1.0.1` for a literal
@@ -496,7 +499,7 @@ marketplace dependencies when downloaded source has no package manifest. Keep
 the consumer declaration in the object form above; catalog server fields do not
 belong in `dependencies.apm`. APM ignores unrelated catalog dependency fields
 and rejects the package if any declared server is invalid. See
-[Catalog-only marketplace packages](../../../../../docs/src/content/docs/reference/package-types.md#catalog-only-marketplace-package).
+[Catalog-only marketplace packages](https://microsoft.github.io/apm/reference/package-types/#catalog-only-marketplace-package).
 
 If the marketplace plugin entry declares `registry`, APM creates a
 registry-sourced dependency instead of Git coordinates. Enable registry support
@@ -516,7 +519,7 @@ registry intent fails closed and never falls back to Git.
 ## Registry-sourced APM dependencies (experimental)
 
 Behind `apm experimental enable registries`. Registry deps resolve over the
-REST [Registry HTTP API](../../../../../docs/src/content/docs/reference/registry-http-api.md)
+REST [Registry HTTP API](https://microsoft.github.io/apm/reference/registry-http-api/)
 alongside the Git resolver -- declare registries in `apm.yml` (or in
 `~/.apm/config.json`) and reference them from `dependencies.apm`. See
 `authentication.md` (Registry tokens) for the required user-owned URL
@@ -681,7 +684,7 @@ dependency's target-scoped primitives. They compose via intersection. See
 
 - Type: list of target keys. Stable targets are `copilot`, `claude`, `grok-build`,
   `cursor`, `codex`, `gemini`, `antigravity`, `windsurf`, `kiro`,
-  `opencode`, `agent-skills`, `hermes`, and `grok-bot`. Experimental targets are `openclaw`,
+  `opencode`, `pi`, `agent-skills`, `hermes`, and `grok-bot`. Experimental targets are `openclaw`,
   `copilot-cowork`, `copilot-app`, and `grok-cloud`. `vscode` is a
   deprecated alias of `copilot` (recorded as `copilot` in the lockfile; the
   consumer manifest warns); use `copilot`.
@@ -726,7 +729,7 @@ use different `alias:` values, the shallowest declaration wins with a warning.
 
 ## MCP dependency formats
 
-See also: [MCP Servers guide](../../../../../docs/src/content/docs/consumer/install-mcp-servers.md) for the CLI-first `apm install --mcp` workflow.
+See also: [MCP Servers guide](https://microsoft.github.io/apm/consumer/install-mcp-servers/) for the CLI-first `apm install --mcp` workflow.
 
 ```yaml
 dependencies:
@@ -750,15 +753,17 @@ dependencies:
         #                            JetBrains: rewritten to ${env:VAR}
         #                            and resolved at runtime.
         #                            Kiro: preserved as ${VAR} and resolved at runtime.
+        #                            Pi: env values are written as ${VAR} placeholders;
+        #                            define them in your environment.
         #                            Cursor: translated to ${env:VAR} and resolved at runtime.
         #                            OpenCode: translated to {env:VAR}; export variables at runtime.
-        #                            Claude Code project .mcp.json: kept as ${VAR}
-        #                            (${VAR:-default} too) in command, args, env,
-        #                            url and headers; Claude Code expands them.
-        #                            Reinstall replaces values APM wrote earlier.
+        #                            Claude Code (.mcp.json and -g ~/.claude.json):
+        #                            kept as ${VAR} (${VAR:-default} too) in
+        #                            command, args, env, url and headers; Claude
+        #                            Code expands them. Reinstall replaces values
+        #                            APM wrote earlier.
         #                            Gemini: kept as ${VAR}; Gemini expands it.
-        #                            Claude user scope (-g)/Windsurf:
-        #                            resolved at install time.
+        #                            Windsurf: resolved at install time.
         #                            Codex (project and -g): a stdio env value that
         #                            is exactly KEY: ${KEY} (or ${env:KEY}, <KEY>)
         #                            becomes env_vars = ["KEY"], read from the
@@ -851,11 +856,11 @@ provenance; this compatibility is not upstream registry schema certification.
 Follow [Repairing existing credentials](https://microsoft.github.io/apm/consumer/install-mcp-servers/#repairing-existing-credentials)
 to replace previously written credentials without losing custom fields.
 See the [MCP
-Servers guide](../../../../../docs/src/content/docs/consumer/install-mcp-servers.md#token-injection-github-mcp-server)
+Servers guide](https://microsoft.github.io/apm/consumer/install-mcp-servers/#token-injection-github-mcp-server)
 for token selection details.
 
 OpenCode requires referenced variables in its launch environment. See the
-[variable reference rules](../../../../../docs/src/content/docs/reference/manifest-schema.md#424-variable-references-in-headers-and-env)
+[variable reference rules](https://microsoft.github.io/apm/reference/manifest-schema/#424-variable-references-in-headers-and-env)
 for supported fields and literal-value handling.
 
 For OpenCode, top-level `enabled` passes the supplied value and JSON type
@@ -993,6 +998,9 @@ fail with both dependency paths and requested refs; unequal ref strings alone
 are not a conflict when they resolve to the same commit. Align the root or
 parent manifest refs, then run `apm install` to regenerate the lockfile.
 `--frozen` rejects locked commits that drop an immutable transitive requirement.
+Semver ranges keep the release the shallowest declaration selects; when that
+release misses another declared range, install and `--frozen` fail naming both
+chains. APM does not search for a release that satisfies every range.
 Short pins must match the locked full commit's prefix. Unchanged locked refs
 use recorded commits without ref discovery, including moved or deleted tags.
 New named refs may need a Git lookup to establish equivalence.
