@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-10
+
 ### Changed
 
 - **Breaking:** Ark.Tools packages now require Microsoft.Data.SqlClient 8. SqlClient 8 changes some defaults: `MultiSubnetFailover` defaults to `true` for eligible TCP connections, and waiting for a pooled connection now counts against the overall connect timeout (set `Switch.Microsoft.Data.SqlClient.UseOverallConnectTimeoutForPoolWait` to `false` for the old behaviour). SQL Server 2005 is no longer supported. Entra ID authentication (`Authentication=Active Directory ...` in connection strings) needs the separate `Microsoft.Data.SqlClient.Extensions.Azure` package, which Ark.Tools does not reference (separate since SqlClient 7): if your app uses it, reference that package at the same version as SqlClient (8.0.0); trimmed and Native AOT apps that use SqlClient must set `Switch.Microsoft.Data.SqlClient.EnableAppConfig` and `Switch.Microsoft.Data.SqlClient.EnableAzureExtensionDiscovery` to `false` at publish time (`<RuntimeHostConfigurationOption Include="..." Value="false" Trim="true" />`), or the publish fails with IL2026, and register any Entra ID provider themselves. If you reference `Azure.Identity`, use 1.21.0 or later. See the [SqlClient 8.0 release notes](https://github.com/dotnet/SqlClient/blob/main/release-notes/8.0/8.0.0.md).
