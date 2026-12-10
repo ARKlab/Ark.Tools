@@ -120,16 +120,16 @@
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageVersion Include="Swashbuckle.AspNetCore.Filters" Version="11.0.0" />
     <!-- ASPNETCORE HEALTHCHECKS -->
-    <PackageVersion Include="DotNetDiag.HealthChecks.AzureServiceBus" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.Network" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.Oracle" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.SqlServer" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.UI" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.UI.Client" Version="10.0.16" />
-    <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="10.0.16" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.AzureServiceBus" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.Network" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.Oracle" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.SqlServer" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.UI" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.UI.Client" Version="11.0.1" />
+    <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="11.0.1" />
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
     <!-- SQL -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <!-- AUTH -->
@@ -137,7 +137,7 @@
     <PackageVersion Include="Auth0.ManagementApi" Version="10.7.0" />
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.93.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
-    <PackageVersion Include="JWT" Version="11.2.0" />
+    <PackageVersion Include="JWT" Version="12.0.0" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.25.0" />
     <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.25.0" />
