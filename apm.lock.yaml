@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.39.3
+apm_version: 0.39.4
 manifest_targets:
 - claude
 - copilot
