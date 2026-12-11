@@ -73,6 +73,8 @@ public sealed class MessagePackOutputFormatter : OutputFormatter
                 return MessagePackSerializer.SerializeAsync(objectType, context.HttpContext.Response.Body, context.Object, _options, context.HttpContext.RequestAborted);
             }
 
+            // MessagePack 4 serialization takes no token: skip the work for a request that is already aborted.
+            context.HttpContext.RequestAborted.ThrowIfCancellationRequested();
             MessagePackSerializer.Serialize(objectType, writer, context.Object, _options);
             return writer.FlushAsync(context.HttpContext.RequestAborted).AsTask();
         }
