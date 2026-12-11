@@ -28,6 +28,7 @@
   
   <ItemGroup>    
     <PackageReference Include="MessagePack" />
+    <PackageReference Include="MessagePack.LZ4" />
   </ItemGroup>
 
   <ItemGroup>

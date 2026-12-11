@@ -7,19 +7,18 @@ using MessagePack;
 
 namespace Ark.Tools.MediatorFramework.Messaging;
 
-/// <summary>MessagePack codec over a host-registered formatter resolver.</summary>
+/// <summary>MessagePack codec over a host-registered formatter factory chain.</summary>
 public sealed class MessagePackMessagingCodec : IMessagingCodec
 {
-    private readonly MessagePackSerializerOptions _serializeOptions;
-    private readonly MessagePackSerializerOptions _deserializeOptions;
+    // MessagePack 4 reads untrusted data safely by default, so one instance serves both directions.
+    private readonly MessagePackSerializerOptions _options;
 
-    /// <summary>Creates a codec from a host-registered formatter resolver.</summary>
-    /// <param name="resolver">The formatter resolver.</param>
-    public MessagePackMessagingCodec(IFormatterResolver resolver)
+    /// <summary>Creates a codec from a host-registered formatter factory chain.</summary>
+    /// <param name="factory">The formatter factory chain.</param>
+    public MessagePackMessagingCodec(MessagePackFormatterFactory factory)
     {
-        ArgumentNullException.ThrowIfNull(resolver);
-        _serializeOptions = MessagePackSerializerOptions.Standard.WithResolver(resolver);
-        _deserializeOptions = _serializeOptions.WithSecurity(MessagePackSecurity.UntrustedData);
+        ArgumentNullException.ThrowIfNull(factory);
+        _options = new MessagePackSerializerOptions(factory);
     }
 
     /// <inheritdoc />
@@ -38,7 +37,17 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(writer);
         // MessagePack buffers the whole message either way; writing to the pipe skips its private copy.
-        MessagePackSerializer.Serialize(writer, value, _serializeOptions, ctk);
+        // MessagePack 4 serialization takes no token: stop before it when the caller already cancelled.
+        ctk.ThrowIfCancellationRequested();
+        try
+        {
+            MessagePackSerializer.Serialize(writer, value, _options);
+        }
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException or MessagingFailFastException))
+        {
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers.
+            throw new MessagePackSerializationException($"Failed to serialize contract '{typeof(T)}'.", exception);
+        }
         await writer.FlushAsync(ctk).ConfigureAwait(false);
     }
 
@@ -49,10 +58,21 @@ public sealed class MessagePackMessagingCodec : IMessagingCodec
         where T : class
     {
         ArgumentNullException.ThrowIfNull(reader);
-        return await MessagePackSerializer
-            .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _deserializeOptions, ctk)
-            .ConfigureAwait(false)
-            ?? throw new MessagePackSerializationException(
-                $"Payload deserialized to null for contract '{typeof(T)}'.");
+        T? result;
+        try
+        {
+            result = await MessagePackSerializer
+                .DeserializeAsync<T>(reader.AsStream(leaveOpen: true), _options, ctk)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException or MessagingFailFastException))
+        {
+            // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract for callers. A fail-fast from the
+            // payload stream (size limit, decompression) keeps its own reason.
+            throw new MessagePackSerializationException($"Failed to deserialize contract '{typeof(T)}'.", exception);
+        }
+
+        return result ?? throw new MessagePackSerializationException(
+            $"Payload deserialized to null for contract '{typeof(T)}'.");
     }
 }

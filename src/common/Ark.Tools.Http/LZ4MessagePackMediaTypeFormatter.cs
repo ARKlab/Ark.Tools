@@ -12,34 +12,33 @@ namespace Ark.Tools.Http;
 public sealed class LZ4MessagePackMediaTypeFormatter : MediaTypeFormatter
 {
     private readonly MessagePackSerializerOptions _options;
+    private readonly MessagePackTypeSupport _typeSupport;
 
     public static MediaTypeHeaderValue DefaultMediaType { get; } = new MediaTypeHeaderValue("application/x.msgpacklz4");
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public LZ4MessagePackMediaTypeFormatter()
-        : this(MessagePackSerializer.DefaultOptions.Resolver)
+        : this(MessagePackSerializerOptions.Default, MessagePackFormatterFactory.Default)
     {
     }
 
-    public LZ4MessagePackMediaTypeFormatter(IFormatterResolver resolver)
+    public LZ4MessagePackMediaTypeFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))), factory)
     {
+    }
+
+    internal LZ4MessagePackMediaTypeFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory = null)
+    {
+        _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(DefaultMediaType);
 
-        _options = resolver == null
-            ? MessagePackSerializer.DefaultOptions
-            : MessagePackSerializer.DefaultOptions.WithResolver(resolver);
-
-        _options = _options.WithCompression(MessagePackCompression.Lz4Block);
+        _options = options.WithLz4Block();
     }
 
-    public override bool CanReadType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null;
-    }
+    public override bool CanReadType(Type type) => type != null && _typeSupport.CanFormat(type);
 
-    public override bool CanWriteType(Type type)
-    {
-        return _options.Resolver.GetFormatterDynamic(type) != null;
-    }
+    public override bool CanWriteType(Type type) => type != null && _typeSupport.CanFormat(type);
 
     public override Task WriteToStreamAsync(Type type, object? value, Stream writeStream, HttpContent content, TransportContext transportContext)
     {

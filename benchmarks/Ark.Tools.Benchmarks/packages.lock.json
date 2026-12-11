@@ -140,16 +140,6 @@
         "resolved": "1.21.0",
         "contentHash": "dv5+81Q1TBQvVMSOOOmRcjJmvWcX3BZPZsIq31+RLc5cNft0IHAyNlkdb7ZarOWG913PyBoFDsDXoCIlKmLclg=="
       },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
-      },
-      "MessagePackAnalyzer": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
-      },
       "Microsoft.AspNet.WebApi.Client": {
         "type": "Transitive",
         "resolved": "5.2.9",
@@ -411,11 +401,6 @@
         "resolved": "8.14.0",
         "contentHash": "iwbCpSjD3ehfTwBhtSNEtKPK0ICun6ov7Ibx6ISNA9bfwIyzI2Siwyi9eJFCJBwxowK9xcA1mj+jBWiigeqgcQ=="
       },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "17.11.4",
-        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
-      },
       "Microsoft.NETCore.Platforms": {
         "type": "Transitive",
         "resolved": "1.1.0",
@@ -434,6 +419,117 @@
           "BouncyCastle.Cryptography": "2.7.0",
           "System.Security.Cryptography.Pkcs": "10.0.13"
         }
+      },
+      "NativeCompressions.LZ4": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "ha8LKf3BfqwadzLjgsl8wASOjCWNjzX70xi3PkdRfhWbFUldCrj+CICIX8PwLl7+0/BFByv9CJGGUqhqv/bHUA==",
+        "dependencies": {
+          "NativeCompressions.LZ4.Core": "1.3.4",
+          "NativeCompressions.LZ4.Runtime": "1.3.4"
+        }
+      },
+      "NativeCompressions.LZ4.Core": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "pBjUMLjpzznHFcnwnyzv6RnaUKoOjM0I8/IhjxLQ/gOkBzO+BK5ziDizRY1O8dB/ZjwFEhqvkAQE9Jyuaxrz8w=="
+      },
+      "NativeCompressions.LZ4.Runtime": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "lwcobAwabVT3qOJ6EAchBdKQy6TZWEyR3cyFlt7b6neBQOcIaH4MxQ6f+QCqE9xkSWsGcYiZFuqbv9TcNQWrfQ==",
+        "dependencies": {
+          "NativeCompressions.LZ4.Runtime.android-arm": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.android-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.android-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.ios-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.ios-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.linux-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.linux-musl-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.linux-musl-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.linux-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.maccatalyst-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.maccatalyst-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.osx-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.osx-x64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.win-arm64": "1.3.4",
+          "NativeCompressions.LZ4.Runtime.win-x64": "1.3.4"
+        }
+      },
+      "NativeCompressions.LZ4.Runtime.android-arm": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "wNkZrY/mm9HY0x8X7zo7ro8CigSdiK9fE/kZ09gQB4Tm+yDf/sBXTNNcy4Js4COjcwGJbQc+Wx8ezaFlNrizYA=="
+      },
+      "NativeCompressions.LZ4.Runtime.android-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "EkILoGE3XWNCot6lvR4u26zeX7jOXKVOs9SkK7ri22JDICLDaXGpRI8/t3Ix0mDhc1fa7VW2N4xDas+xhP9TOA=="
+      },
+      "NativeCompressions.LZ4.Runtime.android-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "meHz9dOI92kBp7xORRtkrrOpOaRoPxo4i9KqxL8EK1nNDqFNj19RWrZ2nBlPfnlrDivRUe+nHa07fMDKFygARg=="
+      },
+      "NativeCompressions.LZ4.Runtime.ios-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "DDs/V6GxcnwYL9NvisOV/9QboRKxNhRB9kiu590ViTRmEuXNyTdmQbhHTUpKttTNSSWb5i9D7U+uzDyq+ddIJw=="
+      },
+      "NativeCompressions.LZ4.Runtime.ios-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "2JXXdmhzHBeQ8T7rOx5FjGwymFslyZWuHRwRWZFo8g8erj2xfpKOmf7XXZZbE+ATUk02NAIjh7/oWHgZKBJO9g=="
+      },
+      "NativeCompressions.LZ4.Runtime.linux-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "GHZj9nu8Lvx1X3bkyghuLB6cBmt0e1o0fI6849c7yfpxMZmSOLTGVtjdA5fKSBaTDH0rLYtdV/E7NK9obdteJQ=="
+      },
+      "NativeCompressions.LZ4.Runtime.linux-musl-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "xFfMESypmwPx6h1I5AKy24zE2tNqtzG4cV+beOvcbgmGPeRfBJH9RTS8E020DDOjNd1dwtZ13cnLjAazCDmLVg=="
+      },
+      "NativeCompressions.LZ4.Runtime.linux-musl-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "MjQ+8Ux2AmEM/jiIReiWLjiRySiVOcpfROoD4icRYz0Y7oDawW9FwvEEUMT3HSXP/Va+NBy22lBBP7/Xgwf9Ag=="
+      },
+      "NativeCompressions.LZ4.Runtime.linux-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "psQtFNtTY4NE7GfNZ5QKcLKRAMEp4ehBW0GHamsnr2Co9plcLROpueP/2qulH1hRYD1k4mklyJEeqvnqv/1dYQ=="
+      },
+      "NativeCompressions.LZ4.Runtime.maccatalyst-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "VFvLfxJyT5WPYN18u7zi0iks+2KukXnUe8fNU0QSywjE16SXDI+oGKuwts4i+qQzRJ/3uF+w0xIQLOeX4KDUBw=="
+      },
+      "NativeCompressions.LZ4.Runtime.maccatalyst-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "gB5qrfswmhCWHWjkAsxamSAw2lonhHB5VSVgZ4bbrMmROrkqW02tOJz4GMMq8z4ydd3udW+9A24xKJPqoeDs1g=="
+      },
+      "NativeCompressions.LZ4.Runtime.osx-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "Di4XQKlBi1ZlkXNrbM+pIDUHEayTcl9nGYSU/9vNol0ZYAk6jGAPCBvcYB/K1L+TmaXHFtIHnr8T8DWKqV6yQw=="
+      },
+      "NativeCompressions.LZ4.Runtime.osx-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "RD4bOfD6CHrF8YKZCXixHpUg9KT/uliU3FCcsdIx/eBe8LsLVL954ObrY5VdTWaaOphgO/T6gl6362cU5csSDg=="
+      },
+      "NativeCompressions.LZ4.Runtime.win-arm64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "ZcoPATJhWE/SR4lyF5oDnN822FbreaGp+42Apn3Qa7feWRBabXRveleLZcW4hNOZCKFb+N53SYzeWjkgPVcffw=="
+      },
+      "NativeCompressions.LZ4.Runtime.win-x64": {
+        "type": "Transitive",
+        "resolved": "1.3.4",
+        "contentHash": "BZGv8me3/OcV5dieYxaF/BvcEvwMpOHOXGnPasOwgbuCTbnwBtjtrUK7i/TKBKfU5jjO9Yk08r0Y9iAtfadfRA=="
       },
       "NETStandard.Library": {
         "type": "Transitive",
@@ -473,6 +569,11 @@
         "type": "Transitive",
         "resolved": "3.2.4",
         "contentHash": "I5qFifWw/gaTQT52MhzjZpkm/JPlfjSeO/DTZJjO7+hTKI+0aGRgOgZ3NN6D96dDuuqbIAZSeA5RimtHjqrA2A=="
+      },
+      "SerializerFoundation": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "EA0K1OxHMO04Av1UTkuSEOkS2ZEAThACSZKz6HTY5tzCAUOBMAB+mBFLdEhz8VU6FRZ5CSqarsLl04HWBgTmjA=="
       },
       "System.ClientModel": {
         "type": "Transitive",
@@ -611,14 +712,15 @@
           "CacheCow.Client": "[2.13.1, )",
           "Flurl.Http": "[4.0.2, )",
           "Flurl.Http.Newtonsoft": "[0.9.1, )",
-          "MessagePack.NodaTime": "[3.5.12, )"
+          "MessagePack.LZ4": "[4.1.1, )",
+          "MessagePack.NodaTime": "[4.0.1, )"
         }
       },
       "ark.tools.messagepack": {
         "type": "Project",
         "dependencies": {
           "Ark.Tools.Core": "[1.0.0, )",
-          "MessagePack": "[3.1.12, )"
+          "MessagePack": "[4.1.1, )"
         }
       },
       "ark.tools.newtonsoftjson": {
@@ -864,22 +966,30 @@
       },
       "MessagePack": {
         "type": "CentralTransitive",
-        "requested": "[3.1.12, )",
-        "resolved": "3.1.12",
-        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "K3Nf2mwp+yeFfZpmKrCMiJqrdMIUGrIxp0HwzO7JOfkWz4uxel4A3cczaZP5VOUUFVxmKyfOiwCzaQwQqEl5kw==",
         "dependencies": {
-          "MessagePack.Annotations": "3.1.12",
-          "MessagePackAnalyzer": "3.1.12",
-          "Microsoft.NET.StringTools": "17.11.4"
+          "SerializerFoundation": "1.4.2"
+        }
+      },
+      "MessagePack.LZ4": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "CGk8xApvK02XhGkioLs/ldpPva+QkhkpsK0XuKSBuRSAlSKtKijLCQ9bzu8Hd7D3ADpIkk8XHtOjRnP4n0zCIA==",
+        "dependencies": {
+          "MessagePack": "4.1.1",
+          "NativeCompressions.LZ4": "1.3.4"
         }
       },
       "MessagePack.NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.5.12, )",
-        "resolved": "3.5.12",
-        "contentHash": "XgCOwojj4NyyziPiyP9g4gyGYFZ88jv71/qIyPdLnHZl5/I/IY2j0K4LbiIIJIyIxfEm5qMZ4R/UwOHA8gJpHw==",
+        "requested": "[4.0.1, )",
+        "resolved": "4.0.1",
+        "contentHash": "cw5OesO9k0GjPjAtzNu7sbF127z1QXhpS1IhVGkz/ci2GbYEwVIQSz1CeyetGtvEImGUfwYOg+J4xpROV8eY0g==",
         "dependencies": {
-          "MessagePack": "3.1.12",
+          "MessagePack": "4.1.1",
           "NodaTime": "3.3.7"
         }
       },

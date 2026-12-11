@@ -8,7 +8,7 @@ using Asp.Versioning;
 using Asp.Versioning.Conventions;
 
 using MessagePack.NodaTime;
-using MessagePack.Resolvers;
+using MessagePack;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OData;
@@ -22,6 +22,9 @@ using Swashbuckle.AspNetCore.SwaggerUI;
 using WebApplicationDemo.Application.Host;
 using WebApplicationDemo.Configuration;
 using WebApplicationDemo.Dto;
+
+// Served at run time by NodatimeFormatterFactory, which the MessagePack analyzer cannot see.
+[assembly: MessagePackKnownType(typeof(NodaTime.LocalDate))]
 
 namespace WebApplicationDemo;
 
@@ -71,13 +74,12 @@ public class Startup : ArkStartupWebApi
         })
         ;
 
-        var resolver = CompositeResolver.Create([
-            NodatimeResolver.Instance,
-            DynamicEnumAsStringResolver.Instance,
-            StandardResolver.Instance
-        ]);
+        var factory = MessagePackFormatterFactory.Combine(
+            NodatimeFormatterFactory.Instance,
+            new GenericEnumAsStringFormatterFactory(),
+            MessagePackFormatterFactory.Default);
 
-        services.AddMessagePackFormatter(resolver);
+        services.AddMessagePackFormatter(factory);
 
         //HealthChecks
         services.AddHealthChecks()

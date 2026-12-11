@@ -535,7 +535,7 @@ public sealed class ComplianceSurfaceTests
                 {
                     Register<EmailAddress>();
                     SensitiveValueNewtonsoftJson.Register<EmailAddress>(new Newtonsoft.Json.JsonSerializerSettings());
-                    SensitiveValueFormatterResolver.Register<EmailAddress>();
+                    SensitiveValueFormatterFactory.Register<EmailAddress>();
                     ProtoBuf.Meta.RuntimeTypeModel.Create().Register<EmailAddress>();
                 }
             }
@@ -576,8 +576,8 @@ public sealed class ComplianceSurfaceTests
                     SensitiveValueDapper.RegisterBuiltIn();
                     SensitiveValueNewtonsoftJson.Register<EmailAddress>(new Newtonsoft.Json.JsonSerializerSettings());
                     SensitiveValueNewtonsoftJson.RegisterBuiltIn(new Newtonsoft.Json.JsonSerializerSettings());
-                    SensitiveValueFormatterResolver.Register<EmailAddress>();
-                    SensitiveValueFormatterResolver.RegisterBuiltIn();
+                    SensitiveValueFormatterFactory.Register<EmailAddress>();
+                    SensitiveValueFormatterFactory.RegisterBuiltIn();
                     SensitiveValueProtobuf.Register<EmailAddress>(ProtoBuf.Meta.RuntimeTypeModel.Create());
                     model?.Register<EmailAddress>();
                     model?.RegisterBuiltIn();

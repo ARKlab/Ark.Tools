@@ -21,7 +21,7 @@ namespace WebApplicationDemo.Tests;
 public sealed class TestClient : IDisposable
 {
     private readonly IFlurlClient _client;
-    private readonly IFormatterResolver _formatter;
+    private readonly MessagePackFormatterFactory _formatter;
     private readonly string _version;
 
     private IFlurlResponse? _backProperty;
@@ -37,11 +37,10 @@ public sealed class TestClient : IDisposable
     {
         _client = client.WithHeader("Accept", "application/x-msgpack;q=1.0, application/json;q=0.9");
 
-        _formatter = MessagePack.Resolvers.CompositeResolver.Create(
-            MessagePack.NodaTime.NodatimeResolver.Instance,
-            MessagePack.Resolvers.DynamicEnumAsStringResolver.Instance,
-            MessagePack.Resolvers.StandardResolver.Instance
-            );
+        _formatter = MessagePackFormatterFactory.Combine(
+            MessagePack.NodaTime.NodatimeFormatterFactory.Instance,
+            new GenericEnumAsStringFormatterFactory(),
+            MessagePackFormatterFactory.Default);
 
         var tags = sctx.ScenarioInfo.Tags.Concat(fctx.FeatureInfo.Tags);
 

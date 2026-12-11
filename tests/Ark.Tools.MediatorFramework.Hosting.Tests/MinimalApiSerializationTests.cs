@@ -59,8 +59,7 @@ public sealed class MinimalApiSerializationTests
         using var client = app.GetTestServer().CreateClient();
         var requestBytes = MessagePackSerializer.Serialize(
             new HostingRequest { Value = "message-pack" },
-            MessagePackSerializerOptions.Standard,
-            app.Lifetime.ApplicationStopping);
+            MessagePackSerializerOptions.Default);
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             "/api/v1/hosting/requests/12?Filter=packed")
@@ -80,8 +79,7 @@ public sealed class MinimalApiSerializationTests
             app.Lifetime.ApplicationStopping).ConfigureAwait(false);
         var result = MessagePackSerializer.Deserialize<HostingResponse>(
             responseBytes,
-            MessagePackSerializerOptions.Standard,
-            app.Lifetime.ApplicationStopping);
+            MessagePackSerializerOptions.Default);
         result.Should().NotBeNull();
         result!.Message.Should().Be("12:packed:message-pack");
     }

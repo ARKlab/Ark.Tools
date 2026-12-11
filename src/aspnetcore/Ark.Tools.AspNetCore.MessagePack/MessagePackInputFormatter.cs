@@ -13,19 +13,29 @@ public sealed class MessagePackInputFormatter : InputFormatter
     const string _contentType = "application/x-msgpack";
 
     readonly MessagePackSerializerOptions _options;
+    readonly MessagePackTypeSupport _typeSupport;
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public MessagePackInputFormatter()
-        : this(MessagePackSerializer.DefaultOptions)
+        : this(MessagePackSerializerOptions.Default, MessagePackFormatterFactory.Default)
     {
     }
 
-    public MessagePackInputFormatter(IFormatterResolver resolver)
-        : this(MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public MessagePackInputFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))), factory)
     {
     }
 
     public MessagePackInputFormatter(MessagePackSerializerOptions options)
+        : this(options, null)
     {
+    }
+
+    internal MessagePackInputFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(_contentType);
 
         _options = options;
@@ -33,7 +43,7 @@ public sealed class MessagePackInputFormatter : InputFormatter
 
     protected override bool CanReadType(Type type)
     {
-        return _options.Resolver.GetFormatterDynamic(type) != null && base.CanReadType(type);
+        return _typeSupport.CanFormat(type) && base.CanReadType(type);
     }
 
     public override async Task<InputFormatterResult> ReadRequestBodyAsync(InputFormatterContext context)

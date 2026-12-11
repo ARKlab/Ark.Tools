@@ -10,7 +10,6 @@ using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -152,7 +151,7 @@ public sealed partial class MessagingRuntimeTests
     [TestMethod]
     public void MessagePackCodecRoundTripsWithUntrustedDataOptions()
     {
-        var codec = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var codec = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var writer = new ArrayBufferWriter<byte>();
 
         codec.Serialize(new MessagePackRuntimeContract { Name = "Ada" }, writer);
@@ -163,9 +162,46 @@ public sealed partial class MessagingRuntimeTests
     }
 
     [TestMethod]
+    public async Task MessagePackCodecWrapsFormatterErrorsOnBothSides()
+    {
+        var codec = new MessagePackMessagingCodec(
+            MessagePackFormatterFactory.Combine(new RejectingValueFormatterFactory(), MessagePackFormatterFactory.Default));
+
+        // Straight to the pipe: the sync Serialize test adapter waits for a writer that a failed serialize never completes.
+        var write = () => codec.SerializeAsync(new RejectedMessage(), new Pipe().Writer, CancellationToken.None);
+        var read = () => codec.Deserialize<RejectedMessage>(new ReadOnlySequence<byte>(new byte[] { 0x01 }));
+
+        (await write.Should().ThrowAsync<MessagePackSerializationException>().ConfigureAwait(false))
+            .WithInnerException<FormatException>();
+        read.Should().Throw<MessagePackSerializationException>().WithInnerException<FormatException>();
+    }
+
+    [TestMethod]
+    public async Task MessagePackCodecKeepsPayloadStreamFailFastReasons()
+    {
+        var codec = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
+        var reader = PipeReader.Create(new FailFastStream());
+
+        var read = () => codec.DeserializeAsync<MessagePackRuntimeContract>(reader, CancellationToken.None);
+
+        (await read.Should().ThrowAsync<MessagingFailFastException>().ConfigureAwait(false))
+            .Which.Reason.Should().Be(MessagingFailFastReason.OversizedPayload);
+    }
+
+    // Stands in for the bounded payload stream, which fails fast when a message exceeds its size limit.
+    private sealed class FailFastStream : MemoryStream
+    {
+        public override int Read(byte[] buffer, int offset, int count) => throw _tooLarge();
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => throw _tooLarge();
+
+        private static MessagingFailFastException _tooLarge() => new(MessagingFailFastReason.OversizedPayload, "too large");
+    }
+
+    [TestMethod]
     public void MultipleCodecsRoundTripPayloadsSelectedByContentType()
     {
-        var messagePack = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var messagePack = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var protobuf = new ProtobufMessagingCodec();
         var registry = new MessagingCodecRegistry([messagePack, protobuf]);
 
@@ -195,7 +231,7 @@ public sealed partial class MessagingRuntimeTests
     [TestMethod]
     public void MalformedPayloadsFailFast()
     {
-        var messagePack = new MessagePackMessagingCodec(StandardResolver.Instance);
+        var messagePack = new MessagePackMessagingCodec(MessagePackFormatterFactory.Default);
         var protobuf = new ProtobufMessagingCodec();
 
         var messagePackAction = () => messagePack.Deserialize<MessagePackRuntimeContract>(

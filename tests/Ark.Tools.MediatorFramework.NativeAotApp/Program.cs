@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -35,7 +34,7 @@ namespace Ark.Tools.MediatorFramework.NativeAotApp;
 internal static class Program
 {
     private static readonly Guid _id = Guid.Parse("8f1c4d6e-0a52-4c39-9a7e-2f1b3c4d5e6f");
-    private static readonly IFormatterResolver _messagePackResolver = CompositeResolver.Create(GeneratedMessagePackResolver.Instance, BuiltinResolver.Instance);
+    private static readonly MessagePackFormatterFactory _messagePackFactory = MessagePackFormatterFactory.DefaultAot;
 
     private static async Task Main(string[] args)
     {
@@ -120,7 +119,7 @@ internal static class Program
         builder.Services.AddScoped<IRequestHandler<DeleteBookRequest, Book>, DeleteBookRequestHandler>();
         builder.Services.AddScoped<IQueryHandler<DownloadBookQuery, IArkAttachment>, DownloadBookQueryHandler>();
         builder.Services.AddScoped<IRequestHandler<RenameBookRequest, RenamedBook>, RenameBookRequestHandler>();
-        builder.Services.AddArkMessagePack(_messagePackResolver);
+        builder.Services.AddArkMessagePack(_messagePackFactory);
         builder.Services.AddArkSolidServiceProviderProcessors();
         builder.Services.AddMcpServer().WithHttpTransport().WithArkMcpTools<AppMcpContext>();
 
@@ -159,15 +158,15 @@ internal static class Program
         check("messagepack-endpoint-json", () => json.StatusCode == HttpStatusCode.OK
             && string.Equals(jsonBody, """{"code":"B-2-renamed"}""", StringComparison.Ordinal));
 
-        var options = MessagePackSerializerOptions.Standard.WithResolver(_messagePackResolver);
-        using var content = new ByteArrayContent(MessagePackSerializer.Serialize(request, options, ctk));
+        var options = new MessagePackSerializerOptions(_messagePackFactory);
+        using var content = new ByteArrayContent(MessagePackSerializer.Serialize(request, options));
         content.Headers.ContentType = new MediaTypeHeaderValue("application/x-msgpack");
         using var message = new HttpRequestMessage(HttpMethod.Post, uri) { Content = content };
         message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/x-msgpack"));
         using var packed = await http.SendAsync(message, ctk).ConfigureAwait(false);
         var packedBody = await packed.Content.ReadAsByteArrayAsync(ctk).ConfigureAwait(false);
         check("messagepack-endpoint-msgpack", () => packed.StatusCode == HttpStatusCode.OK
-            && MessagePackSerializer.Deserialize<RenamedBook>(packedBody, options, ctk).Code == "B-2-renamed");
+            && MessagePackSerializer.Deserialize<RenamedBook>(packedBody, options).Code == "B-2-renamed");
     }
 
     // The tools bind the app's source-generated contracts; the attachment and protocol types must come from McpToolSerializerOptions.

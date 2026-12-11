@@ -110,7 +110,7 @@ read.
 | --- | --- |
 | `Ark.Tools.Compliance.Dapper` | `SensitiveValueDapper.RegisterBuiltIn();` and `SensitiveValueDapper.Register<CustomerReference>();` |
 | `Ark.Tools.Compliance.NewtonsoftJson` | `SensitiveValueNewtonsoftJson.RegisterBuiltIn(settings);` / `Register<T>(settings)` |
-| `Ark.Tools.Compliance.MessagePack` | add `SensitiveValueFormatterResolver.Instance` to the resolver chain; `SensitiveValueFormatterResolver.RegisterBuiltIn();` / `Register<T>()` |
+| `Ark.Tools.Compliance.MessagePack` | `MessagePackFormatterFactory.Combine(SensitiveValueFormatterFactory.Instance, MessagePackFormatterFactory.Default)`; `SensitiveValueFormatterFactory.RegisterBuiltIn();` / `Register<T>()`; or `[MessagePackFormatter(typeof(SensitiveValueFormatterFactory<T>))]` on a member |
 | `Ark.Tools.Compliance.Protobuf` | `RuntimeTypeModel.Default.RegisterBuiltIn();` / `.Register<T>()` |
 | `Ark.Tools.Compliance.Reqnroll` | `SensitiveValueReqnroll.Register();` in test setup — feature tables then bind columns to sensitive value objects |
 

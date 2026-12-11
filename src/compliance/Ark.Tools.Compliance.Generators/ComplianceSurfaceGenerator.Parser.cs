@@ -371,7 +371,7 @@ public sealed partial class ComplianceSurfaceGenerator
                     ? "Protobuf"
                     : SymbolEqualityComparer.Default.Equals(
                         method.ContainingType,
-                        compilation.GetTypeByMetadataName(Prefix + "MessagePack.SensitiveValueFormatterResolver"))
+                        compilation.GetTypeByMetadataName(Prefix + "MessagePack.SensitiveValueFormatterFactory"))
                         ? "MessagePack"
                         : null;
         if (serializer is null)

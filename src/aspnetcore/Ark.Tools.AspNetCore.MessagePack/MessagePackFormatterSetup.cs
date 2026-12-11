@@ -11,11 +11,14 @@ namespace Ark.Tools.AspNetCore.MessagePackFormatter;
 [UnconditionalSuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection")]
 internal sealed class MessagePackFormatterSetup : IConfigureOptions<MvcOptions>
 {
-    private readonly IFormatterResolver _resolver;
+    private readonly MessagePackFormatterFactory _factory;
+    private readonly MessagePackSerializerOptions _options;
 
-    public MessagePackFormatterSetup(IFormatterResolver resolver)
+    public MessagePackFormatterSetup(MessagePackFormatterFactory factory)
     {
-        _resolver = resolver;
+        _factory = factory;
+        // One options instance, so the four formatters share the resolver's formatter cache.
+        _options = new MessagePackSerializerOptions(factory);
     }
 
     public void Configure(MvcOptions opt)
@@ -23,10 +26,10 @@ internal sealed class MessagePackFormatterSetup : IConfigureOptions<MvcOptions>
         opt.FormatterMappings.SetMediaTypeMappingForFormat("mplz4", MediaTypeHeaderValue.Parse("application/x.msgpacklz4"));
         opt.FormatterMappings.SetMediaTypeMappingForFormat("mp", MediaTypeHeaderValue.Parse("application/x-msgpack"));
 
-        opt.OutputFormatters.Add(new MessagePackOutputFormatter(_resolver));
-        opt.InputFormatters.Add(new MessagePackInputFormatter(_resolver));
+        opt.OutputFormatters.Add(new MessagePackOutputFormatter(_options, _factory));
+        opt.InputFormatters.Add(new MessagePackInputFormatter(_options, _factory));
 
-        opt.OutputFormatters.Add(new LZ4MessagePackOutputFormatter(_resolver));
-        opt.InputFormatters.Add(new LZ4MessagePackInputFormatter(_resolver));
+        opt.OutputFormatters.Add(new LZ4MessagePackOutputFormatter(_options, _factory));
+        opt.InputFormatters.Add(new LZ4MessagePackInputFormatter(_options, _factory));
     }
 }

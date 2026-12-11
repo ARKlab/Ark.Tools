@@ -13,28 +13,37 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
     const string _contentType = "application/x.msgpacklz4";
 
     readonly MessagePackSerializerOptions _options;
+    readonly MessagePackTypeSupport _typeSupport;
 
+    [RequiresDynamicCode(Ex._messagePackDefaultRequiresDynamicCodeMessage)]
+    [RequiresUnreferencedCode(Ex._messagePackDefaultRequiresUnreferencedCodeMessage)]
     public LZ4MessagePackOutputFormatter()
-        : this(MessagePackSerializer.DefaultOptions)
+        : this(MessagePackSerializerOptions.Default, MessagePackFormatterFactory.Default)
     {
     }
 
-    public LZ4MessagePackOutputFormatter(IFormatterResolver resolver)
-        : this(MessagePackSerializer.DefaultOptions.WithResolver(resolver))
+    public LZ4MessagePackOutputFormatter(MessagePackFormatterFactory factory)
+        : this(new MessagePackSerializerOptions(factory ?? throw new ArgumentNullException(nameof(factory))), factory)
     {
     }
 
     public LZ4MessagePackOutputFormatter(MessagePackSerializerOptions options)
+        : this(options, null)
     {
+    }
+
+    internal LZ4MessagePackOutputFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(_contentType);
 
-        _options = options.WithCompression(MessagePackCompression.Lz4Block);
+        _options = options.WithLz4Block();
     }
 
     protected override bool CanWriteType(Type? type)
     {
-        if (type == null) return false;
-        return _options.Resolver.GetFormatterDynamic(type) != null;
+        return type != null && _typeSupport.CanFormat(type);
     }
 
     public override Task WriteResponseBodyAsync(OutputFormatterWriteContext context)
@@ -63,7 +72,9 @@ public sealed class LZ4MessagePackOutputFormatter : OutputFormatter
                 return MessagePackSerializer.SerializeAsync(objectType, context.HttpContext.Response.Body, context.Object, _options, context.HttpContext.RequestAborted);
             }
 
-            MessagePackSerializer.Serialize(objectType, writer, context.Object, _options, context.HttpContext.RequestAborted);
+            // MessagePack 4 serialization takes no token: skip the work for a request that is already aborted.
+            context.HttpContext.RequestAborted.ThrowIfCancellationRequested();
+            MessagePackSerializer.Serialize(objectType, writer, context.Object, _options);
             return writer.FlushAsync(context.HttpContext.RequestAborted).AsTask();
         }
     }

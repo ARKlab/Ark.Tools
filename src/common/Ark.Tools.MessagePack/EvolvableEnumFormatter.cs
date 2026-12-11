@@ -4,98 +4,109 @@
 using Ark.Tools.Core;
 
 using MessagePack;
-using MessagePack.Formatters;
+
+using SerializerFoundation;
 
 using System.Numerics;
 
 namespace Ark.Tools.MessagePack;
 
-internal sealed class EvolvableEnumFormatter<
+internal sealed class EvolvableEnumFormatter<TWriteBuffer, TReadBuffer,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum> :
-    IMessagePackFormatter<EvolvableEnum<TEnum>>
+    IMessagePackFormatter<TWriteBuffer, TReadBuffer, EvolvableEnum<TEnum>>
+    where TWriteBuffer : struct, IWriteBuffer, allows ref struct
+    where TReadBuffer : struct, IReadBuffer, allows ref struct
     where TEnum : struct, Enum
 {
-    public void Serialize(
-        ref MessagePackWriter writer,
-        EvolvableEnum<TEnum> value,
-        MessagePackSerializerOptions options) => writer.Write(value.ToNumber());
+    public void Initialize(MessagePackFormatterResolver resolver)
+    {
+    }
 
-    public EvolvableEnum<TEnum> Deserialize(
-        ref MessagePackReader reader,
-        MessagePackSerializerOptions options) => EvolvableEnum<TEnum>.FromNumber(reader.ReadInt32());
+    public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, EvolvableEnum<TEnum> value)
+        => buffer.WriteInt32(EvolvableEnumMessagePack.ToNumber(value));
+
+    public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref EvolvableEnum<TEnum> value)
+        => value = EvolvableEnum<TEnum>.FromNumber(buffer.ReadInt32());
 }
 
-internal sealed class EvolvableEnumFormatter<
+internal sealed class EvolvableEnumFormatter<TWriteBuffer, TReadBuffer,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum,
     TBacking> :
-    IMessagePackFormatter<EvolvableEnum<TEnum, TBacking>>
+    IMessagePackFormatter<TWriteBuffer, TReadBuffer, EvolvableEnum<TEnum, TBacking>>
+    where TWriteBuffer : struct, IWriteBuffer, allows ref struct
+    where TReadBuffer : struct, IReadBuffer, allows ref struct
     where TEnum : struct, Enum
     where TBacking : struct, IBinaryInteger<TBacking>
 {
-    public void Serialize(
-        ref MessagePackWriter writer,
-        EvolvableEnum<TEnum, TBacking> value,
-        MessagePackSerializerOptions options) => EvolvableEnumMessagePackNumber.Write(ref writer, value.ToNumber());
-
-    public EvolvableEnum<TEnum, TBacking> Deserialize(
-        ref MessagePackReader reader,
-        MessagePackSerializerOptions options)
-        => EvolvableEnum<TEnum, TBacking>.FromNumber(
-            EvolvableEnumMessagePackNumber.Read<TBacking>(ref reader));
-}
-
-internal static class EvolvableEnumMessagePackNumber
-{
-    public static TBacking Read<TBacking>(ref MessagePackReader reader)
-        where TBacking : struct, IBinaryInteger<TBacking>
+    public void Initialize(MessagePackFormatterResolver resolver)
     {
-        // TBacking is exactly the type selected by its TypeCode, so CreateTruncating is an identity
-        // conversion that avoids boxing.
-        return Type.GetTypeCode(typeof(TBacking)) switch
-        {
-            TypeCode.SByte => TBacking.CreateTruncating(reader.ReadSByte()),
-            TypeCode.Byte => TBacking.CreateTruncating(reader.ReadByte()),
-            TypeCode.Int16 => TBacking.CreateTruncating(reader.ReadInt16()),
-            TypeCode.UInt16 => TBacking.CreateTruncating(reader.ReadUInt16()),
-            TypeCode.Int32 => TBacking.CreateTruncating(reader.ReadInt32()),
-            TypeCode.UInt32 => TBacking.CreateTruncating(reader.ReadUInt32()),
-            TypeCode.Int64 => TBacking.CreateTruncating(reader.ReadInt64()),
-            TypeCode.UInt64 => TBacking.CreateTruncating(reader.ReadUInt64()),
-            _ => throw new NotSupportedException($"Unsupported evolvable enum backing type {typeof(TBacking)}."),
-        };
     }
 
-    public static void Write<TBacking>(ref MessagePackWriter writer, TBacking value)
+    public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, EvolvableEnum<TEnum, TBacking> value)
+    {
+        var number = EvolvableEnumMessagePack.ToNumber(value);
+        // TBacking is exactly the type selected by its TypeCode, so CreateTruncating is an identity
+        // conversion that avoids boxing. Each case writes the smallest form, as v3's Write overloads did.
+        switch (Type.GetTypeCode(typeof(TBacking)))
+        {
+            case TypeCode.SByte: buffer.WriteSByte(sbyte.CreateTruncating(number)); break;
+            case TypeCode.Byte: buffer.WriteByte(byte.CreateTruncating(number)); break;
+            case TypeCode.Int16: buffer.WriteInt16(short.CreateTruncating(number)); break;
+            case TypeCode.UInt16: buffer.WriteUInt16(ushort.CreateTruncating(number)); break;
+            case TypeCode.Int32: buffer.WriteInt32(int.CreateTruncating(number)); break;
+            case TypeCode.UInt32: buffer.WriteUInt32(uint.CreateTruncating(number)); break;
+            case TypeCode.Int64: buffer.WriteInt64(long.CreateTruncating(number)); break;
+            case TypeCode.UInt64: buffer.WriteUInt64(ulong.CreateTruncating(number)); break;
+            default: throw new NotSupportedException($"Unsupported evolvable enum backing type {typeof(TBacking)}.");
+        }
+    }
+
+    public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref EvolvableEnum<TEnum, TBacking> value)
+    {
+        TBacking number = Type.GetTypeCode(typeof(TBacking)) switch
+        {
+            TypeCode.SByte => TBacking.CreateTruncating(buffer.ReadSByte()),
+            TypeCode.Byte => TBacking.CreateTruncating(buffer.ReadByte()),
+            TypeCode.Int16 => TBacking.CreateTruncating(buffer.ReadInt16()),
+            TypeCode.UInt16 => TBacking.CreateTruncating(buffer.ReadUInt16()),
+            TypeCode.Int32 => TBacking.CreateTruncating(buffer.ReadInt32()),
+            TypeCode.UInt32 => TBacking.CreateTruncating(buffer.ReadUInt32()),
+            TypeCode.Int64 => TBacking.CreateTruncating(buffer.ReadInt64()),
+            TypeCode.UInt64 => TBacking.CreateTruncating(buffer.ReadUInt64()),
+            _ => throw new NotSupportedException($"Unsupported evolvable enum backing type {typeof(TBacking)}."),
+        };
+        value = EvolvableEnum<TEnum, TBacking>.FromNumber(number);
+    }
+}
+
+internal static class EvolvableEnumMessagePack
+{
+    // MessagePack 4 no longer wraps formatter exceptions; keep the v3 contract of a
+    // MessagePackSerializationException carrying the conversion error.
+    public static int ToNumber<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>(EvolvableEnum<TEnum> value)
+        where TEnum : struct, Enum
+    {
+        try
+        {
+            return value.ToNumber();
+        }
+        catch (EvolvableEnumConversionException ex)
+        {
+            throw new MessagePackSerializationException(ex.Message, ex);
+        }
+    }
+
+    public static TBacking ToNumber<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum, TBacking>(EvolvableEnum<TEnum, TBacking> value)
+        where TEnum : struct, Enum
         where TBacking : struct, IBinaryInteger<TBacking>
     {
-        switch (value)
+        try
         {
-            case sbyte number:
-                writer.Write(number);
-                break;
-            case byte number:
-                writer.Write(number);
-                break;
-            case short number:
-                writer.Write(number);
-                break;
-            case ushort number:
-                writer.Write(number);
-                break;
-            case int number:
-                writer.Write(number);
-                break;
-            case uint number:
-                writer.Write(number);
-                break;
-            case long number:
-                writer.Write(number);
-                break;
-            case ulong number:
-                writer.Write(number);
-                break;
-            default:
-                throw new NotSupportedException($"Unsupported evolvable enum backing type {typeof(TBacking)}.");
+            return value.ToNumber();
+        }
+        catch (EvolvableEnumConversionException ex)
+        {
+            throw new MessagePackSerializationException(ex.Message, ex);
         }
     }
 }

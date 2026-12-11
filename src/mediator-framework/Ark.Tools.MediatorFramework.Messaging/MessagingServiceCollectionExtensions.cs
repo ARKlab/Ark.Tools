@@ -4,7 +4,6 @@
 using System.Text.Json;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Ark.Tools.Outbox;
 using Ark.Tools.Solid;
@@ -400,19 +399,29 @@ public static class MessagingServiceCollectionExtensions
 
     /// <summary>Registers the MessagePack and protobuf codecs with a host resolver.</summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="resolver">The host MessagePack formatter resolver.</param>
+    /// <param name="factory">The host MessagePack formatter factory chain.</param>
     /// <returns>The same service collection.</returns>
     internal static IServiceCollection _addMessagePackAndProtobufMessagingCodecs(
         this IServiceCollection services,
-        IFormatterResolver resolver)
+        MessagePackFormatterFactory factory)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(factory);
 
-        services._addMessagePackMessagingCodec(resolver);
+        services._addMessagePackMessagingCodec(factory);
         services._addProtobufMessagingCodec();
         return services;
     }
+
+    // A Native AOT or trimmed host registers its own MessagePackFormatterFactory (built on DefaultAot) before this runs,
+    // so the default chain is only resolved in JIT hosts, as StandardResolver was with MessagePack 3.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only resolved when the host registered no MessagePackFormatterFactory; AOT and trimmed hosts register one built on DefaultAot.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only resolved when the host registered no MessagePackFormatterFactory; AOT and trimmed hosts register one built on DefaultAot.")]
+    private static MessagePackFormatterFactory _defaultMessagePackFactory(IServiceProvider _)
+        => System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported
+            ? MessagePackFormatterFactory.Default
+            : throw new InvalidOperationException(
+                "Native AOT hosts that use MessagePack messaging must register a MessagePackFormatterFactory built on MessagePackFormatterFactory.DefaultAot.");
 
     /// <summary>Registers the MessagePack messaging codec.</summary>
     /// <param name="services">The service collection.</param>
@@ -422,23 +431,23 @@ public static class MessagingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IFormatterResolver>(StandardResolver.Instance);
+        services.TryAddSingleton(_defaultMessagePackFactory);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingCodec, MessagePackMessagingCodec>());
         return services;
     }
 
     /// <summary>Registers the MessagePack messaging codec with a host resolver.</summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="resolver">The host MessagePack formatter resolver.</param>
+    /// <param name="factory">The host MessagePack formatter factory chain.</param>
     /// <returns>The same service collection.</returns>
     internal static IServiceCollection _addMessagePackMessagingCodec(
         this IServiceCollection services,
-        IFormatterResolver resolver)
+        MessagePackFormatterFactory factory)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(factory);
 
-        services.Replace(ServiceDescriptor.Singleton<IFormatterResolver>(resolver));
+        services.Replace(ServiceDescriptor.Singleton(factory));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingCodec, MessagePackMessagingCodec>());
         return services;
     }

@@ -16,7 +16,8 @@ using Ark.Tools.Solid;
 using Ark.Tools.Solid.Authorization;
 using Ark.Tools.Solid.SimpleInjector;
 
-using MessagePack.Resolvers;
+
+using MessagePack;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -192,7 +193,7 @@ public sealed class HostingTestFixture : IAsyncDisposable
                 container.RegisterInstance(services.GetRequiredService<IHttpContextAccessor>());
         });
         builder.Services.AddArkProblemDetailsExceptionHandler();
-        builder.Services.AddArkMessagePack(StandardResolver.Instance);
+        builder.Services.AddArkMessagePack(MessagePackFormatterFactory.Default);
         builder.Services.AddOpenApi("v1", _configureOpenApi);
         builder.Services.AddOpenApi("v2", _configureOpenApi);
         var app = builder.Build();

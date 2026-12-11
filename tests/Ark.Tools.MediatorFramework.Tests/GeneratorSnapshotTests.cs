@@ -26,7 +26,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 namespace Ark.Tools.MediatorFramework.Tests;
 
@@ -64,28 +63,53 @@ public sealed class GeneratorSnapshotTests
     }
 
     [TestMethod]
-    public void MessagePackDeserializationUsesUntrustedSecurity()
+    public void MessagePackDeserializationRejectsUntrustedNesting()
     {
         var context = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
-                .AddArkMessagePack(StandardResolver.Instance)
+                .AddArkMessagePack(MessagePackFormatterFactory.Default)
                 .BuildServiceProvider(),
         };
         var method = typeof(ArkMessagePackEx)
             .GetMethod("_getDeserializationOptions", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         var options = (MessagePackSerializerOptions)method.Invoke(null, [context])!;
+        // 600 nested one-element arrays: deeper than the untrusted-data depth limit (500).
+        var nested = Enumerable.Repeat((byte)0x91, 600).Append(MessagePackCode.Nil).ToArray();
 
-        options.Security.Should().BeSameAs(MessagePackSecurity.UntrustedData);
-        method.Invoke(null, [context]).Should().BeSameAs(options, "options are cached per resolver");
+        var deserialize = () => MessagePackSerializer.Deserialize<object>(nested, options);
+
+        deserialize.Should().Throw<MessagePackSerializationException>();
+        options.MaxDepth.Should().BePositive("a depth limit must guard untrusted request bodies");
+        options.Resolver.HashFloodingResistant.Should().BeTrue();
+        method.Invoke(null, [context]).Should().BeSameAs(options, "options are cached per factory");
+    }
+
+    [TestMethod]
+    public async Task MessagePackFormatterErrorsBecomeSerializationErrors()
+    {
+        var context = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection()
+                .AddArkMessagePack(MessagePackFormatterFactory.Combine(new RejectingValueFormatterFactory(), MessagePackFormatterFactory.Default))
+                .BuildServiceProvider(),
+        };
+        context.Request.ContentType = "application/x-msgpack";
+        context.Request.Body = new MemoryStream([0x01]);
+
+        // MessagePack 4 no longer wraps formatter exceptions; generated endpoints answer 400 only for MessagePackSerializationException.
+        var read = () => ArkMessagePackEx.ReadRequestAsync<RejectedValue>(context, CancellationToken.None);
+
+        (await read.Should().ThrowAsync<MessagePackSerializationException>().ConfigureAwait(false))
+            .WithInnerException<FormatException>();
     }
 
     [TestMethod]
     public void MessagePackFormatterValidationNamesUnformattableContracts()
     {
         var services = new ServiceCollection()
-            .AddArkMessagePack(StandardResolver.Instance)
+            .AddArkMessagePack(MessagePackFormatterFactory.Default)
             .BuildServiceProvider();
 
         Action action = () => Ark.Tools.MediatorFramework.MinimalApi.ArkMessagePackEx.ValidateMessagePackContracts(
@@ -102,7 +126,7 @@ public sealed class GeneratorSnapshotTests
         var context = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
-                .AddArkMessagePack(StandardResolver.Instance)
+                .AddArkMessagePack(MessagePackFormatterFactory.Default)
                 .BuildServiceProvider(),
         };
         context.Request.Headers.Accept = "application/x-msgpack";
@@ -7570,5 +7594,48 @@ public sealed class GeneratorSnapshotTests
             public override bool TryGetValue(string key, out string value)
                 => opts.TryGetValue(key, out value!);
         }
+    }
+}
+
+internal readonly record struct RejectedValue(int Value);
+
+internal sealed class RejectedMessage;
+
+internal sealed partial class RejectingValueFormatterFactory : MessagePackFormatterFactory
+{
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+        => type == typeof(RejectedValue) ? new RejectingFormatter<TWriteBuffer, TReadBuffer>()
+            : type == typeof(RejectedMessage) ? new RejectingMessageFormatter<TWriteBuffer, TReadBuffer>()
+            : null;
+
+    // Rejects in both directions, as a value object or third-party formatter would with its own exception type.
+    private sealed class RejectingMessageFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, RejectedMessage>
+        where TWriteBuffer : struct, SerializerFoundation.IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, SerializerFoundation.IReadBuffer, allows ref struct
+    {
+        public void Initialize(MessagePackFormatterResolver resolver)
+        {
+        }
+
+        public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, RejectedMessage value)
+            => throw new FormatException("Rejected on write");
+
+        public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref RejectedMessage value)
+            => throw new FormatException("Rejected " + buffer.ReadInt32());
+    }
+
+    private sealed class RejectingFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, RejectedValue>
+        where TWriteBuffer : struct, SerializerFoundation.IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, SerializerFoundation.IReadBuffer, allows ref struct
+    {
+        public void Initialize(MessagePackFormatterResolver resolver)
+        {
+        }
+
+        public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, RejectedValue value) => buffer.WriteInt32(value.Value);
+
+        // Stands in for a value object or third-party formatter that rejects its input with its own exception type.
+        public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref RejectedValue value)
+            => throw new FormatException("Rejected " + buffer.ReadInt32());
     }
 }

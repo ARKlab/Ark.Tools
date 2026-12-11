@@ -6,7 +6,6 @@ using Ark.MediatorFramework.Sample.Core.Application.JsonContext;
 using AwesomeAssertions;
 
 using MessagePack;
-using MessagePack.Resolvers;
 
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -75,17 +74,16 @@ public sealed class HttpRoundTripTests
         await using var host = await WebInterfaceTestHost.StartAsync().ConfigureAwait(false);
         var ctk = host.App.Lifetime.ApplicationStopping;
         using var client = host.CreateClient(ApplicationScopes.BookRead);
-        var options = MessagePackSerializerOptions.Standard.WithResolver(
-            CompositeResolver.Create(
-                SampleMessagePackFormatters.Resolver,
-                MessagePack.NodaTime.NodatimeResolver.Instance,
-                DynamicEnumAsStringResolver.Instance,
-                StandardResolver.Instance));
+        var options = new MessagePackSerializerOptions(
+            MessagePackFormatterFactory.Combine(
+                SampleMessagePackFormatters.Factory,
+                MessagePack.NodaTime.NodatimeFormatterFactory.Instance,
+                new GenericEnumAsStringFormatterFactory(),
+                MessagePackFormatterFactory.Default));
 
         using var body = new ByteArrayContent(MessagePackSerializer.Serialize(
             new DescribeBookEditionRequest.V1 { Edition = new PrintBookEdition { Format = EditionFormat.From("Paperback"), PageCount = PageCount.From(320) } },
-            options,
-            ctk));
+            options));
         body.Headers.ContentType = new("application/x-msgpack");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/books/editions/describe", UriKind.Relative))
         {
@@ -99,8 +97,7 @@ public sealed class HttpRoundTripTests
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/x-msgpack");
         var description = MessagePackSerializer.Deserialize<BookEditionDescription>(
             await response.Content.ReadAsByteArrayAsync(ctk).ConfigureAwait(false),
-            options,
-            ctk);
+            options);
         description.Description.Should().Be("Paperback print edition with 320 pages");
     }
 

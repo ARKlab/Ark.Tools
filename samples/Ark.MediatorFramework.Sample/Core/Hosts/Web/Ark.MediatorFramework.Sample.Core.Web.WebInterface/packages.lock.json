@@ -264,24 +264,14 @@
           "MimeKit": "4.18.1"
         }
       },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
-      },
       "MessagePack.NodaTime": {
         "type": "Transitive",
-        "resolved": "3.5.12",
-        "contentHash": "XgCOwojj4NyyziPiyP9g4gyGYFZ88jv71/qIyPdLnHZl5/I/IY2j0K4LbiIIJIyIxfEm5qMZ4R/UwOHA8gJpHw==",
+        "resolved": "4.0.1",
+        "contentHash": "cw5OesO9k0GjPjAtzNu7sbF127z1QXhpS1IhVGkz/ci2GbYEwVIQSz1CeyetGtvEImGUfwYOg+J4xpROV8eY0g==",
         "dependencies": {
-          "MessagePack": "3.1.12",
+          "MessagePack": "4.1.1",
           "NodaTime": "3.3.7"
         }
-      },
-      "MessagePackAnalyzer": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
         "type": "Transitive",
@@ -489,11 +479,6 @@
           "Microsoft.Bcl.Cryptography": "10.0.2",
           "Microsoft.IdentityModel.Logging": "8.25.0"
         }
-      },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "17.11.4",
-        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
       },
       "Microsoft.SqlServer.Server": {
         "type": "Transitive",
@@ -732,6 +717,11 @@
           "protobuf-net.Core": "3.2.52"
         }
       },
+      "SerializerFoundation": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "EA0K1OxHMO04Av1UTkuSEOkS2ZEAThACSZKz6HTY5tzCAUOBMAB+mBFLdEhz8VU6FRZ5CSqarsLl04HWBgTmjA=="
+      },
       "SimpleInjector": {
         "type": "Transitive",
         "resolved": "5.6.0",
@@ -835,7 +825,7 @@
           "Ark.Tools.Solid": "[1.0.0, )",
           "Ark.Tools.Solid.Authorization": "[1.0.0, )",
           "Ark.Tools.SystemTextJson": "[1.0.0, )",
-          "MessagePack": "[3.1.12, )",
+          "MessagePack": "[4.1.1, )",
           "Microsoft.Extensions.Compliance.Abstractions": "[10.11.1, )",
           "Vogen": "[8.0.7, )"
         }
@@ -858,7 +848,7 @@
           "Ark.Tools.Sql": "[1.0.0, )",
           "Ark.Tools.Sql.SqlServer": "[1.0.0, )",
           "Ark.Tools.SystemTextJson": "[1.0.0, )",
-          "MessagePack": "[3.1.12, )",
+          "MessagePack": "[4.1.1, )",
           "Polly.Core": "[8.9.1, )"
         }
       },
@@ -952,7 +942,7 @@
         "type": "Project",
         "dependencies": {
           "Ark.Tools.Compliance": "[999.9.9, )",
-          "MessagePack": "[3.1.12, )"
+          "MessagePack": "[4.1.1, )"
         }
       },
       "ark.tools.compliance.nlog": {
@@ -1023,7 +1013,7 @@
           "Ark.Tools.MediatorFramework": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
           "Google.Protobuf": "[3.36.2, )",
-          "MessagePack": "[3.1.12, )",
+          "MessagePack": "[4.1.1, )",
           "NodaTime": "[3.3.7, )"
         }
       },
@@ -1053,8 +1043,8 @@
           "Ark.Tools.Compliance.OpenApi": "[999.9.9, )",
           "Ark.Tools.MediatorFramework": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "MessagePack": "[3.1.12, )",
-          "MessagePack.NodaTime": "[3.5.12, )",
+          "MessagePack": "[4.1.1, )",
+          "MessagePack.NodaTime": "[4.0.1, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )"
         }
       },
@@ -1234,13 +1224,11 @@
       },
       "MessagePack": {
         "type": "CentralTransitive",
-        "requested": "[3.1.12, )",
-        "resolved": "3.1.12",
-        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "K3Nf2mwp+yeFfZpmKrCMiJqrdMIUGrIxp0HwzO7JOfkWz4uxel4A3cczaZP5VOUUFVxmKyfOiwCzaQwQqEl5kw==",
         "dependencies": {
-          "MessagePack.Annotations": "3.1.12",
-          "MessagePackAnalyzer": "3.1.12",
-          "Microsoft.NET.StringTools": "17.11.4"
+          "SerializerFoundation": "1.4.2"
         }
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {

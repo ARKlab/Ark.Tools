@@ -21,7 +21,8 @@ using Ark.Tools.Nodatime.Protobuf;
 using Ark.Tools.Solid;
 using Ark.Tools.Solid.SimpleInjector;
 
-using MessagePack.Resolvers;
+
+using MessagePack;
 
 using Scalar.AspNetCore;
 
@@ -132,13 +133,13 @@ public sealed class SampleStartup
 
         services.AddRouting();
 
-        var messagePackResolver = CompositeResolver.Create(
-            SampleMessagePackFormatters.Resolver,
-            MessagePack.NodaTime.NodatimeResolver.Instance,
-            DynamicEnumAsStringResolver.Instance,
-            StandardResolver.Instance);
-        // The generated Minimal API endpoints require the resolver to be registered with AddArkMessagePack.
-        services.AddArkMessagePack(messagePackResolver);
+        var messagePackFactory = MessagePackFormatterFactory.Combine(
+            SampleMessagePackFormatters.Factory,
+            MessagePack.NodaTime.NodatimeFormatterFactory.Instance,
+            new GenericEnumAsStringFormatterFactory(),
+            MessagePackFormatterFactory.Default);
+        // The generated Minimal API endpoints require the factory chain to be registered with AddArkMessagePack.
+        services.AddArkMessagePack(messagePackFactory);
 
         // Minimal API JSON: compose the source-generated application metadata with the Ark
         // defaults (camelCase, NodaTime, enum-as-member). A context used as a resolver builds its

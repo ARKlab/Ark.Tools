@@ -39,7 +39,7 @@ public class EvolvableEnumConversionBenchmarks
         Converters = { new EvolvableEnumJsonConverterFactory() },
     };
     private static readonly MessagePackSerializerOptions _messagePackOptions =
-        MessagePackSerializerOptions.Standard.WithEvolvableEnumSupport();
+        new(MessagePackFormatterFactory.Default.WithEvolvableEnumSupport());
     private static readonly EvolvableEnum<Status>[] _values = Enumerable.Range(0, 100)
         .Select(static index => EvolvableEnum<Status>.FromNumber(index % 3))
         .ToArray();

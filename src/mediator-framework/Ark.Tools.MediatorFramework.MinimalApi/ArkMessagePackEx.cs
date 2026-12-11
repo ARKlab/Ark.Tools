@@ -2,6 +2,8 @@
 // Licensed under the MIT License. See LICENSE file for license information.
 
 using MessagePack;
+
+using SerializerFoundation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,15 +31,31 @@ public static class ArkMessagePackEx
         ArgumentNullException.ThrowIfNull(context);
 
         return _isMessagePack(context.Request.ContentType)
-            ? await MessagePackSerializer.DeserializeAsync<TRequest>(
-                context.Request.Body,
-                _getDeserializationOptions(context),
-                cancellationToken).ConfigureAwait(false)
+            ? await _readMessagePackAsync<TRequest>(context, cancellationToken).ConfigureAwait(false)
             : await context.Request.ReadFromJsonAsync(
                 (System.Text.Json.Serialization.Metadata.JsonTypeInfo<TRequest>)context.RequestServices
                     .GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()
                     .Value.SerializerOptions.GetTypeInfo(typeof(TRequest)),
                 cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<TRequest?> _readMessagePackAsync<TRequest>(HttpContext context, CancellationToken cancellationToken)
+    {
+        var options = _getDeserializationOptions(context);
+        try
+        {
+            return await MessagePackSerializer.DeserializeAsync<TRequest>(
+                context.Request.Body,
+                options,
+                cancellationToken).ConfigureAwait(false);
+        }
+        // IOException covers Kestrel's BadHttpRequestException (body too large, client gone), which keeps its own status.
+        catch (Exception exception) when (exception is not (MessagePackSerializationException or OperationCanceledException or IOException))
+        {
+            // MessagePack 4 no longer wraps formatter exceptions (for example a value object rejecting its value);
+            // restore the v3 contract so generated endpoints answer 400 instead of 500.
+            throw new MessagePackSerializationException($"Failed to deserialize {typeof(TRequest)}.", exception);
+        }
     }
 
     /// <summary>Validates the MessagePack formatters required by generated endpoints.</summary>
@@ -48,20 +66,20 @@ public static class ArkMessagePackEx
     /// </exception>
     public static void ValidateMessagePackContracts(
         IServiceProvider services,
-        params Action<IFormatterResolver>[] validators)
+        params Action<MessagePackFormatterFactory>[] validators)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(validators);
 
-        var resolver = _getOptions(services).Resolver;
+        var factory = _getOptions(services).Factory;
         var failures = new List<string>();
         foreach (var validator in validators)
         {
             try
             {
-                validator(resolver);
+                validator(factory);
             }
-            catch (Exception exception) when (exception is MessagePackSerializationException or InvalidOperationException)
+            catch (Exception exception) when (exception is MessagePackSerializationException or InvalidOperationException or ArgumentException or NotSupportedException)
             {
                 failures.Add(exception.Message);
             }
@@ -72,14 +90,17 @@ public static class ArkMessagePackEx
                 "MessagePack formatter validation failed: " + string.Join("; ", failures));
     }
 
-    /// <summary>Validates that the configured resolver has a formatter for a contract type.</summary>
+    /// <summary>Validates that the configured factory chain has a formatter for a contract type.</summary>
     /// <typeparam name="T">The MessagePack contract type.</typeparam>
-    /// <param name="resolver">The configured formatter resolver.</param>
-    public static void ValidateMessagePackFormatter<T>(IFormatterResolver resolver)
+    /// <param name="factory">The configured formatter factory chain.</param>
+    /// <exception cref="InvalidOperationException">Thrown when no factory in the chain serves <typeparamref name="T"/>.</exception>
+    public static void ValidateMessagePackFormatter<T>(MessagePackFormatterFactory factory)
         where T : notnull
     {
-        ArgumentNullException.ThrowIfNull(resolver);
-        _ = resolver.GetFormatterWithVerify<T>();
+        ArgumentNullException.ThrowIfNull(factory);
+        // Any buffer pair answers the question: a chain serves a type for all buffers or for none.
+        if (factory.CreateFormatter<CompatibleArrayPoolListWriteBuffer, CompatibleReadOnlySpanReadBuffer>(typeof(T)) is null)
+            throw new InvalidOperationException($"No MessagePack formatter is registered for {typeof(T)}.");
     }
 
     /// <summary>Writes a response using the client's preferred JSON or MessagePack format.</summary>
@@ -105,7 +126,7 @@ public static class ArkMessagePackEx
         if (!_prefersMessagePack(context.Request.Headers.Accept))
             return ArkGeneratedEndpoint.Json(response, successStatusCode);
 
-        return new MessagePackResult<TResponse>(response, _getOptions(context).Serialization, successStatusCode, cancellationToken);
+        return new MessagePackResult<TResponse>(response, _getOptions(context).Options, successStatusCode, cancellationToken);
     }
 
     /// <summary>Buffers and writes a streaming response as one MessagePack array.</summary>
@@ -143,7 +164,7 @@ public static class ArkMessagePackEx
             items.Add(item);
         }
 
-        return new MessagePackResult<List<T>>(items, _getOptions(context).Serialization, successStatusCode, cancellationToken);
+        return new MessagePackResult<List<T>>(items, _getOptions(context).Options, successStatusCode, cancellationToken);
     }
 
     /// <summary>Checks whether a generated endpoint should use MessagePack.</summary>
@@ -158,10 +179,10 @@ public static class ArkMessagePackEx
     private static ArkMessagePackOptionsHolder _getOptions(IServiceProvider services)
         => services.GetService<ArkMessagePackOptionsHolder>()
             ?? throw new InvalidOperationException(
-                "MessagePack is not configured for the generated Minimal API endpoints. Call services.AddArkMessagePack(resolver) when registering services.");
+                "MessagePack is not configured for the generated Minimal API endpoints. Call services.AddArkMessagePack(factory) when registering services.");
 
     private static MessagePackSerializerOptions _getDeserializationOptions(HttpContext context)
-        => _getOptions(context).Deserialization;
+        => _getOptions(context).Options;
 
     private static bool _isMessagePack(string? contentType)
         => contentType?.StartsWith(_messagePackMediaType, StringComparison.OrdinalIgnoreCase) == true;
@@ -247,7 +268,9 @@ public static class ArkMessagePackEx
         {
             // Serialize straight into the response pipe, avoiding the intermediate buffer copy of the Stream overload.
             var writer = httpContext.Response.BodyWriter;
-            MessagePackSerializer.Serialize(writer, _value, _options, cancellationToken);
+            // MessagePack 4 serialization takes no token: stop before it when the client is already gone.
+            cancellationToken.ThrowIfCancellationRequested();
+            MessagePackSerializer.Serialize(writer, _value, _options);
             await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
     }

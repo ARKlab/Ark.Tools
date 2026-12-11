@@ -661,13 +661,14 @@ Recurring Minimal API hosting concerns are **library features**
   MessagePack, JSON being the default); the generator emits a single mapped
   endpoint that **content-negotiates** between `application/json` and
   `application/x-msgpack` on both the request `Content-Type` and the `Accept`
-  header. When MessagePack is enabled, an `IFormatterResolver` **must** be
-  registered with `AddArkMessagePack`, which builds the serializer options once
-  as a DI singleton, and configured explicitly — there is **no** built-in
-  fallback resolver; generated endpoint mapping validates every enabled contract
-  at startup and aggregates missing formatter failures. Request deserialization
-  uses `MessagePackSecurity.UntrustedData`; response serialization keeps the
-  configured resolver's normal security options.
+  header. When MessagePack is enabled, a MessagePack 4 `MessagePackFormatterFactory`
+  chain **must** be registered with `AddArkMessagePack`, which builds the serializer
+  options once as a DI singleton, and configured explicitly — there is **no**
+  built-in fallback chain; generated endpoint mapping validates every enabled
+  contract at startup and aggregates missing formatter failures. MessagePack 4
+  reads with its untrusted-data protections on by default (depth limit,
+  hash-flooding-resistant collections), and a deserialization failure of any kind
+  answers 400.
 
 The HTTP hosting stack tracks the current ASP.NET Core release only:
 `Ark.Tools.MediatorFramework.MinimalApi` (runtime and generator output)
@@ -836,7 +837,7 @@ default; `.Number` is an explicit opt-in where the format supports both):
 | HTTP JSON (`System.Text.Json`) | `Ark.Tools.SystemTextJson` | symbolic name (string) | exact backing integer, via `EvolvableEnumIntegerJsonConverterFactory` | none — `ConfigureArkDefaults()` auto-detects both wrapper forms |
 | SQL (Dapper) | `Ark.Tools.Dapper` | symbolic name (string) | exact boxed backing type and matching `DbType` | explicit per closed type: `EvolvableEnumDapper.Register<TEnum[, TBacking]>(format)` |
 | Protobuf / gRPC (protobuf-net) | `Ark.Tools.Protobuf` | exact CLR backing type in the surrogate | n/a | explicit per closed type: `model.AddEvolvableEnumSurrogate<TEnum[, TBacking]>()` |
-| MessagePack | `Ark.Tools.MessagePack` | exact backing integer | n/a | none — `options.WithEvolvableEnumSupport()` supports both wrapper forms |
+| MessagePack | `Ark.Tools.MessagePack` | exact backing integer | n/a | none — `MessagePackFormatterFactory.Default.WithEvolvableEnumSupport()` supports both wrapper forms; Native AOT composes `EvolvableEnumFormatterFactory<TEnum>` per type |
 | Rebus | `Ark.Tools.MediatorFramework.Rebus` | inherits the configured body serializer | inherits the configured body serializer | same as the underlying STJ or protobuf-net serializer — no separate Rebus adapter is needed |
 | gRPC exported `.proto` / generated clients | `Ark.Tools.MediatorFramework.Grpc.Generators` | `int32`/`uint32`/`int64`/`uint64`, never proto `enum` | — | none — 8/16-bit CLR types use protobuf's corresponding signed/unsigned 32-bit scalar |
 
