@@ -4,7 +4,7 @@
     "local>ARKlab/renovate-config"
   ],
   "constraints": {
-    "dotnet": "10.0.404",
+    "dotnet": "10.0.405",
     "apm": "0.40.1"
   },
   "lockFileMaintenance": {
