@@ -150,26 +150,26 @@
       },
       "Microsoft.OData.Core": {
         "type": "Transitive",
-        "resolved": "9.0.0-preview.4",
-        "contentHash": "4+5KPPqYfjVBcorvpuRJZ7VVa0up1rn2G1bQKkLRMOOpBIPlS+AlrB0owT8SEkB2zN5pmqo8+DdWaW+NiepyIA==",
+        "resolved": "9.0.0",
+        "contentHash": "Yw8ZCys0cJZsJLUl5SoM+sTo2l9WSgFnoqy01bwCIZzsBFAjRc4IdiY5nIx+0J+W7c4VUvvsGgPJRpSfJfpNWA==",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "8.0.0",
-          "Microsoft.OData.Edm": "[9.0.0-preview.4]",
-          "Microsoft.Spatial": "[9.0.0-preview.4]"
+          "Microsoft.OData.Edm": "[9.0.0]",
+          "Microsoft.Spatial": "[9.0.0]"
         }
       },
       "Microsoft.OData.Edm": {
         "type": "Transitive",
-        "resolved": "9.0.0-preview.4",
-        "contentHash": "cSpVYumHFT9I+6cexOlEzVDLBKy6akvOWmxsAgSNSvKD2/+XDW5clx/csWQvn0uz2pbBphAejnAn01rD0vY2LQ=="
+        "resolved": "9.0.0",
+        "contentHash": "jP49nokHA+HaNng1L2Bj1o4LsZLzZ+Bvy9lLASW7Cajpillf91MyciNZ5HAr8zOFlsCiFUktbPMWdYnXTOGFGQ=="
       },
       "Microsoft.OData.ModelBuilder": {
         "type": "Transitive",
-        "resolved": "3.0.0-preview.1",
-        "contentHash": "B+sbmhiiG3fhVa87mkwi/y9H04xLWLeAhCPYzqNVBo2IITFfX7KuC+IdpuRHEznM/PC4tiWpOw6FpPBV2eyTZA==",
+        "resolved": "3.0.0",
+        "contentHash": "VZWG1vzJz7K8PERiZpwQjlGrIzZ8mtJnK8F64II7KTCdsJzaxTY5c1lliN6PU0TclrTvbmNFnUbF3qBvC+aAIA==",
         "dependencies": {
-          "Microsoft.OData.Edm": "[9.0.0-preview.3, 10.0.0)",
-          "Microsoft.Spatial": "[9.0.0-preview.3, 10.0.0)",
+          "Microsoft.OData.Edm": "[9.0.0, 10.0.0)",
+          "Microsoft.Spatial": "[9.0.0, 10.0.0)",
           "System.ComponentModel.Annotations": "4.6.0"
         }
       },
@@ -180,8 +180,8 @@
       },
       "Microsoft.Spatial": {
         "type": "Transitive",
-        "resolved": "9.0.0-preview.4",
-        "contentHash": "Aw/TXlcWeuPWIzc0N9WyRA31hI5JOfIzOmbaAQFmJYOcFtEPChkdqsyRRVnjGrBw+OKrqWAJ1fNvyT7yQ/GKNw=="
+        "resolved": "9.0.0",
+        "contentHash": "uFwyG8rDcw9okWR6ZMpy1y7iTgwUKricXSynmkcnMrG6Q+vjA+i/45hbMoNQKjzqFBwCGr52qLhT0V2tIzDBRw=="
       },
       "Scrutor": {
         "type": "Transitive",
@@ -267,14 +267,14 @@
       },
       "Microsoft.AspNetCore.OData": {
         "type": "CentralTransitive",
-        "requested": "[10.0.0-preview.2, )",
-        "resolved": "10.0.0-preview.2",
-        "contentHash": "ePiGmIvVTPPkhBvst6//5odNpJIf5DL8e3lQjr+ktv+8PcbWLtaS2keANADgPXW3T7XocOkNhYOp1CDTZplIVQ==",
+        "requested": "[10.0.0-preview.3, )",
+        "resolved": "10.0.0-preview.3",
+        "contentHash": "HMMyhn8awr7yqRa0oPIWknCConCdt/1uDnsLktGxO5spZa3eAuAraYjaijzEXlrEWMUYVA7EV//yDR2joRPG9Q==",
         "dependencies": {
-          "Microsoft.OData.Core": "[9.0.0-preview.4, 10.0.0)",
-          "Microsoft.OData.Edm": "[9.0.0-preview.4, 10.0.0)",
-          "Microsoft.OData.ModelBuilder": "[3.0.0-preview.1, 4.0.0)",
-          "Microsoft.Spatial": "[9.0.0-preview.4, 10.0.0)"
+          "Microsoft.OData.Core": "[9.0.0, 10.0.0)",
+          "Microsoft.OData.Edm": "[9.0.0, 10.0.0)",
+          "Microsoft.OData.ModelBuilder": "[3.0.0, 4.0.0)",
+          "Microsoft.Spatial": "[9.0.0, 10.0.0)"
         }
       },
       "Microsoft.Extensions.Compliance.Abstractions": {
