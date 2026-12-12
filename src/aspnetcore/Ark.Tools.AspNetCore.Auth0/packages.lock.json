@@ -15,12 +15,12 @@
       },
       "Auth0.ManagementApi": {
         "type": "Direct",
-        "requested": "[10.7.0, )",
-        "resolved": "10.7.0",
-        "contentHash": "gXOTiYF0pwlGxPwiwNI06Dsxu8m10Zq54MtOTTZmFK5eUUHvcw2ngU+bt/+Yyj8CSwkMrLT/2lc2/AhQnSz8aA==",
+        "requested": "[10.8.0, )",
+        "resolved": "10.8.0",
+        "contentHash": "zMqjRzfBOGM8nwvVCdXntkf8o/o5LgUhqmvqZbqAh+NlDYI9URidD9AL0y5DRJxW1ESH85agiVkBJkYOzSo3ng==",
         "dependencies": {
-          "Auth0.AuthenticationApi": "7.50.0",
-          "Microsoft.Bcl.AsyncInterfaces": "9.0.14",
+          "Auth0.AuthenticationApi": "7.50.1",
+          "Microsoft.Bcl.AsyncInterfaces": "9.0.23",
           "Portable.System.DateTimeOnly": "9.0.1"
         }
       },
@@ -32,15 +32,15 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.344, )",
-        "resolved": "3.0.344",
-        "contentHash": "SoujFQ4sDV+tx0NzVKq6mfjpguPJHySmylKoSJvh/FlHc38Dd4R43a9kNF1zH8inxtB40pzkbgUuk5Sk2l3PWA=="
+        "requested": "[3.0.346, )",
+        "resolved": "3.0.346",
+        "contentHash": "v2BdV5Q+uzjsBdtq6OP//4XvZvy4Wts7x1t4lPRbLUf/s9PKfm/ixjlWBSbu0oDA/cTJKNsDgNiKhYcpxTXzpg=="
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "Y8VbPrQuABpTkMrqO/K2URdfqBBheri/YDcB+sO530arpqsy7vsd/go/YfEP8XaRkACWPQV2gPxedl7dnxp0zg==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "eN8Y/Vybokgsl0kP1EwfknaAqyb/0AH2W9bJmk1jrhxh1z+q0iTi7vV/qMJOZFKU+YqaaVhpLFw7pEaGja0jGQ==",
         "dependencies": {
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
@@ -91,8 +91,8 @@
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
-        "resolved": "9.0.14",
-        "contentHash": "H0Laf0wUWa+wKXWJR5NSv82gLuKX0tjwKTABEp21JoLGDvXtnWty6xbsvDC5Q7jncRXcBApRJn6mMBgdRir1nA=="
+        "resolved": "9.0.23",
+        "contentHash": "iJflxg9GE30OiiEhoEIu08ivsW2Hp3kT/g5TObBKUxbtEHhRUEcWwPy1BlJi5A/aegfkcz5mVXcHupBLVk1l1g=="
       },
       "Microsoft.IdentityModel.Abstractions": {
         "type": "Transitive",
