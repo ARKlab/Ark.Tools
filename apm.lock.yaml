@@ -130,13 +130,13 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet
   host: github.com
-  resolved_commit: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
-  resolved_ref: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
+  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
+  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
   version: 0.2.7
   virtual_path: plugins/dotnet
   is_virtual: true
   package_type: marketplace_plugin
-  content_hash: sha256:e905da15c7a719da7d12f0c1bbc35a9620db8c4cae81779b4241f6ac183bc708
+  content_hash: sha256:c9edd3f1c04c800b3c7e15c22c8603c79ffdbfcc6894db5dd70b22aa87a0ae4b
   is_dev: true
   carried_licenses:
   - path: .apm/skills/csharp-expert/LICENSE
@@ -175,7 +175,7 @@ dependencies:
   native_plugin:
     name: dotnet
     root: .agents/plugins/dotnet
-    fingerprint: sha256:ea8771774e5ff56009a3cf1a627a345616d5ee5c69f82beccc96e40b19dec6d6
+    fingerprint: sha256:7975384b725f2b108eb4c8c087473c8f355ad7d91560bdd373ed21f76b83a9f6
     marketplace:
       name: apm-p-64e53f49
       path: ./.agents/plugins
@@ -185,8 +185,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-diag
   host: github.com
-  resolved_commit: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
-  resolved_ref: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
+  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
+  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
   version: 0.1.3
   virtual_path: plugins/dotnet-diag
   is_virtual: true
@@ -252,8 +252,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-msbuild
   host: github.com
-  resolved_commit: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
-  resolved_ref: bc7ba54cc14f84b74d7764b36994c2d3be97ba98
+  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
+  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
   version: 0.1.13
   virtual_path: plugins/dotnet-msbuild
   is_virtual: true
