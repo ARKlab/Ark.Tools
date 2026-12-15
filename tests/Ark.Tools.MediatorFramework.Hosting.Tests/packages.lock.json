@@ -220,8 +220,8 @@
       },
       "DotNetDiag.HealthChecks.UI.Core": {
         "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "X1nAOMmsoCzefiPJq2jnXVmlvy/2ei8GHjapmcPhoSpqv4GdVK+/TqTxB4LrOI7Qht9MW8yQntVtfNao/Ecyhg=="
+        "resolved": "11.0.6",
+        "contentHash": "l4wrG/C39ArmPFywxLiQZVG8EJT3WR5io9/eZPO8xAvSmnSMQ/Yr/D0yEp0jnG3jgfm2imkkb3HHwxM5Xr121Q=="
       },
       "Grpc.AspNetCore.Server": {
         "type": "Transitive",
@@ -619,10 +619,10 @@
           "Ark.Tools.SystemTextJson": "[1.0.0, )",
           "Azure.Identity": "[1.21.0, )",
           "Azure.Messaging.ServiceBus": "[7.21.0, )",
-          "DotNetDiag.HealthChecks.AzureServiceBus": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.Network": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.SqlServer": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.UI.Client": "[11.0.1, )",
+          "DotNetDiag.HealthChecks.AzureServiceBus": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.Network": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.SqlServer": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.UI.Client": "[11.0.6, )",
           "SSH.NET": "[2026.0.1, )"
         }
       },
@@ -957,38 +957,38 @@
       },
       "DotNetDiag.HealthChecks.AzureServiceBus": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "etjZ/rLVBBW8JqMvH0PvK49epv2py7ZrY1gjKt//EcX3NWfwc9hTfKlM+Ke/ftjW1LRwXjpQj2GoG8s5bojnOQ==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "SAVEjZ+w67MDd65Vsb5vIxj8Jc+gIJ1gHXQeHm8LOo6sWFHJ+7AE9m/RNFq4ILt8oMW0MAisJUatHZBX+D6XLA==",
         "dependencies": {
           "Azure.Messaging.ServiceBus": "7.20.1"
         }
       },
       "DotNetDiag.HealthChecks.Network": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "5zypwFoQ2TwvOp//X/NbdBqf51XemYzM08WY/xXjnOP+OehLQsmTPAWtGox9tl0aScznK0c+JolhanzZhPu+1A==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "hR1YkiZISRrAcxPxLOyNQ/u4/oocb7gjsi91LE/noJsjoGfBpQ7DNeoKMBi7o6Cj5d1osyimkFczRU9uucsuQQ==",
         "dependencies": {
           "SSH.NET": "2026.0.0"
         }
       },
       "DotNetDiag.HealthChecks.SqlServer": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "WsKE7iRSl5ZT9hQmPqVmbRAjuar3buMAXiNyy62GyxK8hC805XcQT9CBDNeOTjDpBplmfyA0OUFk5p7YdP9agQ==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "mx32AicvnezBTdpbiVyhaHt/xhKGyyWeeNwF+3UqoR3oJFIzx0aOANj/aD1c12iHjTMMupUfYWgzuEtsNL+8Gw==",
         "dependencies": {
           "Microsoft.Data.SqlClient": "7.1.2"
         }
       },
       "DotNetDiag.HealthChecks.UI.Client": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "2fmO7xS3hmE84gonwYpWu74ltLXbZVH5UzkCQ6G9TMW1z5rI7CrC2I3gEUBJ6JE6mPKrj93Q8q4wCmQzY3W3vw==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "/dDQW079ifg1NvraMeB2L9wOj2Lx1FySAu0Oe4nlBGnPUYXQiy2yJqPcCAfmRw03bjOdHLGM6PqJdb1OK9L+lw==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Core": "11.0.1"
+          "DotNetDiag.HealthChecks.UI.Core": "11.0.6"
         }
       },
       "Google.Api.CommonProtos": {

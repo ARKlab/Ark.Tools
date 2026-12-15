@@ -18,7 +18,7 @@ devDependencies:
     - dotnet/skills/plugins/dotnet#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
     - dotnet/skills/plugins/dotnet-diag#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
     - dotnet/skills/plugins/dotnet-msbuild#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
-    - obra/superpowers#v7.0.2
+    - obra/superpowers#v7.1.0
     - ./agents-plugins/ark-csharp
   mcp:
     - name: microsoftdocs
