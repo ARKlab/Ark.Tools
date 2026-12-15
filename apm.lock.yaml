@@ -470,11 +470,11 @@ dependencies:
 - repo_url: obra/superpowers
   name: superpowers
   host: github.com
-  resolved_commit: 22f0b463e7a5e579904dd6211a520321035526f7
-  resolved_ref: v7.0.2
-  version: 7.0.2
+  resolved_commit: 522986dabe61efd8bee711a6ffe30df679cf6195
+  resolved_ref: v7.1.0
+  version: 7.1.0
   package_type: marketplace_plugin
-  content_hash: sha256:ef6b9a54390d9807ffcc22954f61216e2eab2364e8e4646648b3fb3ee0e5e067
+  content_hash: sha256:9c8d88c0d1b79d42598f0870d3560c7f9918ed126da69074486390b58bacaa31
   is_dev: true
   declared_license: MIT
   carried_licenses:
@@ -571,7 +571,7 @@ dependencies:
   native_plugin:
     name: superpowers
     root: .agents/plugins/superpowers
-    fingerprint: sha256:a22f553ad1d266051e152f32c1658628ea2e9d665c667f1fd682cb3cdc299ce5
+    fingerprint: sha256:c0d2428bc659ddeda1689e95a0f2a98a251d2a009b04a3f7445e3568bfbec1a6
     marketplace:
       name: apm-p-64e53f49
       path: ./.agents/plugins

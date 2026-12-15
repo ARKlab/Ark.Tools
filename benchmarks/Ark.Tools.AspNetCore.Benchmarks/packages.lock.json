@@ -137,19 +137,19 @@
       },
       "DotNetDiag.HealthChecks.UI.Core": {
         "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "X1nAOMmsoCzefiPJq2jnXVmlvy/2ei8GHjapmcPhoSpqv4GdVK+/TqTxB4LrOI7Qht9MW8yQntVtfNao/Ecyhg==",
+        "resolved": "11.0.6",
+        "contentHash": "l4wrG/C39ArmPFywxLiQZVG8EJT3WR5io9/eZPO8xAvSmnSMQ/Yr/D0yEp0jnG3jgfm2imkkb3HHwxM5Xr121Q==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15"
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.16"
         }
       },
       "DotNetDiag.HealthChecks.UI.Data": {
         "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "8FKpn4OVTjCBlvPrR1WomHl4fKhxrZ90f6Yo6hf5SGFL4Yo7ZG6AvOEcRuLWz8QK/jytvh6jRJmnKaeu+0FozQ==",
+        "resolved": "11.0.6",
+        "contentHash": "/8OSfp5a/qtp2/5i123Bu4XIWLTJmgG8mJ4BcyWubMzaAQxjTWEELwScCtNPjWjpeel5KsH7EWp8pMep7kstZw==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Core": "11.0.1",
-          "Microsoft.EntityFrameworkCore": "10.0.15"
+          "DotNetDiag.HealthChecks.UI.Core": "11.0.6",
+          "Microsoft.EntityFrameworkCore": "10.0.16"
         }
       },
       "Fractions": {
@@ -265,63 +265,63 @@
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "cp0ocqFrk6SXPy5xAI4gf2RlTk7jO4LcybDGWKp5F5zjPKyn2fEulElXIrCWreQFe8/4u01xoVhscrabhOOnhw==",
+        "resolved": "10.0.16",
+        "contentHash": "qwoVrgJ22rLp++53XnK5LFG8xlPjIGggfjOITfwnOlzKdq5toumDSDMQED89e7m7q5N3esanEqkUaanW5EaYTw==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.15",
-          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.15",
-          "Microsoft.Extensions.Caching.Memory": "10.0.15",
-          "Microsoft.Extensions.Logging": "10.0.15"
+          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
         }
       },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "aLHlTnngp1CcWF5gWbqNwcfROjINCaQVKoySCFpl8O/EQaCdvtW+miv9KoSpKDtWIN+W7lZ8yr4KnbK3hp9oYQ=="
+        "resolved": "10.0.16",
+        "contentHash": "T2kfP0qUwgENbmSFgWUhzFeUw8UPXd+RVFju3lQCcGtYhTWZ3XSUy/jypA/FSVagvb1zqZzVPtLMmSJRGQIFlA=="
       },
       "Microsoft.EntityFrameworkCore.Analyzers": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "13C007jEmO1JVsoJ+Vvn0AzOaR5bpGsDsaOB9nQt6denQR8hmv1eWmQ0qGarvz+1Zu5b511uF74A90BQigdYHA=="
+        "resolved": "10.0.16",
+        "contentHash": "dsNCStcFi8YYnW3XYCdhNaMtba5AGmSbTFM0VYxz6rzWGVffxkGn7o2QdMBIGdhv3foexwbWhXRkgkXP5btdVg=="
       },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "qCTGE4sLT4BJECCedcx5AYXlj9cc3mDgtWyxyeGAQxxpxSFh0nJ0tb/8djU/nVdtILlrXSWAisMeMOIFfPO1WA==",
+        "resolved": "10.0.16",
+        "contentHash": "vwZ7cz7e3ssRmZQx/C5v3TAITiiql+J2E6HRig4ZA4fco+AxNeDKTIrzUgvwr3dSkirWxRMZdVkStEuWIO6+Xw==",
         "dependencies": {
           "Humanizer.Core": "2.14.1",
           "Microsoft.Build.Framework": "18.0.2",
           "Microsoft.CodeAnalysis.CSharp": "5.0.0",
           "Microsoft.CodeAnalysis.CSharp.Workspaces": "5.0.0",
           "Microsoft.CodeAnalysis.Workspaces.MSBuild": "5.0.0",
-          "Microsoft.EntityFrameworkCore.Relational": "10.0.15",
-          "Microsoft.Extensions.Caching.Memory": "10.0.15",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.15",
-          "Microsoft.Extensions.DependencyModel": "10.0.15",
-          "Microsoft.Extensions.Logging": "10.0.15",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
           "Mono.TextTemplating": "3.0.0",
           "Newtonsoft.Json": "13.0.4"
         }
       },
       "Microsoft.EntityFrameworkCore.InMemory": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "gUn1xV1AR+dum+f4unK4G48rkScxxt9TSkYsu6B2NWPCMJJjo0nMD64z9Xb5Cd7L+SVBtdrwaexao6PhS+704w==",
+        "resolved": "10.0.16",
+        "contentHash": "NwIqY2APQO62k7jRdea+W34KtwEYUjwKtpBw/WEQexIRU1OhxQNVfKsbvkthrVXlldw2rrCKqlETtyqe9PUZ8A==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "10.0.15",
-          "Microsoft.Extensions.Caching.Memory": "10.0.15",
-          "Microsoft.Extensions.Logging": "10.0.15"
+          "Microsoft.EntityFrameworkCore": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
         }
       },
       "Microsoft.EntityFrameworkCore.Relational": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "8rEj7IN4+cW1fXkENqCsHeqDrty3izIvWIw6YlXA3sYLPpie1S1MMAWrF3/QjPSI9AWL3sXT6tQqBeNeX6QWEw==",
+        "resolved": "10.0.16",
+        "contentHash": "tIg2/qG9bgBhksejMon7Qm79H6p+pQZms28Z9u7qKaSFLExEzgLiPyYtjb0rn2ENkUHshtuNDYnCfBvSa/EwJA==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "10.0.15",
-          "Microsoft.Extensions.Caching.Memory": "10.0.15",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.15",
-          "Microsoft.Extensions.Logging": "10.0.15"
+          "Microsoft.EntityFrameworkCore": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
         }
       },
       "Microsoft.Extensions.AmbientMetadata.Application": {
@@ -384,8 +384,8 @@
       },
       "Microsoft.Extensions.DependencyModel": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "087ome/PndkacsUGmB6OoTyhQ3UwoSRqv9odKbvdD4h3o6TqSIVIK/v1WaNKZ/oiMUVuMcV0l2yXdt55RHRxGw=="
+        "resolved": "10.0.16",
+        "contentHash": "MTCvZDWqNy4bLfR2fHpndBnbBEz518Ptme0rpIZC1RFY1j5juGv8TLjk8JDlpF1s424bqza/50aGfPTOQqR/1g=="
       },
       "Microsoft.Extensions.Diagnostics": {
         "type": "Transitive",
@@ -408,19 +408,19 @@
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "ffxaHVl7BGoq8E233wMQq1AoeQduufEn7Ipj9h0mALmp52UzAA0XNi5eXwbYPbQLU7D6nJSXbbO6uHVkof6HPQ==",
+        "resolved": "10.0.16",
+        "contentHash": "gaCTgRsUgbhv6pyeKUMUj0Xh2fblIlb1ClJa9ZGX6/R1R5/uouS+6TK5LGilyCpwKfHsQKNE//kS3FcFQOhY+g==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.15",
-          "Microsoft.Extensions.Hosting.Abstractions": "10.0.15",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.15",
-          "Microsoft.Extensions.Options": "10.0.15"
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
         }
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "lmCikcewVyNa7oBLHoES3TF3LscNPDBHuTquo2hOdGLJEmatiWDGKRdz44TrW7QiWXWDQ8kCxgaJ6WmKulcOZQ=="
+        "resolved": "10.0.16",
+        "contentHash": "d+aFcFS/QAa+FQO/5VX/uTl31qmYvR1kV7M+5+30pnB3jen+YgY2C3gEDWJiv8Yh9duEkPeAiP4Adq2mGU3UyQ=="
       },
       "Microsoft.Extensions.FileProviders.Abstractions": {
         "type": "Transitive",
@@ -925,8 +925,8 @@
           "Asp.Versioning.Http": "[10.2.3, )",
           "Asp.Versioning.Mvc.ApiExplorer": "[10.2.1, )",
           "Asp.Versioning.OData.ApiExplorer": "[10.2.1, )",
-          "DotNetDiag.HealthChecks.UI": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.UI.InMemory.Storage": "[11.0.1, )",
+          "DotNetDiag.HealthChecks.UI": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.UI.InMemory.Storage": "[11.0.6, )",
           "FluentValidation": "[12.2.0, )",
           "Hellang.Middleware.ProblemDetails": "[6.5.1, )",
           "Microsoft.AspNetCore.OData": "[10.0.0-preview.3, )",
@@ -955,10 +955,10 @@
           "Ark.Tools.SystemTextJson": "[1.0.0, )",
           "Azure.Identity": "[1.21.0, )",
           "Azure.Messaging.ServiceBus": "[7.21.0, )",
-          "DotNetDiag.HealthChecks.AzureServiceBus": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.Network": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.SqlServer": "[11.0.1, )",
-          "DotNetDiag.HealthChecks.UI.Client": "[11.0.1, )",
+          "DotNetDiag.HealthChecks.AzureServiceBus": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.Network": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.SqlServer": "[11.0.6, )",
+          "DotNetDiag.HealthChecks.UI.Client": "[11.0.6, )",
           "SSH.NET": "[2026.0.1, )"
         }
       },
@@ -1234,62 +1234,62 @@
       },
       "DotNetDiag.HealthChecks.AzureServiceBus": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "etjZ/rLVBBW8JqMvH0PvK49epv2py7ZrY1gjKt//EcX3NWfwc9hTfKlM+Ke/ftjW1LRwXjpQj2GoG8s5bojnOQ==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "SAVEjZ+w67MDd65Vsb5vIxj8Jc+gIJ1gHXQeHm8LOo6sWFHJ+7AE9m/RNFq4ILt8oMW0MAisJUatHZBX+D6XLA==",
         "dependencies": {
           "Azure.Messaging.ServiceBus": "7.20.1",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15"
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.16"
         }
       },
       "DotNetDiag.HealthChecks.Network": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "5zypwFoQ2TwvOp//X/NbdBqf51XemYzM08WY/xXjnOP+OehLQsmTPAWtGox9tl0aScznK0c+JolhanzZhPu+1A==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "hR1YkiZISRrAcxPxLOyNQ/u4/oocb7gjsi91LE/noJsjoGfBpQ7DNeoKMBi7o6Cj5d1osyimkFczRU9uucsuQQ==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.16",
           "SSH.NET": "2026.0.0"
         }
       },
       "DotNetDiag.HealthChecks.SqlServer": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "WsKE7iRSl5ZT9hQmPqVmbRAjuar3buMAXiNyy62GyxK8hC805XcQT9CBDNeOTjDpBplmfyA0OUFk5p7YdP9agQ==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "mx32AicvnezBTdpbiVyhaHt/xhKGyyWeeNwF+3UqoR3oJFIzx0aOANj/aD1c12iHjTMMupUfYWgzuEtsNL+8Gw==",
         "dependencies": {
           "Microsoft.Data.SqlClient": "7.1.2",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15"
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.16"
         }
       },
       "DotNetDiag.HealthChecks.UI": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "F2LVRgEZ4YdDoOSXghxyBpZEp+90e+HPdeH2v7CGQ2t9p2TbWuMJLSTmx7rymMCJ6FlLvEioSgtoRX7/y+Zglw==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "iSjM4Itmvbu+sKu/sMyutIa/ueLm4eRk+fg/tYbZFNPaPXtaf3tgASruMerWiuv2XwFBoZbS7YYlDv3k6xT0Yw==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Data": "11.0.1",
+          "DotNetDiag.HealthChecks.UI.Data": "11.0.6",
           "KubernetesClient": "19.0.2",
-          "Microsoft.EntityFrameworkCore.Design": "10.0.15"
+          "Microsoft.EntityFrameworkCore.Design": "10.0.16"
         }
       },
       "DotNetDiag.HealthChecks.UI.Client": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "2fmO7xS3hmE84gonwYpWu74ltLXbZVH5UzkCQ6G9TMW1z5rI7CrC2I3gEUBJ6JE6mPKrj93Q8q4wCmQzY3W3vw==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "/dDQW079ifg1NvraMeB2L9wOj2Lx1FySAu0Oe4nlBGnPUYXQiy2yJqPcCAfmRw03bjOdHLGM6PqJdb1OK9L+lw==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Core": "11.0.1"
+          "DotNetDiag.HealthChecks.UI.Core": "11.0.6"
         }
       },
       "DotNetDiag.HealthChecks.UI.InMemory.Storage": {
         "type": "CentralTransitive",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "SWrp1Rshhidg6EHAnz0+xgDJxePipk4y2mnO5qBEILO9b5E+e3sQEv3SBEG+Ky/6m7ea6j9tD3rLNygm8lJ/XA==",
+        "requested": "[11.0.6, )",
+        "resolved": "11.0.6",
+        "contentHash": "Bv3+mvCZWu+f1TN/iT8hg1zGcd456bEiJaj14Yj0Z78qyEDfYzw8KCrIHJ+zdn0pGsPk7oE0k4OIFfMPtR7+jA==",
         "dependencies": {
-          "DotNetDiag.HealthChecks.UI.Data": "11.0.1",
-          "Microsoft.EntityFrameworkCore.InMemory": "10.0.15"
+          "DotNetDiag.HealthChecks.UI.Data": "11.0.6",
+          "Microsoft.EntityFrameworkCore.InMemory": "10.0.16"
         }
       },
       "FluentValidation": {
