@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.353, )",
-        "resolved": "3.0.353",
-        "contentHash": "u483r2VxXoBb2ptZNxJpfvDIjbOaHLiY5TbzDt9CgSrE5PStfpeNkaECm2jfl8BY2TpQhTnjr7ro1sZ354gbNQ=="
+        "requested": "[3.0.354, )",
+        "resolved": "3.0.354",
+        "contentHash": "YNLhRctGEHazSMLbG9mwHjt4Tyl7r2Qd/dZl4OclI0NO2t25M+ZrH/93rDfKKLcWhOGrUjYpBKJYazihnPeMDg=="
       },
       "Microsoft.AspNetCore.OpenApi": {
         "type": "Direct",
