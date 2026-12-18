@@ -297,8 +297,8 @@
       },
       "HttpMessageFormatter": {
         "type": "Transitive",
-        "resolved": "2.0.10",
-        "contentHash": "1Js+khAahghTaqugWB1jnclgP8nUwGLl5hNjaBWrKCCY4bJGXF4xunN2dxYtqrQCJ3PgKr45bGgqgCZ4G+DC2g=="
+        "resolved": "2.0.11",
+        "contentHash": "Kx+42OKIxr2K6n/kLbVgTsMnRGH4HenFvabp3wIcUXtdlyL8K0xlwjuswtTTImNyUNmE040EWdXHWuCrFLccGw=="
       },
       "Humanizer.Core": {
         "type": "Transitive",
@@ -1147,7 +1147,7 @@
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
           "Ark.Tools.Http": "[1.0.0, )",
           "AwesomeAssertions": "[9.6.0, )",
-          "AwesomeAssertions.Web": "[3.0.6, )",
+          "AwesomeAssertions.Web": "[4.0.0, )",
           "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )",
           "Reqnroll": "[3.3.4, )"
         }
@@ -1273,12 +1273,12 @@
       },
       "AwesomeAssertions.Web": {
         "type": "CentralTransitive",
-        "requested": "[3.0.6, )",
-        "resolved": "3.0.6",
-        "contentHash": "+NW1jhItK/TRQpokAcL1+TrLhdZEON8JqvNaKBAF6Ri2AfYeUAS+c+4gC1l/XH97AnVkYvHM38T0Kc/cpiosmw==",
+        "requested": "[4.0.0, )",
+        "resolved": "4.0.0",
+        "contentHash": "iKJbIiKshoMiri/FAhrucyE9GgH0Oj30X6GMwfbJk0+JOmu8Gjf+zdh8Rf8xI0JDl5CEv2+1DRN5FOrmgWz89g==",
         "dependencies": {
           "AwesomeAssertions": "9.6.0",
-          "HttpMessageFormatter": "2.0.10"
+          "HttpMessageFormatter": "2.0.11"
         }
       },
       "Azure.Extensions.AspNetCore.Configuration.Secrets": {
