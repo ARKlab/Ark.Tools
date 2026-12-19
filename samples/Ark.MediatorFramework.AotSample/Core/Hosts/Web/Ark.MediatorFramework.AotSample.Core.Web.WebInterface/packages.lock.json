@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.355, )",
-        "resolved": "3.0.355",
-        "contentHash": "MVFGOHOsHCqPPp3Bzmkzrp36/fNQFzl7Sz6Dt5BXGlLa1vWsSMxxJNn981pzY3mJT/H9NbpOHPA+mZXzsCcv5Q=="
+        "requested": "[3.0.357, )",
+        "resolved": "3.0.357",
+        "contentHash": "nzWNUgf4ajISwua79dVBrv0fFCXwHWIFGUONrKsmdysiuRrkok8UIvmmETY5ZRmRGhcdrCBBBTyj2ce34Dny9w=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -321,16 +321,16 @@
       },
       "protobuf-net": {
         "type": "Transitive",
-        "resolved": "3.4.51",
-        "contentHash": "6t2MsLvFpW+f4ck9hFnlW6Vnh1wJI5LbcNsoXoGV5Nt5wP7OtAe6LyOUwHi+4QNpMBLNdooW96mErWw/rAiy8w==",
+        "resolved": "3.4.52",
+        "contentHash": "57YNwAPnsffDgpCHlPT9U/ww78stKN5FUN+fY1UHnjnq/9hioLjispp1lKC9d7fkEM11tr7v5239bSdns3nXBA==",
         "dependencies": {
-          "protobuf-net.Core": "3.4.51"
+          "protobuf-net.Core": "3.4.52"
         }
       },
       "protobuf-net.Core": {
         "type": "Transitive",
-        "resolved": "3.4.51",
-        "contentHash": "mMnvIjzaWYJ7aiiImpEwfH7hZduJSoHbGEQX2jyNTWnzVZJLcne4ZstkHd+0zlcgJYvYCqJx9eW08VjNPgm6ZQ=="
+        "resolved": "3.4.52",
+        "contentHash": "mgdiE3rgrimqDnuVCartcWng289vETHHWTSQWHqFBDjQwvpd8wcoqueT0virUU9q7jo8oNqZ4DCJmwvt8gwRkQ=="
       },
       "SerializerFoundation": {
         "type": "Transitive",
@@ -483,7 +483,7 @@
         "dependencies": {
           "Ark.Tools.Outbox": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "protobuf-net": "[3.4.51, )"
+          "protobuf-net": "[3.4.52, )"
         }
       },
       "ark.tools.mediatorframework.messaging": {

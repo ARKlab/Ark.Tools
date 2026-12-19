@@ -16,9 +16,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.355, )",
-        "resolved": "3.0.355",
-        "contentHash": "MVFGOHOsHCqPPp3Bzmkzrp36/fNQFzl7Sz6Dt5BXGlLa1vWsSMxxJNn981pzY3mJT/H9NbpOHPA+mZXzsCcv5Q=="
+        "requested": "[3.0.357, )",
+        "resolved": "3.0.357",
+        "contentHash": "nzWNUgf4ajISwua79dVBrv0fFCXwHWIFGUONrKsmdysiuRrkok8UIvmmETY5ZRmRGhcdrCBBBTyj2ce34Dny9w=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -416,7 +416,7 @@
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
           "Auth0.AuthenticationApi": "[7.50.1, )",
           "Auth0.ManagementApi": "[10.8.0, )",
-          "JWT": "[12.0.0, )",
+          "JWT": "[12.1.0, )",
           "Microsoft.Extensions.Caching.Memory": "[10.0.16, )"
         }
       },
@@ -461,9 +461,9 @@
       },
       "JWT": {
         "type": "CentralTransitive",
-        "requested": "[12.0.0, )",
-        "resolved": "12.0.0",
-        "contentHash": "KsOlECRjAWOl2HyIVHip4BdZBtZyudujDY9ENuY2sDxfd6CAaGBxekx07tcvV9hXMMNB7elt+WPhFFlP7ZIF2Q==",
+        "requested": "[12.1.0, )",
+        "resolved": "12.1.0",
+        "contentHash": "QYKXPwqEZoDNMYywGkdpCDmQmtDMTkPjtYF7DxaBg0hx8w5XHQhtkc27O4AJ7M4c6icWBckV/9ZnBWEHf0X4Mg==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.4"
         }

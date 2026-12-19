@@ -96,8 +96,6 @@ my-package/
       python.instructions.md
     agents/
       architect.agent.md
-    contexts/
-      codebase.context.md
     prompts/
       code-review.prompt.md
     agents/
@@ -269,7 +267,9 @@ APM automatically normalises event names per target (e.g. `postToolUse`
 becomes `PostToolUse` in Claude; see the alias table below) and rewrites path variables
 (`${PLUGIN_ROOT}`, `${CURSOR_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_ROOT}`) to
 the correct target-specific form. Kiro materializes one JSON document per
-hook action under `.kiro/hooks/`.
+hook action under `.kiro/hooks/`, named `<package> <name>` when the handler
+sets `name` (for example `{ "type": "command", "name": "format check", ... }`),
+otherwise `<package> <Event> <n>`.
 
 For Claude and Codex, APM wraps flat command entries in hook groups with a
 nested `hooks` array: `{ "matcher", "hooks": [...] }` in
@@ -371,7 +371,13 @@ Copilot's hook loader scans project `.github/hooks/` and user
 `~/.copilot/hooks/` recursively and rejects JSON files that lack a
 `hooks` key. APM also omits nested JSON bundle assets for these targets;
 use a non-JSON format for hook runtime configuration. Use the `.mjs`
-extension for ES module scripts targeting Copilot or VS Code.
+extension for ES module scripts targeting Copilot or VS Code. Copilot
+receives hook entries flat (one per handler). A tool guard of plain names
+(`Bash`, `Edit|Write`) on `PreToolUse`, `PostToolUse` or
+`PermissionRequest` keeps a per-entry `matcher` of Copilot's tool names
+(`Bash` becomes `bash|powershell`, per Copilot's documented Claude-name
+table). Any other matcher that is not empty, `*` or `.*` (a regex, an
+unknown name, an `mcp__` tool) is skipped for Copilot only, with a warning.
 
 ### Hook command paths: project-scope stays repo-relative
 
@@ -579,16 +585,14 @@ temperature: 0.7
 ---
 ```
 
-### 3. Context (`*.context.md`)
+### 3. Context (`*.context.md`, deprecated)
 
-Domain knowledge and background information.
-
-```yaml
----
-description: "Company coding standards"
-applyTo: "**/*"
----
-```
+Context files (`*.context.md`, `*.memory.md`) are deprecated but still work;
+removal is postponed until a migration preserves relative links. `apm compile`
+and `apm install` warn once per run. Do not author new ones. Leave a context
+file in place if instructions link to it. For content used only by a skill,
+you can move the text into that skill's `references/` folder and link it from
+`SKILL.md` as `references/<file>.md`.
 
 ### 4. Prompt / Agent Workflow (`*.prompt.md`)
 
@@ -702,7 +706,7 @@ reachability, take effect only when the receiving harness supports them.
 APM does not filter the picker itself. `visibility: internal` is an accepted
 alias (the canonical field wins if both are set). Verbatim targets (Copilot,
 Claude, Cursor, OpenCode, Grok Build) carry the field through unchanged.
-Codex and Kiro cannot represent it, so APM emits an install-time warning
+Codex, Kiro and Gemini cannot represent it, so APM emits an install-time warning
 naming the agent instead of silently dropping it -- the APM source stays the
 authority for the preserved metadata.
 
@@ -743,8 +747,9 @@ agent with Codex.
 #### Per-harness model values
 
 Agent files and model ids belong to each harness vendor. APM writes a
-string `model` verbatim to every agent target (a Claude `sonnet` also
-lands in the Codex TOML, with a warning naming the agent). APM does
+string `model` verbatim to every agent target except Gemini (a Claude
+`sonnet` also lands in the Codex TOML, with a warning naming the agent;
+Gemini skips the agent instead, see below). APM does
 not add a per-target model map or `codex:`
 override block (#3324). Workarounds:
 
@@ -841,6 +846,51 @@ IDE process, hook, and powers tools); `@server`, `@server/tool`,
 Ref: [kiro.dev/docs/tools/](https://kiro.dev/docs/tools/)
 (accessed 2026-11-19).
 
+#### Gemini target: validated frontmatter
+
+Gemini CLI (`targets: [gemini]`) loads agents from `.gemini/agents/<name>.md`
+(project) and `~/.gemini/agents/<name>.md` (`--global`). Its loader rejects a
+file with any unknown frontmatter key, so APM writes only `name`,
+`description`, `tools`, `model`, `display_name`, `temperature`, `max_turns`
+and `timeout_mins`, and drops the rest. Qualified against Gemini CLI v0.70.0.
+
+```yaml
+---
+name: build-worker          # defaults to the file stem; lowercase slug
+description: Runs the build # required
+tools:                      # optional; omitted = inherit the session's tools
+  - run_shell_command
+  - read_file
+  - mcp_github_*            # MCP tools: mcp_<server>_<tool>, mcp_<server>_*, mcp_*
+model: inherit              # optional; inherit or a gemini-* id
+---
+```
+
+Other keys are dropped with a warning naming them. APM skips the whole
+agent with a warning (other agents still deploy) when:
+
+- `description` is missing, or `name` is not a lowercase slug equal to the
+  file stem, or the file name starts with `_`;
+- `name` is a Gemini built-in agent (`codebase_investigator`, `cli_help`,
+  `generalist`, `browser_agent`), or, as a best-effort collision check,
+  another agent file in the target directory appears to declare the same
+  `name` (Gemini keeps one agent per name; its loader is the authority);
+- a `tools` value is not a Gemini tool name, `mcp_<server>_<tool>`,
+  `mcp_<server>_*`, `mcp_*`, `*` or `discovered_tool_<name>` (APM does not
+  map Claude or Copilot names such as `Read` or `codebase`);
+- `model` is not `inherit` or `gemini-*`;
+- the source declares a key Gemini cannot carry without losing a restriction
+  or changing the agent type: `mcp_servers`, `mcpServers`, `mcp-servers`,
+  `disallowedTools`, `disallowed-tools`, `permissionMode`, `hooks`,
+  `isolation`, `permissions`, `permission`, `kind: remote`, `agent_card_url`,
+  `agent_card_json`, `auth`, `readonly: true`,
+  `disable-model-invocation: true`, `infer: false`, `disabled`/`disable: true`.
+
+APM does not write Gemini's folder trust or agent acknowledgement state.
+Refs: [subagents](https://github.com/google-gemini/gemini-cli/blob/v0.70.0/docs/core/subagents.md),
+[tools](https://github.com/google-gemini/gemini-cli/blob/v0.70.0/docs/reference/tools.md),
+[`agentLoader.ts`](https://github.com/google-gemini/gemini-cli/blob/v0.70.0/packages/core/src/agents/agentLoader.ts).
+
 ### 6. Skill (folder-based, `SKILL.md`)
 
 Reusable capability with supporting resources.
@@ -870,7 +920,7 @@ distinct from the portable Agent Plugins v1 `plugin.json` produced by
 `apm pack --format agent-plugin` -- see [Package Types](https://microsoft.github.io/apm/reference/package-types/#agent-plugin-pluginjson-with-an-agent-plugins-schema)
 for the portable format.
 
-When `apm.yml` `targets:` includes `claude`, `copilot`, or `codex`, `apm pack` also generates an ecosystem-specific `plugin.json` automatically (`.codex-plugin/plugin.json` for Codex) -- authors no longer need to maintain this file manually. The manifest is synthesised from `apm.yml` identity fields (`name`, `version`, `description`, `author`, `license`). See the apm pack reference (reference/cli/pack/#plugin-manifests) for output paths, credential stripping, and per-ecosystem differences, or run `apm pack --help`.
+When `apm.yml` `targets:` includes `claude`, `copilot`, or `codex`, `apm pack` also generates an ecosystem-specific `plugin.json` automatically (`.codex-plugin/plugin.json` for Codex) -- authors no longer need to maintain this file manually. The manifest is synthesised from `apm.yml` identity fields (`name`, `version`, `description`, `author`, `license`). A bundle build never reads back a manifest the same pack writes; the bundle's `plugin.json` comes from `apm.yml` or a root `plugin.json`. See the apm pack reference (reference/cli/pack/#plugin-manifests) for output paths, credential stripping, and per-ecosystem differences, or run `apm pack --help`.
 
 When a marketplace `plugin.json` declares `skills`, that declaration is the
 complete deploy list: declare each skill directory or an immediate container.
