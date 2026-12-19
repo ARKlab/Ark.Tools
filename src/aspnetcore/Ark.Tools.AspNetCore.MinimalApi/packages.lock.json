@@ -416,20 +416,21 @@
       },
       "Microsoft.Identity.Client": {
         "type": "CentralTransitive",
-        "requested": "[4.93.0, )",
-        "resolved": "4.93.0",
-        "contentHash": "qZ/W3LlpFZS3ld7vHQLKNWOvPvrXbFwSmAKcwS/j5NKpNKzLYMSPuGAxGrhmO07ww0kSJkCYxrEP7dBey/f6eA==",
+        "requested": "[4.94.0, )",
+        "resolved": "4.94.0",
+        "contentHash": "o3+yOmUZ+cIN40eUiOntyJHR0ZWRYCXOfnHJ2pgLKLPpZ97Ih4PcH1KzM8TZpE+Nx+//zQC70zatM3LLNYbrjA==",
         "dependencies": {
+          "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.IdentityModel.Abstractions": "8.14.0"
         }
       },
       "Microsoft.Identity.Client.Extensions.Msal": {
         "type": "CentralTransitive",
-        "requested": "[4.93.0, )",
-        "resolved": "4.93.0",
-        "contentHash": "lQJlH+bmASMlvpxMP9AUUzVepq3RvuZ89erc8aYa8DGgits7uLc65Lub/lOZMsoWpb4bP+HA/vbwYO9DXWeAyg==",
+        "requested": "[4.94.0, )",
+        "resolved": "4.94.0",
+        "contentHash": "B9Xm9exHCKK8Mm3xsEjM8zpy2Lk51LI8netTVi2oMl4t3SDvIPV82UJBdyS7reBN4yTlFgstda2Aubke2Bl6aA==",
         "dependencies": {
-          "Microsoft.Identity.Client": "4.93.0",
+          "Microsoft.Identity.Client": "4.94.0",
           "System.Security.Cryptography.ProtectedData": "4.5.0"
         }
       },
