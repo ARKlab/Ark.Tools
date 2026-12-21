@@ -44,7 +44,7 @@ services:
 
   # Used by the SFTP client tests: sftp://ark:ark@127.0.0.1:2222/upload (ARK_SFTP_TEST_URI).
   sftp:
-    image: atmoz/sftp:alpine@sha256:aed47fc2e3d85a488e3e1c369d896572fc8e4a5d95424e9b07f4f909df3fb0f6
+    image: atmoz/sftp:alpine@sha256:e21bd02629d12feae1f30d6d3791a7bd4c1d68d8ecbebeba5099d5f829da7278
     restart: unless-stopped
     command: ark:ark:::upload
     ports:
