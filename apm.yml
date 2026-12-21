@@ -15,9 +15,9 @@ devDependencies:
     - microsoft/apm/packages/apm-guide#v0.42.0
     - Aaronontheweb/dotnet-skills/skills/aot-trimming#v1.7.1
     - Aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation#v1.7.1
-    - dotnet/skills/plugins/dotnet#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
-    - dotnet/skills/plugins/dotnet-diag#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
-    - dotnet/skills/plugins/dotnet-msbuild#bac663610e88e2dfa560f0b050d5c20f510cc9d9 # main
+    - dotnet/skills/plugins/dotnet#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
+    - dotnet/skills/plugins/dotnet-diag#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
+    - dotnet/skills/plugins/dotnet-msbuild#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
     - obra/superpowers#v7.1.0
     - ./agents-plugins/ark-csharp
   mcp:
