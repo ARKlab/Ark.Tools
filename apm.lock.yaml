@@ -130,13 +130,13 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet
   host: github.com
-  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
-  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
-  version: 0.2.7
+  resolved_commit: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
+  resolved_ref: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
+  version: 0.2.8
   virtual_path: plugins/dotnet
   is_virtual: true
   package_type: marketplace_plugin
-  content_hash: sha256:c9edd3f1c04c800b3c7e15c22c8603c79ffdbfcc6894db5dd70b22aa87a0ae4b
+  content_hash: sha256:22858255179e739d94ca9003a1c6c2023e432d0ea27f127707775f175a789dda
   is_dev: true
   carried_licenses:
   - path: .apm/skills/csharp-expert/LICENSE
@@ -175,7 +175,7 @@ dependencies:
   native_plugin:
     name: dotnet
     root: .agents/plugins/dotnet
-    fingerprint: sha256:7975384b725f2b108eb4c8c087473c8f355ad7d91560bdd373ed21f76b83a9f6
+    fingerprint: sha256:d9351eb416d7c83f7bc022783ef46ce7c4c081f2102e0ac78aa3eead4560a572
     marketplace:
       name: apm-p-64e53f49
       path: ./.agents/plugins
@@ -185,8 +185,8 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-diag
   host: github.com
-  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
-  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
+  resolved_commit: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
+  resolved_ref: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
   version: 0.1.3
   virtual_path: plugins/dotnet-diag
   is_virtual: true
@@ -252,13 +252,13 @@ dependencies:
 - repo_url: dotnet/skills
   name: dotnet-msbuild
   host: github.com
-  resolved_commit: bac663610e88e2dfa560f0b050d5c20f510cc9d9
-  resolved_ref: bac663610e88e2dfa560f0b050d5c20f510cc9d9
+  resolved_commit: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
+  resolved_ref: 33c0c744b09ba5c8c0f73b0ec12cbedbc8806412
   version: 0.1.13
   virtual_path: plugins/dotnet-msbuild
   is_virtual: true
   package_type: marketplace_plugin
-  content_hash: sha256:e131db602b274b9a5abf8a75b824b248221fc025e03ead61922558af157638e4
+  content_hash: sha256:13fee0749fc5e15db60168d9053cab85df2fc4b4ec7f7d682e786d33ac0932d5
   is_dev: true
   carried_licenses:
   - path: .apm/skills/binlog-failure-analysis/LICENSE
@@ -393,7 +393,7 @@ dependencies:
   native_plugin:
     name: dotnet-msbuild
     root: .agents/plugins/dotnet-msbuild
-    fingerprint: sha256:e02dcfc19a411dc39af766b5099515db83120c28b326b6be68ca1f0d3d878993
+    fingerprint: sha256:7b7d4f80d38ca34f6aeb16dd212ed9ebdfa9592a47458a90c48b5e17f333b0ce
     marketplace:
       name: apm-p-64e53f49
       path: ./.agents/plugins
@@ -1198,6 +1198,8 @@ mcp_configs:
   binlog:
     name: binlog
     transport: stdio
+    env:
+      DOTNET_hostBuilder__reloadConfigOnChange: 'false'
     args:
     - dnx
     - Microsoft.AITools.BinlogMcp
