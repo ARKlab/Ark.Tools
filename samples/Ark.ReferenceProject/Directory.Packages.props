@@ -70,6 +70,8 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
+    <!-- GHSA-r5w3-c3gf-w53h: KubernetesClient brings YamlDotNet 18.1.0; transitive pinning lifts it. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <!-- Build tools -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />

@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Native AOT hosts that use MessagePack messaging without registering a `MessagePackFormatterFactory` now fail at startup with a message naming `MessagePackFormatterFactory.DefaultAot`.
 - Vogen up to 9.0.0-beta.1 generates MessagePack 3 formatters only. Value objects that used Vogen's `[MessagePack]` conversion need a `MessagePackFormatterFactory` of your own; the MediatorFramework sample's `SampleMessagePackFormatters` shows one.
 
+### Security
+
+- `Ark.Tools.AspNetCore` now requires YamlDotNet 18.1.2 or later. Version 18.1.0, which `KubernetesClient` brings in, has a high-severity vulnerability (GHSA-r5w3-c3gf-w53h).
+
 ## [7.2.0] - 2026-12-10
 
 ### Changed

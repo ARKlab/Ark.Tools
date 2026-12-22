@@ -129,6 +129,8 @@
     <PackageVersion Include="DotNetDiag.HealthChecks.UI.Client" Version="11.0.6" />
     <PackageVersion Include="DotNetDiag.HealthChecks.UI.InMemory.Storage" Version="11.0.6" />
     <PackageVersion Include="KubernetesClient" Version="21.0.41" />
+    <!-- GHSA-r5w3-c3gf-w53h: KubernetesClient brings YamlDotNet 18.1.0; transitive pinning lifts it. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- SQL -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
