@@ -12,7 +12,7 @@ scripts:
   plugins:check: pwsh -NoProfile -File agents-plugins/Build-Plugin.ps1 -Check
 devDependencies:
   apm:
-    - microsoft/apm/packages/apm-guide#v0.42.0
+    - microsoft/apm/packages/apm-guide#v1.0.0
     - Aaronontheweb/dotnet-skills/skills/aot-trimming#v1.7.1
     - Aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation#v1.7.1
     - dotnet/skills/plugins/dotnet#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
