@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.358, )",
-        "resolved": "3.0.358",
-        "contentHash": "pq9MYKWHnFsV3qX7/jBMbKVqyoPrJA7OcFcWoo6WSKj5cO04F9tB0KV0iemm65PsIcuH9Ljilwi9l7yFkEFhFw=="
+        "requested": "[3.0.359, )",
+        "resolved": "3.0.359",
+        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -46,9 +46,9 @@
       },
       "ReferenceTrimmer": {
         "type": "Direct",
-        "requested": "[3.5.13, )",
-        "resolved": "3.5.13",
-        "contentHash": "uLH5tr4EHR405vHe5Y33qBNvp4uBB8S3DdN5TUg0QFAKQM4NHBF7PhMUXh9xGBzJlAnRDXLtVEHcMhvGVWtFJg=="
+        "requested": "[3.5.14, )",
+        "resolved": "3.5.14",
+        "contentHash": "cXroZ8of54y+VpoRCKdV2JJ0OyPXA/seLjiwDClK5uQ2p6I7FRHB34seug5Ka/QSthQCzadElgG7Thb831ANFw=="
       },
       "Apache.Arrow": {
         "type": "Transitive",
@@ -134,8 +134,8 @@
       },
       "Google.Protobuf": {
         "type": "Transitive",
-        "resolved": "3.37.0",
-        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
+        "resolved": "3.37.1",
+        "contentHash": "VqdUbXoLypd3ujQCN4Z06LOlBDMUQT76pLHUhyZDBUdhFRbKUiNljmHyWWUx9MYCLAeenTVoe+mP2jaqnaUsbQ=="
       },
       "MailKit": {
         "type": "Transitive",
@@ -321,16 +321,16 @@
       },
       "protobuf-net": {
         "type": "Transitive",
-        "resolved": "3.4.52",
-        "contentHash": "57YNwAPnsffDgpCHlPT9U/ww78stKN5FUN+fY1UHnjnq/9hioLjispp1lKC9d7fkEM11tr7v5239bSdns3nXBA==",
+        "resolved": "3.4.68",
+        "contentHash": "gfavHCOe4RuXIsYo2uTXTCy28rMT8FQHU/0TNGPUo5q6SESN+X4zdCeZZAAh3Zm3mb0S1Xku4tDODb7xU/0B5Q==",
         "dependencies": {
-          "protobuf-net.Core": "3.4.52"
+          "protobuf-net.Core": "3.4.68"
         }
       },
       "protobuf-net.Core": {
         "type": "Transitive",
-        "resolved": "3.4.52",
-        "contentHash": "mgdiE3rgrimqDnuVCartcWng289vETHHWTSQWHqFBDjQwvpd8wcoqueT0virUU9q7jo8oNqZ4DCJmwvt8gwRkQ=="
+        "resolved": "3.4.68",
+        "contentHash": "idl+6c3AJQJ0a0gGp6V7m8RiXX77KmZd4q8DxiOray+aI+ULp6MA15rLyMvO/JS1Y+VHUVRdtzHK1jLPrwhgnA=="
       },
       "SerializerFoundation": {
         "type": "Transitive",
@@ -483,7 +483,7 @@
         "dependencies": {
           "Ark.Tools.Outbox": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "protobuf-net": "[3.4.52, )"
+          "protobuf-net": "[3.4.68, )"
         }
       },
       "ark.tools.mediatorframework.messaging": {
@@ -492,7 +492,7 @@
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
           "Ark.Tools.MediatorFramework": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "Google.Protobuf": "[3.37.0, )",
+          "Google.Protobuf": "[3.37.1, )",
           "MessagePack": "[4.1.1, )",
           "NodaTime": "[3.3.7, )"
         }
