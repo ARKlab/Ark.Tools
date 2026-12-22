@@ -47,6 +47,16 @@
       "allowedVersions": "<1.21.0"
     },
     {
+      "description": "ModelContextProtocol 2.5.0 makes net10.0 apps deploy Microsoft.Extensions.* and System.Diagnostics.DiagnosticSource 11.0, which .NET 10 runtime servicing does not patch. Stay on 2.4.x; revisit when a net10.0 release no longer needs them",
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "ModelContextProtocol.AspNetCore"
+      ],
+      "allowedVersions": "<2.5.0"
+    },
+    {
       "description": "Process lock file maintenance before the slow NuGet branches so it is not starved by the 30 min job limit",
       "matchUpdateTypes": [
         "lockFileMaintenance"
