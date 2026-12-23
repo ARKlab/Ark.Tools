@@ -453,9 +453,10 @@ application tests exercise ordered participants without a broker.
 - **Rights.** A managed lifecycle needs `Manage` rights at startup, for example to
   update a topic. To give hosts only `Send` and `Listen`, use the `External`
   lifecycle and set sessions, duplicate detection, dead-lettering on expiry,
-  `SupportOrdering` and no partitioning in the infrastructure code. Prefer this in
-  production, because a host with `Manage` can also forward the messages of other
-  entities to itself.
+  `SupportOrdering` and no partitioning in the infrastructure code. For an ordered
+  participant in Azure Functions, also set `MaxDeliveryCount` to 1000 on the queue and
+  its subscriptions, see "Azure Functions". Prefer this in production, because a host
+  with `Manage` can also forward the messages of other entities to itself.
 
 ### Azure Functions
 
@@ -507,7 +508,11 @@ The wrapper therefore works in this way:
   can still be in the open session. The call then releases the session once more, and a
   later message continues only if a new session starts with it. One gap stays: if a release
   fails or has no effect, and the worker process stops before the next call, a later message
-  can come first. No run showed this. The version comparison in the handler covers it.
+  can come first. No run showed this. It is an exception to the guarantee. If
+  each message carries the full state, the version comparison in the handler covers it. If
+  messages carry changes, a handler that skips the older message loses its change. Such a
+  handler must detect the missing version and recover, for example read the current state
+  from the owner.
 - **It holds the other calls while a suspect waits or runs.** They wait inside the call for
   the end of the suspect, then release their session and use no attempt. The host cannot
   be told to stop reading. An earlier version returned at once and left the messages in
