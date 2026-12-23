@@ -520,6 +520,12 @@ When the queue is full, Service Bus refuses the session state. The queue still d
 the native delivery count then limits the attempts, so a message can be dead-lettered with
 fewer than `N` handler starts, and its second-level handler possibly does not run.
 
+One case can break the order. If the framework cannot release a key and the worker process
+stops before the next call, a later message can come first. If each message carries the
+full state, compare a version and skip the older message. If messages carry changes, a
+skipped message is a lost change, so detect the missing version and recover, for example
+read the current state from the owner.
+
 A processor host counts native deliveries. Before you move an ordered participant between
 a processor host and Functions, stop the old host and wait until the queue is empty. Do
 not run both.
