@@ -1,6 +1,6 @@
 # Ordered delivery plan
 
-Status: proposed. No pull request in this plan has started.
+Status: accepted on 2026-12-23, in progress.
 
 **What changes:** a participant queue can ask for ordered delivery by key, and a
 transport that cannot give it is rejected, at compile time where the code names
@@ -31,8 +31,9 @@ graph LR
     ORD-06 --> ORD-07
 ```
 
-ORD-01 and ORD-02 can run in parallel, and so can ORD-03 and ORD-04. Each branch
-starts from `master` after its dependencies merge.
+ORD-01 and ORD-02 can run in parallel, and so can ORD-03 and ORD-04. The pull requests
+are stacked: each one is based on the pull request it depends on, and ORD-05 also merges
+the branches of ORD-01 and ORD-04.
 
 The feature is safe to release after any of them. Until a transport reports
 `OrderedDelivery`, a network that requires it fails at startup. ORD-02 also makes

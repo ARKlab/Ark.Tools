@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed. Nothing in this document is implemented. The delivery sequence is in
+Accepted on 2026-12-23. Nothing in this document is implemented yet. The delivery
+sequence is in
 [`ordered-delivery-plan.md`](../../plans/mediator-framework/ordered-delivery-plan.md).
 
 ## Intent
