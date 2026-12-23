@@ -32,18 +32,18 @@
       },
       "JWT": {
         "type": "Direct",
-        "requested": "[12.1.0, )",
-        "resolved": "12.1.0",
-        "contentHash": "QYKXPwqEZoDNMYywGkdpCDmQmtDMTkPjtYF7DxaBg0hx8w5XHQhtkc27O4AJ7M4c6icWBckV/9ZnBWEHf0X4Mg==",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "nK7dRzM22ZjnhGoV5lF1MgP6fnMl9kv+SHdlpTOV/AtqmCp611JMiPJIGwiGBK1GqXQVEe1JkEphO1BI8G5naQ==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.4"
         }
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.358, )",
-        "resolved": "3.0.358",
-        "contentHash": "pq9MYKWHnFsV3qX7/jBMbKVqyoPrJA7OcFcWoo6WSKj5cO04F9tB0KV0iemm65PsIcuH9Ljilwi9l7yFkEFhFw=="
+        "requested": "[3.0.359, )",
+        "resolved": "3.0.359",
+        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -84,9 +84,9 @@
       },
       "ReferenceTrimmer": {
         "type": "Direct",
-        "requested": "[3.5.13, )",
-        "resolved": "3.5.13",
-        "contentHash": "uLH5tr4EHR405vHe5Y33qBNvp4uBB8S3DdN5TUg0QFAKQM4NHBF7PhMUXh9xGBzJlAnRDXLtVEHcMhvGVWtFJg=="
+        "requested": "[3.5.14, )",
+        "resolved": "3.5.14",
+        "contentHash": "cXroZ8of54y+VpoRCKdV2JJ0OyPXA/seLjiwDClK5uQ2p6I7FRHB34seug5Ka/QSthQCzadElgG7Thb831ANFw=="
       },
       "Auth0.Core": {
         "type": "Transitive",
