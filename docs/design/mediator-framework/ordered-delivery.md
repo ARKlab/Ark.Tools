@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted on 2026-12-23. Nothing in this document is implemented yet. The delivery
+Accepted on 2026-12-23. The implementation is in review as stacked pull requests, and
+this document has the corrections that the implementation showed. The delivery
 sequence is in
 [`ordered-delivery-plan.md`](../../plans/mediator-framework/ordered-delivery-plan.md).
 
@@ -111,7 +112,8 @@ compile-time warning that names them.
 
 4. A message that stops its process uses an attempt, like a message whose handler
    fails. After the last attempt it is dead-lettered without a call to the handler,
-   and the next message of the key is delivered. No operator action is needed.
+   and the next message of the key is delivered. No operator action is needed. A full
+   Service Bus queue is an exception, see "Crashes".
 
 What a handler must still expect:
 
@@ -261,6 +263,10 @@ wait applies. Several instances then give availability and no extra throughput.
 Send all messages of a key through the outbox, or none of them. A direct send
 overtakes rows that still wait in the outbox.
 
+The processor also checks the capabilities of its transport at startup, because it sends
+without a participant. The in-memory transport, the outbox lock and the header must be in
+the same release: a processor without the lock throws on a row with a key.
+
 ### Receiving
 
 The rule is in the source, and `MessagingProcessorHost` keeps its loop: an ordered
@@ -271,10 +277,11 @@ and credits, lock renewal and drain work as they do now. Only prefetch and adapt
 concurrency change, see below.
 
 "Settled" means that the broker accepted a complete, an abandon or a dead-letter.
-If a settlement or a renewal fails, the source gives up the lock of the key and
-reads nothing more under it. A later settlement of that delivery does nothing. The
-key is then taken again, by this or another instance, and starts with the same
-message.
+If a settlement fails, the source gives up the lock of the key and reads nothing more
+under it. The key is then taken again, by this or another instance, and starts with the
+same message. If a renewal fails, the source keeps the key until the host has stopped the
+handler and settles the delivery. This settlement fails, and it gives up the key. A new
+attempt does therefore not start in this process next to the old handler.
 
 A transport provides that source through an optional interface, in the way
 `IMessagingBatchTransport` does for batches. The working name is
@@ -336,13 +343,20 @@ An ordered source therefore has two duties:
 A delivery is finished when its first settlement call returned, also when the broker
 refused it. A lost lock does not finish it, because its handler can still run. The
 rule has a time limit, because a handler that ignores its cancellation token never
-returns. The source stops waiting for a delivery that runs longer than the longest
+returns. The suspect then starts next to that handler, and after the same time the other
+keys continue next to a suspect that never returns. The source stops waiting for a delivery that runs longer than the longest
 time of one delivery. That is `MaximumHandlerDuration`, or twice that with
 second-level retries, plus a margin for the payload and the settlement. Such a
 handler then blocks its own key and one worker, as today, and not the whole process.
 
 The guarantee has these limits:
 
+- "Alone in the process" means alone among the deliveries of one ordered participant. Two
+  ordered participants in one process do not wait for each other.
+- When Service Bus throttles settlements, healthy messages have no settlement and become
+  suspects. They then run one at a time until the settlements succeed. This is accepted.
+- When the broker stores a start record but the process does not get the answer, the
+  message uses an attempt without a handler run.
 - The bad message stops its process once for each attempt. With `N` attempts and
   second-level retries, that is up to `2N` restarts. A sender that can put many such
   messages on the queue can keep a host busy with restarts. Alert on process restarts,
@@ -375,7 +389,8 @@ application tests exercise ordered participants without a broker.
   requires this for partitioned and session entities, although the emulator accepts
   several keys. A refused batch would block the outbox.
 - **Queue.** An ordered identity queue is created with `RequiresSession` and
-  `RequiresDuplicateDetection`, and a 10-minute duplicate detection window. Service
+  `RequiresDuplicateDetection`, and a 5-minute duplicate detection window, the longest
+  that the emulator accepts. Service
   Bus fixes both flags when the queue is created, so they must be right in the first
   release. The queue also gets dead-lettering on expiry, see below. The window can
   change later, up to 7 days, and startup leaves it as the operator set it. A queue
@@ -460,40 +475,58 @@ for Storage Queues, and in environment overrides at startup. The generator sees 
 file only if the project lists it in `AdditionalFiles`, so an ordered host without
 it is a build error.
 
-The Functions host owns the receive loop too, and that has two effects:
+The Functions host owns the receive loop too. Runs against the real host showed these
+effects:
 
 - The host keeps a session until it is idle for `sessionIdleTimeout`, one minute by
-  default, and takes 8 sessions at a time. Many keys with one message each would give
-  about 8 messages a minute for each instance.
-- If a settlement fails while the session lock is still held, the host may read the
-  next message of the key.
+  default, and takes 8 sessions at a time. It reads the next message of the session after
+  each call, also when the call did not settle its message.
+- `ServiceBusSessionMessageActions.ReleaseSession` stops the next read. State calls still
+  work after it in the same call. In a few cases, after two sessions of the host had the
+  same key, the host accepted a release and still read the next message.
+- A session outlives the worker process, because the host holds it.
+- When the worker process stops, the host abandons the message of every call in progress.
+  Until the new process is ready, it also fails and abandons each new call at once. In
+  about 260 milliseconds, one crash used up to 8 native deliveries of a healthy message
+  without a handler run. The native count is therefore not the number of attempts.
+- An exception from the function makes the host abandon the message.
+- Service Bus errors reach the worker as text. A full queue is found by
+  `(QuotaExceeded)` in it. The worker extension refuses `null` as the state, so the record
+  is cleared with an empty value, which Service Bus reads as no state.
 
-The delivery wrapper therefore releases the session at the end of every delivery,
-also when the settlement failed. If no settlement started, for example because the
-payload cannot be read, it abandons the message first. It does not abandon a call
-that it releases because of a suspect, or because the start record cannot be written
-for another reason than a full queue. On a full queue it calls the handler without a
-record, like the source. The wrapper also writes and reads the same record as the
-source, through `ServiceBusSessionMessageActions`, and runs suspects alone in the
-worker, with three differences:
+The wrapper therefore works in this way:
 
-- It cannot receive again in the same call. After the abandon that counts a crash,
-  it releases the session, and handles the message in the next call.
-- It cannot stop the host from starting other calls. While one suspect waits or
-  runs, the wrapper releases the session of each other call after a short wait, also
-  of other suspects. These calls use no attempt, and a record that they have stays.
-- The host renews the lock while the suspect waits, so the wait counts for the
-  limits below.
+- **It counts the attempts itself.** The record in the session state has the number of
+  handler starts, positive while the handler runs and negative after it ended. A record
+  that is still positive for the same message makes it a suspect. After the last attempt
+  the wrapper dead-letters the message. The generator sets the native limit of the queue
+  and its subscriptions to 1000. The emulator accepts 10 at most, so startup uses 10
+  there, and several crashes in a row can dead-letter a healthy message on the emulator.
+- **It releases the session at the end of every call.** The next session starts with the
+  first message of the key. A record that names an earlier message shows that this message
+  can still be in the open session. The call then releases the session once more, and a
+  later message continues only if a new session starts with it. One gap stays: if a release
+  fails or has no effect, and the worker process stops before the next call, a later message
+  can come first. No run showed this. The version comparison in the handler covers it.
+- **It holds the other calls while a suspect waits or runs.** They wait inside the call for
+  the end of the suspect, then release their session and use no attempt. The host cannot
+  be told to stop reading. An earlier version returned at once and left the messages in
+  their sessions, because an abandon cost an attempt then. It lost the order when the
+  worker process stopped, because the host continued the session with the next message.
+- **On a full queue** it calls the handler without a record, like the source, and the native
+  count limits the attempts.
 
-`ServiceBusSessionMessageActions.ReleaseSession` ends the session. That it stops the
-next read is not tested yet. If it does not, the guarantee for Functions must say
-so, and the generator must require a short `sessionIdleTimeout`.
+`maxConcurrentCallsPerSession` must be 1, `prefetchCount` must be 0, and an instance must
+have one worker process (`FUNCTIONS_WORKER_PROCESS_COUNT`,
+`FUNCTIONS_WORKER_DYNAMIC_CONCURRENCY_ENABLED`), because suspects run alone in one process
+only. A `sessionIdleTimeout` of some seconds is enough. It matters only when a release
+failed.
 
 The host renews the lock for `maxAutoLockRenewalDuration`, 5 minutes by default. One
 delivery can run a handler for `MaximumHandlerDuration`, and for twice that time
 with second-level retries. A suspect can wait as long before it runs. An ordered
 participant therefore fails at startup if the renewal is shorter than two times the
-longest time of one delivery. The same rule applies to `functionTimeout`, which must
+longest time of one delivery, which includes a margin of one minute. The same rule applies to `functionTimeout`, which must
 be set, because the host restarts the worker when a call takes longer. With the
 default values the application must raise both, or lower `MaximumHandlerDuration`.
 The generator cannot know the duration, so it writes the two `host.json` values into
@@ -557,6 +590,9 @@ dead-letters the message on the subscription. Alert on the dead-letter count and
 To replay a dead-lettered message, give it a new native `MessageId`. A replay with
 the old one inside the duplicate detection window is accepted and dropped.
 
+The steps are in
+[Move contracts to an ordered queue](../../mediator-framework/ordered-delivery-migration.md).
+
 ## Evidence
 
 Checked on 2026-12-23 with `Azure.Messaging.ServiceBus` 7.21.0, the Service Bus
@@ -579,14 +615,16 @@ emulator 2.0.1 and the SQL Server image from `docker-compose.yml`:
 | Is a replay with the same `MessageId` dropped? | Yes |
 | Can a receiver without sessions open a session queue, or the reverse? | No, both throw `InvalidOperationException` |
 | Does a full queue refuse the start record? | Not verified. The emulator throttled the sender with `ServiceBusy` after 46 MB and never reported a full queue |
+| Does a cancelled request for the next session keep a key locked? | No, on the emulator |
+| Does `ReleaseSession` in Azure Functions stop the next read? | Yes, with worker extension 5.24.0 and Core Tools 4.17, with the exception in "Azure Functions" |
 | Can two outbox processors reorder one key? | Yes. `sp_getapplock` prevents it |
 
 All tests use the emulator. The design assumes that the Service Bus service behaves in
 the same way.
 
-Not checked: a write of the session state on a full queue, an outbox peek without `READPAST`, an update of `SupportOrdering` on an
-existing topic, a forwarded message without a key (the emulator timed out, so the
-statement above comes from the documentation), and the Functions host.
+Not checked: a write of the session state on a full queue, an update of `SupportOrdering`
+on an existing topic, and a forwarded message without a key (the emulator timed out, so the
+statement above comes from the documentation).
 
 ## Constraints
 
@@ -618,8 +656,3 @@ statement above comes from the documentation), and the Functions host.
   processor for the same reason.
 - **A stop on the first dead-letter.** The operator would have to unblock each
   key by hand. It can be added later as a retry policy choice.
-
-## Left to the builder
-
-- Final names of the optional interface and the capability attribute.
-- Diagnostic numbers. The next free ones today are `ARKMSG030` and `ARKMF061`.

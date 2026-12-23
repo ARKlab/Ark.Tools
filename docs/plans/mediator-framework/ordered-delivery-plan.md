@@ -10,15 +10,15 @@ the transport.
 
 ## Landing order
 
-| PR | One change | Depends on |
-| --- | --- | --- |
-| ORD-01 | Compile-time check of the capabilities of the selected transport | none |
-| ORD-02 | Ordering vocabulary, topology rules, and rejection on every host | none |
-| ORD-03 | Key header and in-memory ordered delivery | ORD-02 |
-| ORD-04 | One active outbox processor for ordered networks | ORD-02 |
-| ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 |
-| ORD-06 | Azure Functions trigger | ORD-05 |
-| ORD-07 | Sample and migration guide | ORD-06 |
+| PR | One change | Depends on | Status |
+| --- | --- | --- | --- |
+| ORD-01 | Compile-time check of the capabilities of the selected transport | none | in review, #1369 |
+| ORD-02 | Ordering vocabulary, topology rules, and rejection on every host | none | in review, #1370 |
+| ORD-03 | Key header and in-memory ordered delivery | ORD-02 | in review, #1371 |
+| ORD-04 | One active outbox processor for ordered networks | ORD-02 | in review, #1372 |
+| ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 | in review, #1373 |
+| ORD-06 | Azure Functions trigger | ORD-05 | in review, #1374 |
+| ORD-07 | Sample and migration guide | ORD-06 | in review, #1376 |
 
 ```mermaid
 graph LR
@@ -35,7 +35,8 @@ ORD-01 and ORD-02 can run in parallel, and so can ORD-03 and ORD-04. The pull re
 are stacked: each one is based on the pull request it depends on, and ORD-05 also merges
 the branches of ORD-01 and ORD-04.
 
-The feature is safe to release after any of them. Until a transport reports
+The feature is safe to release after any of them, with one exception: ORD-03 and ORD-04
+must be in the same release, because ORD-03 writes the key to outbox rows. Until a transport reports
 `OrderedDelivery`, a network that requires it fails at startup. ORD-02 also makes
 both Functions bindings and the Rebus host compile-time errors, and ORD-06 lifts
 the Service Bus one.
@@ -318,6 +319,7 @@ same way. A performance cost on ordered queues is accepted.
 
 - Whether a full queue refuses the session state. The emulator does not let a queue
   fill up.
-- Everything that needs the Functions host. See "Evidence" in the design.
-- The time that a cancelled session accept can keep a key locked.
-- The cost of one session accept for each message on a busy key. ORD-05 reports it.
+
+The other open points are answered, see "Evidence" in the design. One session accept for
+each message costs about 7 messages a second for one key on the emulator, and 14 for 16
+keys. The plain SDK with the same calls gives 10 and 15.
