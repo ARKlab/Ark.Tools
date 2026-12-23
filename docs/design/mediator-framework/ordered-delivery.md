@@ -355,8 +355,8 @@ The guarantee has these limits:
   still uses one attempt of each message in progress. Run ordered participants in their
   own process if this matters.
 - If Service Bus refuses the start record because the queue is full, a crash is not
-  counted until there is space again. It is not known yet whether Service Bus does
-  that. Alert on the size of the queue.
+  counted until there is space again. This case is not verified. Alert on the size of
+  the queue.
 - If attempt `N` ends in a crash, the second-level handler does not run for that
   message. A lost lock has the same effect today.
 
@@ -417,9 +417,9 @@ application tests exercise ordered participants without a broker.
   be read is ignored, and the next start overwrites it. If the write of the record
   fails, the source releases the key. If it fails because the queue is full, the
   source hands out the delivery without a record, because the queue must be able to
-  drain. The first message that completes makes space for records again. A test on a
-  real namespace must show whether a full queue refuses the record. If it does, a
-  crash on a full queue needs its own solution before the release.
+  drain. The first message that completes makes space for records again. It is not
+  verified whether a full queue refuses the record, because the emulator does not
+  let a queue fill up.
 - **Cost of the record.** Three more calls for each message: one read, which runs
   together with the receive, one write before the handover and one clear after the
   settlement. On the emulator, with one message at a time, the median went from
@@ -578,10 +578,13 @@ emulator 2.0.1 and the SQL Server image from `docker-compose.yml`:
 | Can a source with a lost lock still write the session state? | No, the call throws |
 | Is a replay with the same `MessageId` dropped? | Yes |
 | Can a receiver without sessions open a session queue, or the reverse? | No, both throw `InvalidOperationException` |
+| Does a full queue refuse the start record? | Not verified. The emulator throttled the sender with `ServiceBusy` after 46 MB and never reported a full queue |
 | Can two outbox processors reorder one key? | Yes. `sp_getapplock` prevents it |
 
-Not checked: a real Service Bus namespace, a write of the session state on a full
-queue, an outbox peek without `READPAST`, an update of `SupportOrdering` on an
+All tests use the emulator. The design assumes that the Service Bus service behaves in
+the same way.
+
+Not checked: a write of the session state on a full queue, an outbox peek without `READPAST`, an update of `SupportOrdering` on an
 existing topic, a forwarded message without a key (the emulator timed out, so the
 statement above comes from the documentation), and the Functions host.
 

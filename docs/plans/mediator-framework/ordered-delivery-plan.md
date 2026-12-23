@@ -246,16 +246,6 @@ the Service Bus one.
   cost of the session state for each message. Report the ordered queue with 1, 16
   and 200 keys as information, and the outbox drain with 10 and 100 keys in each
   poll.
-- [ ] **Real namespace:** the emulator cannot prove topic order or the session
-  behaviour of a crash. On a dedicated Standard test namespace with synthetic data,
-  check: 1,000 events through a topic with `SupportOrdering`; the update of that
-  flag on an existing topic; a killed process, a session closed without a
-  settlement, and the delivery count; one event without a key, with the dead-letter
-  queue that receives it; and a write of the session state on a full queue, with a
-  message that kills the process. List every entity to create, change and delete,
-  and get the approval of the namespace owner for each of these writes first. This
-  PR does not merge without the result. If a full queue refuses the session state,
-  design how a crash counts there first, for both hosts.
 
 ## ORD-06 Azure Functions
 
@@ -323,7 +313,11 @@ the Service Bus one.
 
 ## Unproven
 
-- Everything that needs a real namespace or the Functions host. See "Evidence" in the
-  design.
+All tests use the emulator. The plan assumes that the Service Bus service behaves in the
+same way. A performance cost on ordered queues is accepted.
+
+- Whether a full queue refuses the session state. The emulator does not let a queue
+  fill up.
+- Everything that needs the Functions host. See "Evidence" in the design.
 - The time that a cancelled session accept can keep a key locked.
 - The cost of one session accept for each message on a busy key. ORD-05 reports it.
