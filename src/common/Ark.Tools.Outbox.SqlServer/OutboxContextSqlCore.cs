@@ -53,19 +53,45 @@ internal abstract class OutboxContextSqlCore
                 ORDER BY [Ord]
                 ";
 
-            PeekLock = (int messageCount) => $@"
-                -- otel-query-label: outbox.peek-lock
+            string peekLock(int messageCount, string hints)
+            {
+                return $@"
                 ;WITH batch AS (
                     SELECT TOP ({messageCount}) *
                     FROM {full}
                     ORDER BY Id ASC)
                 DELETE FROM batch
-                WITH (READPAST, ROWLOCK, READCOMMITTEDLOCK)
+                WITH ({hints})
                 OUTPUT
                       DELETED.[Headers]
                     , DELETED.[Body]
                     , DELETED.[Id]
                 ";
+            }
+
+            PeekLock = (int messageCount) => $@"
+                -- otel-query-label: outbox.peek-lock{peekLock(messageCount, "READPAST, ROWLOCK, READCOMMITTEDLOCK")}";
+
+            // The lock lasts as long as the transaction. Without READPAST the statement waits for a locked row, so no row
+            // overtakes it. -1 means that another processor has the lock: the outbox then looks empty.
+            PeekLockExclusive = (int messageCount) => $@"
+                -- otel-query-label: outbox.peek-lock
+                DECLARE @resource nvarchar(255) = N'ark-tools-outbox:' + CONVERT(nvarchar(11), OBJECT_ID(@table)), @result int;
+                IF @resource IS NULL
+                    THROW 50000, 'The outbox table does not exist, or the login cannot see it.', 1;
+                EXEC @result = sys.sp_getapplock
+                      @Resource = @resource
+                    , @LockMode = 'Exclusive'
+                    , @LockOwner = 'Transaction'
+                    , @LockTimeout = 0;
+                IF @result IS NULL OR @result < -1
+                BEGIN
+                    DECLARE @message nvarchar(200) = CONCAT(N'The outbox processor lock failed with code ', @result, N'.');
+                    THROW 50000, @message, 1;
+                END
+                IF @result = -1
+                    RETURN;{peekLock(messageCount, "ROWLOCK, READCOMMITTEDLOCK")}";
+            Table = full;
 
             Count = $@"
                 SELECT COUNT(*) as [Count] 
@@ -99,6 +125,8 @@ internal abstract class OutboxContextSqlCore
 
         public Func<int, string> Insert { get; }
         public Func<int, string> PeekLock { get; }
+        public Func<int, string> PeekLockExclusive { get; }
+        public string Table { get; }
         public string Count { get; }
         public string Clear { get; }
         public string CreateTable { get; }
@@ -124,7 +152,17 @@ internal abstract class OutboxContextSqlCore
 
     public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
     {
-        var cmd = new CommandDefinition(_statements.PeekLock(messageCount), transaction: _transaction, cancellationToken: ctk);
+        return await _peekLockAsync(_statements.PeekLock(messageCount), null, ctk).ConfigureAwait(false);
+    }
+
+    public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesExclusiveAsync(int messageCount = 10, CancellationToken ctk = default)
+    {
+        return await _peekLockAsync(_statements.PeekLockExclusive(messageCount), new { table = _statements.Table }, ctk).ConfigureAwait(false);
+    }
+
+    private async Task<IEnumerable<OutboxMessage>> _peekLockAsync(string statement, object? parameters, CancellationToken ctk)
+    {
+        var cmd = new CommandDefinition(statement, parameters, transaction: _transaction, cancellationToken: ctk);
 
         var res = await _connection.QueryAsync<(string Headers, byte[] Body, long Id)>(cmd).ConfigureAwait(false);
 

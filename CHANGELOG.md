@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `Ark.Tools.MediatorFramework`: declarations for ordered delivery by key. Mark a property of a message or event with `[OrderingKey]`, set `OrderedDelivery = true` on the participant that needs order, and add `MessagingCapabilities.OrderedDelivery` to the network. The build checks the declarations ([`ARKMSG031`](docs/analyzer-rules/ARKMSG031.md), [`ARKMSG032`](docs/analyzer-rules/ARKMSG032.md), [`ARKMSG033`](docs/analyzer-rules/ARKMSG033.md)) and rejects them on Azure Functions hosts ([`ARKMF061`](docs/analyzer-rules/ARKMF061.md)) and Rebus hosts. No transport supports the capability yet, so a host that uses it fails at startup.
+- `Ark.Tools.Outbox` and `Ark.Tools.Outbox.SqlServer`: `IOutboxExclusiveContext` lets one of several outbox processors send at a time, so the messages leave in the order of the table. `AddArkMessagingOutboxProcessor<TNetwork>` and `UseOutbox(contextFactory)` use it when the network requires `MessagingCapabilities.OrderedDelivery`.
 
 ### Fixed
 

@@ -37,6 +37,14 @@ CREATE TABLE dbo.Outbox (
 )
 ```
 
+### Keep the order with several processors
+
+`PeekLockMessagesAsync` skips the messages that another processor has locked, so several processors share the work and
+can send messages in a different order. To keep the order of the table, derive the processor from `OutboxProcessorBase`
+with `exclusive: true`. It then uses `IOutboxExclusiveContext.PeekLockMessagesExclusiveAsync`: one processor is active at
+a time, and another one takes over when it stops. The SQL Server contexts use the application lock
+`ark-tools-outbox:<object id of the table>`, which SQL Server releases at the end of the transaction.
+
 ### Ambient OutboxScope (any bus)
 
 `OutboxScope` stages the messages sent while it is open, through any bus whose transport is outbox-aware

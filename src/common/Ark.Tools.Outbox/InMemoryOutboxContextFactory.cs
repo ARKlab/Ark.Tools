@@ -37,7 +37,7 @@ public sealed class InMemoryOutboxContextFactory : IOutboxContextFactory, IOutbo
         return new Context(_outbox);
     }
 
-    private sealed class Context : IOutboxContext, IOutboxAsyncContext
+    private sealed class Context : IOutboxContext, IOutboxAsyncContext, IOutboxExclusiveContext
     {
         private readonly InMemoryOutbox _outbox;
         private readonly object _owner = new();
@@ -71,12 +71,24 @@ public sealed class InMemoryOutboxContextFactory : IOutboxContextFactory, IOutbo
             int messageCount = 10,
             CancellationToken ctk = default)
         {
+            return await _peekLockAsync(messageCount, exclusive: false, ctk).ConfigureAwait(false);
+        }
+
+        public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesExclusiveAsync(
+            int messageCount = 10,
+            CancellationToken ctk = default)
+        {
+            return await _peekLockAsync(messageCount, exclusive: true, ctk).ConfigureAwait(false);
+        }
+
+        private async Task<IReadOnlyList<OutboxMessage>> _peekLockAsync(int messageCount, bool exclusive, CancellationToken ctk)
+        {
             _ensureActive();
             ArgumentOutOfRangeException.ThrowIfNegative(messageCount);
             ctk.ThrowIfCancellationRequested();
             var messages = _clearRequested
                 ? []
-                : _outbox._peekLock(_owner, messageCount, _lockedMessageIds);
+                : _outbox._peekLock(_owner, messageCount, _lockedMessageIds, exclusive);
 
             await Task.CompletedTask.ConfigureAwait(false);
             return messages;
@@ -183,12 +195,16 @@ public sealed class InMemoryOutbox
     private readonly List<Entry> _entries = [];
     private long _nextId;
 
-    internal IReadOnlyList<OutboxMessage> _peekLock(object owner, int messageCount, ICollection<long> lockedMessageIds)
+    internal IReadOnlyList<OutboxMessage> _peekLock(object owner, int messageCount, ICollection<long> lockedMessageIds, bool exclusive)
     {
         lock (_sync)
         {
             var messages = new List<OutboxMessage>(messageCount);
-            foreach (var entry in _entries.Where(static entry => entry.Owner is null).Take(messageCount))
+            // An exclusive peek stops at the first message of another context. That context sends before this one.
+            var available = exclusive
+                ? _entries.SkipWhile(entry => entry.Owner == owner).TakeWhile(static entry => entry.Owner is null)
+                : _entries.Where(static entry => entry.Owner is null);
+            foreach (var entry in available.Take(messageCount))
             {
                 entry.Owner = owner;
                 lockedMessageIds.Add(entry.Id);

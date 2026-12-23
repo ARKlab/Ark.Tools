@@ -622,7 +622,7 @@ public abstract class MessagingModeBuilder<TNetwork, TParticipant>
         if (_outboxFactory is not null)
         {
             _services._addArkMessagingOutbox(MessagingOutboxMode.Enqueue);
-            _services.AddArkMessagingOutboxProcessor(_outboxFactory, _outboxBatchSize);
+            _services._addArkMessagingOutboxProcessor(_outboxFactory, _outboxBatchSize, _network);
         }
         else if (_outboxEnqueue)
             _services._addArkMessagingOutbox(MessagingOutboxMode.Enqueue);

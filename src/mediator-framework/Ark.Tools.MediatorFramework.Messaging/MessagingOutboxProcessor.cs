@@ -19,6 +19,7 @@ public sealed class MessagingOutboxProcessor : OutboxProcessorBase, IHostedServi
 
     private readonly IOutboxAsyncContextFactory _contextFactory;
     private readonly IMessagingTransport _transport;
+    private readonly bool _ordered;
     private CancellationTokenSource? _stopping;
     private Task? _loop;
     private int _disposed;
@@ -31,8 +32,18 @@ public sealed class MessagingOutboxProcessor : OutboxProcessorBase, IHostedServi
         IOutboxAsyncContextFactory contextFactory,
         IMessagingTransport transport,
         int batchSize = 10)
-        : base(batchSize)
+        : this(contextFactory, transport, batchSize, ordered: false)
     {
+    }
+
+    internal MessagingOutboxProcessor(
+        IOutboxAsyncContextFactory contextFactory,
+        IMessagingTransport transport,
+        int batchSize,
+        bool ordered)
+        : base(batchSize, ordered)
+    {
+        _ordered = ordered;
         _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
     }
@@ -106,6 +117,13 @@ public sealed class MessagingOutboxProcessor : OutboxProcessorBase, IHostedServi
             var persistedHeaders = message.Headers
                 ?? throw new InvalidOperationException("A native messaging outbox message has no headers.");
             var headers = new Dictionary<string, string>(persistedHeaders, StringComparer.Ordinal);
+            // Several processors can run without the lock, and one of them could send this message before an older one.
+            if (!_ordered && headers.ContainsKey(MessagingHeaders.OrderingKey))
+            {
+                throw new InvalidOperationException(
+                    "An outbox message has an ordering key, and this processor does not keep the order. Register the processor with AddArkMessagingOutboxProcessor<TNetwork> for the network that requires ordered delivery.");
+            }
+
             var destinationKind = _takeRequired(headers, MessagingHeaders.OutboxDestinationKind);
             var destination = _takeRequired(headers, MessagingHeaders.OutboxDestination);
             var dueTimeValue = _takeOptional(headers, MessagingHeaders.OutboxDueTime);

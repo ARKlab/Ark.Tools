@@ -85,6 +85,11 @@ public static class MessagingServiceCollectionExtensions
     }
 
     /// <summary>Registers the always-running native messaging outbox processor.</summary>
+    /// <remarks>
+    /// This processor does not keep the order of messages with an ordering key, and it fails when it finds one. Use
+    /// <see cref="AddArkMessagingOutboxProcessor{TNetwork}"/> when a network that requires
+    /// <see cref="MessagingCapabilities.OrderedDelivery"/> writes to the outbox.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="contextFactory">The durable outbox context factory.</param>
     /// <param name="batchSize">The maximum number of messages processed per poll.</param>
@@ -93,6 +98,35 @@ public static class MessagingServiceCollectionExtensions
         this IServiceCollection services,
         IOutboxAsyncContextFactory contextFactory,
         int batchSize = 10)
+    {
+        return services._addArkMessagingOutboxProcessor(contextFactory, batchSize, network: null);
+    }
+
+    /// <summary>Registers the always-running native messaging outbox processor of a network.</summary>
+    /// <remarks>
+    /// When the network requires <see cref="MessagingCapabilities.OrderedDelivery"/>, one processor of the outbox is
+    /// active at a time and the others take over when it stops. The contexts of the factory must then implement
+    /// <see cref="IOutboxExclusiveContext"/>.
+    /// </remarks>
+    /// <typeparam name="TNetwork">The generated messaging network declaration.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="contextFactory">The durable outbox context factory.</param>
+    /// <param name="batchSize">The maximum number of messages processed per poll.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddArkMessagingOutboxProcessor<TNetwork>(
+        this IServiceCollection services,
+        IOutboxAsyncContextFactory contextFactory,
+        int batchSize = 10)
+        where TNetwork : class, IMessagingNetwork<TNetwork>
+    {
+        return services._addArkMessagingOutboxProcessor(contextFactory, batchSize, TNetwork.CreateOptions());
+    }
+
+    internal static IServiceCollection _addArkMessagingOutboxProcessor(
+        this IServiceCollection services,
+        IOutboxAsyncContextFactory contextFactory,
+        int batchSize,
+        MessagingNetworkOptions? network)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(contextFactory);
@@ -106,10 +140,16 @@ public static class MessagingServiceCollectionExtensions
         }
 
         services.AddSingleton(contextFactory);
-        services.AddSingleton(serviceProvider => new MessagingOutboxProcessor(
-            serviceProvider.GetRequiredService<IOutboxAsyncContextFactory>(),
-            serviceProvider.GetRequiredService<IMessagingTransport>(),
-            batchSize));
+        services.AddSingleton(serviceProvider =>
+        {
+            var transport = serviceProvider.GetRequiredService<IMessagingTransport>();
+            network?.Validate(transport.Capabilities);
+            return new MessagingOutboxProcessor(
+                serviceProvider.GetRequiredService<IOutboxAsyncContextFactory>(),
+                transport,
+                batchSize,
+                network?.Requires.HasFlag(MessagingCapabilities.OrderedDelivery) == true);
+        });
         services.AddSingleton<IHostedService>(
             static serviceProvider => serviceProvider.GetRequiredService<MessagingOutboxProcessor>());
         return services;
