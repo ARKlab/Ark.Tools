@@ -157,7 +157,7 @@ subscriber decides if it wants order.
   sensitive value object. It finds the classification in the same places as the
   compliance analyzer: the property, its type, the matching record parameter, the
   containing type, and the members that it overrides or implements. A key property
-  without a setter or `init` accessor must have `[Pseudonymous]` or
+  without a public setter or `init` accessor must have `[Pseudonymous]` or
   `[NotPersonalData]`, because it can be computed from classified parts. Neither
   attribute permits a secret in a key.
 - The framework does not write key values to logs, metrics, traces or exception
