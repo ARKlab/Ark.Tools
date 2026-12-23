@@ -131,6 +131,7 @@
     <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Grpc/Ark.Tools.MediatorFramework.Grpc.csproj" />
     <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Grpc.Export/Ark.Tools.MediatorFramework.Grpc.Export.csproj" />
     <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Grpc.Generators/Ark.Tools.MediatorFramework.Grpc.Generators.csproj" />
+    <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Messaging.Analyzers/Ark.Tools.MediatorFramework.Messaging.Analyzers.csproj" />
     <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Mcp/Ark.Tools.MediatorFramework.Mcp.csproj" />
     <Project Path="src/mediator-framework/Ark.Tools.MediatorFramework.Mcp.Generators/Ark.Tools.MediatorFramework.Mcp.Generators.csproj" />
     <Project Path="samples/Ark.MediatorFramework.Sample/Core/Ark.MediatorFramework.Sample.Core.API/Ark.MediatorFramework.Sample.Core.API.csproj" />

@@ -11,6 +11,7 @@ using Azure.Messaging.ServiceBus;
 namespace Ark.Tools.MediatorFramework.Messaging;
 
 /// <summary>Azure Service Bus implementation of the messaging transport contract.</summary>
+[MessagingTransportCapabilities(_statedCapabilities)]
 public sealed class ServiceBusMessagingTransport :
     IMessagingTransport,
     IMessagingBatchTransport,
@@ -18,6 +19,9 @@ public sealed class ServiceBusMessagingTransport :
     IAsyncDisposable,
     IMessagingTransport<ServiceBusMessagingTransport>
 {
+    internal const MessagingCapabilities _statedCapabilities =
+        MessagingCapabilities.SendReceive | MessagingCapabilities.PubSub | MessagingCapabilities.ScheduledSend;
+
     /// <summary>Gets the Service Bus standard-tier maximum complete payload size.</summary>
     public const long MaximumPayloadSizeBytes = 256 * 1024;
     static long IMessagingTransport<ServiceBusMessagingTransport>.MaximumPayloadLimitBytes =>
@@ -74,10 +78,7 @@ public sealed class ServiceBusMessagingTransport :
     }
 
     /// <inheritdoc />
-    public MessagingCapabilities Capabilities =>
-        MessagingCapabilities.SendReceive
-        | MessagingCapabilities.PubSub
-        | MessagingCapabilities.ScheduledSend;
+    public MessagingCapabilities Capabilities => _statedCapabilities;
 
     /// <inheritdoc />
     public long MaximumPayloadBytes => MaximumPayloadSizeBytes;
