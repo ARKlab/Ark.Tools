@@ -10,26 +10,26 @@ combine with others. The processes share only `Ark.MediatorFramework.Sample.Core
 | Project | Hosts |
 | --- | --- |
 | `Ark.MediatorFramework.Sample.Core.Web.WebInterface` | HTTP (generated Minimal API endpoints, OpenAPI, Scalar), gRPC, MCP, and the Api participant as a producer that enqueues through the outbox |
-| `Ark.MediatorFramework.Sample.Core.Web.Processor` | The print worker (`ark-mediator-sample`): processes print, review and bulk book import requests and publishes `BookPrintCompleted` |
+| `Ark.MediatorFramework.Sample.Core.Web.Processor` | The print worker (`ark-mediator-sample`): processes print, review and bulk book import requests and publishes `BookPrintCompleted`. Also the stock worker (`sample-stock`), which handles the `SetBookStockRequest` messages of one book in order |
 | `Ark.MediatorFramework.Sample.Core.Web.NotificationProcessor` | The notification subscriber of `BookPrintCompleted` |
 | `Ark.MediatorFramework.Sample.Core.Web.AuditProcessor` | The audit subscriber of `BookPrintCompleted` |
-| `Ark.MediatorFramework.Sample.Core.Web.OutboxProcessor` | The single `MessagingOutboxProcessor`, which dispatches committed envelopes |
+| `Ark.MediatorFramework.Sample.Core.Web.OutboxProcessor` | The `MessagingOutboxProcessor`, which dispatches committed envelopes. Several instances take turns |
 
 ## Isolated messaging hosts
 
 Every messaging background host is one isolated `IHostedService`:
-`AddReceiverHost<TParticipant>` for a receiver and `AddOutboxProcessorHost` for the
+`AddReceiverHost<TNetwork, TParticipant>` for a receiver and `AddOutboxProcessorHost` for the
 outbox processor, both in `MessagingHosts.cs`. Each builds its own nested
 Microsoft DI provider, application container and Service Bus transport when the
 process starts, and disposes them when it stops; it shares only the process
-logger factory. Each processor project registers exactly one of them, but one
-process can register several, for example to run every processor inside the
+logger factory. The Processor registers two receivers, and one
+process can register more, for example to run every processor inside the
 WebInterface of a single App Service:
 
 ```csharp
-builder.Services.AddReceiverHost<SampleMessagingParticipant>(
+builder.Services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingParticipant>(
     _ => WebHosting.CreateHostOptions(builder.Configuration));
-builder.Services.AddReceiverHost<SampleMessagingNotificationParticipant>(
+builder.Services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingNotificationParticipant>(
     _ => WebHosting.CreateHostOptions(builder.Configuration),
     static container => ApplicationComposition.RegisterNotificationSubscriber(container, new LoggingBookPrintNotificationSink()));
 builder.Services.AddOutboxProcessorHost(
@@ -39,7 +39,7 @@ builder.Services.AddOutboxProcessorHost(
 
 Because each host has its own container, the hosts do not share singletons,
 decorators or the bus, as if they ran in separate processes. Register the
-outbox processor in exactly one process.
+outbox processor in exactly one process. That process can have several instances.
 
 `Ark.MediatorFramework.Sample.Core.Web.GrpcClient` is the client project for the
 `.proto` files the WebInterface exports to its `proto/` folder.

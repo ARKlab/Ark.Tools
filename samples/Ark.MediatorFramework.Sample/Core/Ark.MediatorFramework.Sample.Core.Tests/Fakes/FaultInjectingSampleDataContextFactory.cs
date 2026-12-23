@@ -57,7 +57,8 @@ public sealed class FaultInjectingSampleDataContextFactory : ISampleDataContextF
 
     async Task<IOutboxAsyncContext> IOutboxAsyncContextFactory.CreateAsync(CancellationToken ctk)
     {
-        return await _inner.CreateAsync(ctk).ConfigureAwait(false);
+        // The outbox processor needs the inner context itself, which implements IOutboxExclusiveContext.
+        return await ((IOutboxAsyncContextFactory)_inner).CreateAsync(ctk).ConfigureAwait(false);
     }
 
     private sealed class Context : ISampleDataContext
@@ -187,6 +188,16 @@ public sealed class FaultInjectingSampleDataContextFactory : ISampleDataContextF
             CancellationToken ctk = default)
         {
             return await _inner.CancelBookPrintProcessAsync(id, ctk).ConfigureAwait(false);
+        }
+
+        public async Task SaveBookStockAsync(BookStock stock, CancellationToken ctk = default)
+        {
+            await _inner.SaveBookStockAsync(stock, ctk).ConfigureAwait(false);
+        }
+
+        public async Task<BookStock?> ReadBookStockAsync(BookId bookId, CancellationToken ctk = default)
+        {
+            return await _inner.ReadBookStockAsync(bookId, ctk).ConfigureAwait(false);
         }
 
         public async Task CommitAsync(bool reuse, CancellationToken ctk = default)

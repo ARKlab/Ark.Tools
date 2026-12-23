@@ -23,7 +23,7 @@ namespace Ark.MediatorFramework.Sample.Core.Tests.Hooks;
 
 /// <summary>
 /// Owns the application under test: the api process used for direct dispatch plus the worker, notification,
-/// audit, and outbox-processor participants, each composed as its own process on a shared in-memory transport.
+/// audit, stock, warehouse, and outbox-processor participants, each composed as its own process on a shared in-memory transport.
 /// </summary>
 public sealed class ApplicationTestContext : IAsyncDisposable
 {
@@ -48,6 +48,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
     private Task? _started;
     private ParticipantProcess? _api;
     private ParticipantProcess? _worker;
+    private ParticipantProcess? _warehouse;
     private bool _disposed;
 
     /// <summary>
@@ -123,6 +124,9 @@ public sealed class ApplicationTestContext : IAsyncDisposable
 
     /// <summary>Gets the audit records written by the audit subscriber.</summary>
     public RecordingBookPrintSink Audits { get; } = new();
+
+    /// <summary>Gets the probe of the stock handler.</summary>
+    public StockHandlerProbe StockHandler { get; } = new();
 
     /// <summary>Gets the scenario-bound external print-completion service shared by every participant.</summary>
     public IPrintCompletedNotificationService PrintCompletedNotificationService => _printCompletedNotificationProxy;
@@ -298,6 +302,37 @@ public sealed class ApplicationTestContext : IAsyncDisposable
             .ConfigureAwait(false);
     }
 
+    /// <summary>Sends stock messages as the warehouse, through the outbox in one transaction.</summary>
+    /// <param name="messages">The messages, in order.</param>
+    /// <param name="ctk">The cancellation token.</param>
+    public async Task SendFromWarehouseAsync(IEnumerable<SetBookStockRequest> messages, CancellationToken ctk = default)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        await StartAsync(ctk).ConfigureAwait(false);
+        var bus = _warehouse!.Services.GetRequiredService<IBus>();
+        var context = await _dataContextFactory.CreateAsync(ctk).ConfigureAwait(false);
+        await using var __ctx = context.ConfigureAwait(false);
+        using (var outbox = new OutboxScope(context.OutboxContext))
+        {
+            foreach (var message in messages)
+                await bus.Send(message, cancellationToken: ctk).ConfigureAwait(false);
+            await outbox.CompleteAsync(ctk).ConfigureAwait(false);
+        }
+
+        await context.CommitAsync(ctk).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the stored stock of a book.</summary>
+    /// <param name="bookId">The book.</param>
+    /// <param name="ctk">The cancellation token.</param>
+    /// <returns>The stock, or <see langword="null"/> when the warehouse sent none.</returns>
+    public async Task<BookStock?> ReadBookStockAsync(BookId bookId, CancellationToken ctk = default)
+    {
+        var context = await _dataContextFactory.CreateAsync(ctk).ConfigureAwait(false);
+        await using var __ctx = context.ConfigureAwait(false);
+        return await context.ReadBookStockAsync(bookId, ctk).ConfigureAwait(false);
+    }
+
     /// <summary>Gets the number of pending outbox messages.</summary>
     /// <param name="ctk">The cancellation token.</param>
     public async Task<int> GetOutboxCountAsync(CancellationToken ctk = default)
@@ -361,7 +396,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
     private async Task _startProcessesAsync(CancellationToken ctk)
     {
         await InMemoryMessagingHarness.EnsureTopologyAsync(_transport, ctk).ConfigureAwait(false);
-        _api = await _startParticipantAsync(
+        _api = await _startParticipantAsync<SampleMessagingNetwork>(
             _container,
             _principalProvider,
             static (b, t, d) => b.Producer<SampleMessagingApiParticipant>(p => p
@@ -370,7 +405,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
         _processes.Add(_api);
 
         var workerPrincipal = new MessagePrincipalProvider();
-        _worker = await _startParticipantAsync(
+        _worker = await _startParticipantAsync<SampleMessagingNetwork>(
             _newContainer(workerPrincipal),
             workerPrincipal,
             static (b, t, d) => b.Receiver<SampleMessagingParticipant>(r => r
@@ -383,7 +418,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
         var notificationPrincipal = new MessagePrincipalProvider();
         var notification = _newContainer(notificationPrincipal);
         ApplicationComposition.RegisterNotificationSubscriber(notification, Notifications);
-        _processes.Add(await _startParticipantAsync(
+        _processes.Add(await _startParticipantAsync<SampleMessagingNetwork>(
             notification,
             notificationPrincipal,
             static (b, t, d) => b.Receiver<SampleMessagingNotificationParticipant>(r => r
@@ -393,12 +428,31 @@ public sealed class ApplicationTestContext : IAsyncDisposable
         var auditPrincipal = new MessagePrincipalProvider();
         var audit = _newContainer(auditPrincipal);
         ApplicationComposition.RegisterAuditSubscriber(audit, Audits);
-        _processes.Add(await _startParticipantAsync(
+        _processes.Add(await _startParticipantAsync<SampleMessagingNetwork>(
             audit,
             auditPrincipal,
             static (b, t, d) => b.Receiver<SampleMessagingAuditParticipant>(r => r
                 .UseTransport(t).UseDataBus(d).UseIncomingPipeline(typeof(UserContextIncomingStep))),
             ctk).ConfigureAwait(false));
+
+        var stockPrincipal = new MessagePrincipalProvider();
+        var stock = _newContainer(stockPrincipal);
+        stock.RegisterInstance(StockHandler);
+        stock.RegisterDecorator<ICommandHandler<SetBookStockRequest>, ProbedStockHandler>();
+        _processes.Add(await _startParticipantAsync<SampleStockNetwork>(
+            stock,
+            stockPrincipal,
+            static (b, t, d) => b.Receiver<SampleStockParticipant>(r => r
+                .UseTransport(t).UseDataBus(d).UseIncomingPipeline(typeof(UserContextIncomingStep))),
+            ctk).ConfigureAwait(false));
+
+        _warehouse = await _startParticipantAsync<SampleStockNetwork>(
+            _newContainer(_principalProvider),
+            _principalProvider,
+            static (b, t, d) => b.Producer<SampleWarehouseParticipant>(p => p
+                .UseTransport(t).UseDataBus(d).UseOutgoingPipeline(typeof(UserContextOutgoingStep)).UseOutbox()),
+            ctk).ConfigureAwait(false);
+        _processes.Add(_warehouse);
 
         _processes.Add(await _startOutboxProcessorAsync(ctk).ConfigureAwait(false));
     }
@@ -413,11 +467,12 @@ public sealed class ApplicationTestContext : IAsyncDisposable
         return container;
     }
 
-    private async Task<ParticipantProcess> _startParticipantAsync(
+    private async Task<ParticipantProcess> _startParticipantAsync<TNetwork>(
         Container container,
         IContextProvider<ClaimsPrincipal> principal,
-        Action<MessagingCompositionBuilder<SampleMessagingNetwork>, IMessagingTransport, IMessagingDataBus> select,
+        Action<MessagingCompositionBuilder<TNetwork>, IMessagingTransport, IMessagingDataBus> select,
         CancellationToken ctk)
+        where TNetwork : class, IMessagingNetwork<TNetwork>
     {
         return await ParticipantProcess.StartAsync(
             container,
@@ -429,7 +484,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
                 if (principal is MessagePrincipalProvider receiverPrincipal)
                     services.AddSingleton(new UserContextIncomingStep(receiverPrincipal.Set));
                 services.AddSingleton(_testProcessingOptions);
-                services.ConfigureArkMessaging<SampleMessagingNetwork>(b => select(b, _transport, _dataBus));
+                services.ConfigureArkMessaging<TNetwork>(b => select(b, _transport, _dataBus));
             },
             ctk: ctk).ConfigureAwait(false);
     }
@@ -442,7 +497,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
             services =>
             {
                 services.AddSingleton<IMessagingTransport>(_transport);
-                services.AddArkMessagingOutboxProcessor(_dataContextFactory, batchSize: 10);
+                services.AddArkMessagingOutboxProcessor<SampleStockNetwork>(_dataContextFactory, batchSize: 10);
             },
             bridgeBus: false,
             ctk: ctk).ConfigureAwait(false);

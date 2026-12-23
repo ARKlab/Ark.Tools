@@ -68,7 +68,7 @@ public sealed class BulkImportDataBusTests
             container.RegisterInstance<IContextProvider<ClaimsPrincipal>>(new AllScopesUser());
         var services = new ServiceCollection();
         services.AddLogging();
-        WebHosting.AddParticipant<TParticipant>(services, container, transport, dataBus, resourceManagement: null, receiver);
+        WebHosting.AddParticipant<SampleMessagingNetwork, TParticipant>(services, container, transport, dataBus, resourceManagement: null, receiver);
         var provider = services.BuildServiceProvider();
 #pragma warning restore CA2000
         WebHosting.BridgeBus(container, () => provider);

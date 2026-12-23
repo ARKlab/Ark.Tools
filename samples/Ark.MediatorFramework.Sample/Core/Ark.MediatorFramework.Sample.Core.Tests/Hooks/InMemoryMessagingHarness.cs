@@ -19,6 +19,7 @@ public static class InMemoryMessagingHarness
         SampleMessagingParticipant.Identity,
         SampleMessagingNotificationParticipant.Identity,
         SampleMessagingAuditParticipant.Identity,
+        SampleStockParticipant.Identity,
     ];
 
     /// <summary>Creates queues, the completed-print topic, and both subscriptions.</summary>
@@ -32,7 +33,8 @@ public static class InMemoryMessagingHarness
     {
         ArgumentNullException.ThrowIfNull(transport);
         var maximumDeliveryCount = new SampleMessagingRetryPolicy().MaximumDeliveryCount * 2;
-        foreach (var queue in Queues)
+        // The ordered receiver creates its own queue.
+        foreach (var queue in Queues.Where(static queue => queue != SampleStockParticipant.Identity))
             await transport.EnsureQueueAsync(queue, maximumDeliveryCount, queue, ctk).ConfigureAwait(false);
         var topic = SampleMessagingNetwork.Registry.GetDestination<BookPrintCompleted>();
         await transport.EnsureTopicAsync(topic, SampleMessagingParticipant.Identity, ctk).ConfigureAwait(false);

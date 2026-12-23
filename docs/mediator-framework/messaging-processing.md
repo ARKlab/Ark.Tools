@@ -131,6 +131,9 @@ On Azure Service Bus, each key is a session of the queue:
 [Azure Functions](azure-functions.md#run-an-ordered-participant-in-functions) needs more
 host settings for an ordered participant.
 
+To move contracts of a running system, follow
+[Move contracts to an ordered queue](ordered-delivery-migration.md).
+
 A handler can also stop its process, for example with a stack overflow. The Service Bus
 source counts each start of a handler as one attempt, also when the process stops. After
 a stop, the process handles each message that was in progress alone, so the bad message
