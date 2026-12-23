@@ -462,6 +462,32 @@ services.AddArkMessagingOutboxProcessor(outboxContextFactory, batchSize: 10);
 `UseOutbox(contextFactory, batchSize)` registers the same processor from the
 participant's composition.
 
+When a network that requires `MessagingCapabilities.OrderedDelivery` writes to the
+outbox, name that network in the registration:
+
+```csharp
+services.AddArkMessagingOutboxProcessor<OrdersNetwork>(outboxContextFactory);
+```
+
+You can still run several instances of this process. One instance sends at a time, in
+the order of the outbox table, and another one takes over when it stops. The processor
+waits for a message that an open transaction has written. If the wait is longer than the
+SQL command timeout, the poll fails with an error, sends nothing and tries again later.
+Keep these transactions short, and do not read or clear the outbox after a send in the
+same transaction, because this can cause a deadlock. `UseOutbox(contextFactory, batchSize)` reads the requirement from
+the network of the participant.
+
+The lock is a SQL Server application lock of the database, so any user of that database
+can hold it. Processors without the lock see an empty outbox and report no error. Alert
+on the age of the oldest outbox message, which also shows a send that does not return.
+
+The outbox context must implement `IOutboxExclusiveContext`. The contexts of
+`Ark.Tools.Outbox.SqlServer` and the in-memory outbox implement it. If your context wraps
+one of them, implement the interface and forward the call. A processor that is registered
+without the network does not keep the order, so it fails when it finds a message with an
+ordering key. If a host of an unordered network writes to the same table, compose it with
+`UseEnqueue()` and let the processor of the ordered network send.
+
 The registered `MessagingOutboxProcessor` is the single `IHostedService` for the
 reserved `outbox-processor` identity. It uses the existing
 `OutboxProcessorBase` bounded polling, SQL peek-lock, commit-after-acceptance,
