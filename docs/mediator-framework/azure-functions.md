@@ -251,9 +251,12 @@ of the participant, or the topic of one event. A participant that receives from
 several destinations gets a warning
 ([`ARKMSG033`](../analyzer-rules/ARKMSG033.md)).
 
-An ordering key on a contract has no effect on participants without
-`OrderedDelivery`. No transport supports the capability yet, so a host of a network
-that requires it fails at startup. At build time, Azure Functions hosts reject an
+An ordering key does not change the delivery to participants without
+`OrderedDelivery`. In a network that requires the capability, `Send` and `Publish`
+still check the value of the key. Only the in-memory transport supports the capability now, so a
+host with another transport fails at startup when its network requires it.
+[Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)
+says what a handler can expect. At build time, Azure Functions hosts reject an
 ordered participant ([`ARKMF061`](../analyzer-rules/ARKMF061.md)), and Rebus hosts
 reject a network that requires it ([`ARKMF057`](../analyzer-rules/ARKMF057.md)).
 

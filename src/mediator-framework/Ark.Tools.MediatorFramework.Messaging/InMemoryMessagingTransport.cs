@@ -11,7 +11,7 @@ namespace Ark.Tools.MediatorFramework.Messaging;
 
 /// <summary>First-class in-memory transport with scheduled delivery and PeekLock settlement.</summary>
 public sealed class InMemoryMessagingTransport :
-    IMessagingTransport,
+    IMessagingOrderedTransport,
     IMessagingMessageSource,
     IMessagingTransportManagement,
     IMessagingTransport<InMemoryMessagingTransport>
@@ -68,7 +68,10 @@ public sealed class InMemoryMessagingTransport :
 
     /// <inheritdoc />
     public MessagingCapabilities Capabilities =>
-        MessagingCapabilities.SendReceive | MessagingCapabilities.PubSub | MessagingCapabilities.ScheduledSend;
+        MessagingCapabilities.SendReceive
+        | MessagingCapabilities.PubSub
+        | MessagingCapabilities.ScheduledSend
+        | MessagingCapabilities.OrderedDelivery;
 
     /// <inheritdoc />
     public long MaximumPayloadBytes => _maximumPayloadBytes;
@@ -166,7 +169,7 @@ public sealed class InMemoryMessagingTransport :
             }
             else
             {
-                target._visible.Enqueue(envelope);
+                target._accept(envelope);
             }
         }
 
@@ -191,7 +194,7 @@ public sealed class InMemoryMessagingTransport :
             {
                 foreach (var subscription in subscriptions.Values)
                 {
-                    _getOrAddQueue(subscription.ForwardToQueue)._visible.Enqueue(
+                    _getOrAddQueue(subscription.ForwardToQueue)._accept(
                         InMemoryEnvelope._create(headers, payload));
                 }
             }
@@ -244,6 +247,21 @@ public sealed class InMemoryMessagingTransport :
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// The queue is ordered from this call on, for each reader. A process that stops loses its in-memory messages, so
+    /// the source does not use <paramref name="maximumDeliveryDuration"/>.
+    /// </remarks>
+    public IMessagingMessageSource CreateOrderedSource(string queue, TimeSpan maximumDeliveryDuration)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(queue);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumDeliveryDuration, TimeSpan.Zero);
+        lock (_gate)
+            _getOrAddQueue(queue)._order();
+
+        return this;
+    }
+
     private List<IMessagingLockedDelivery> _tryDequeueBatch(string queue, int maxMessages)
     {
         var batch = new List<IMessagingLockedDelivery>(maxMessages);
@@ -290,7 +308,10 @@ public sealed class InMemoryMessagingTransport :
         lock (_gate)
         {
             return _queues.TryGetValue(queue, out var target)
-                ? target._visible.Count + target._scheduled.Count + target._locked.Count
+                ? target._visible.Count
+                    + target._scheduled.Count
+                    + target._locked.Count
+                    + (target._waiting?.Values.Sum(static waiting => waiting.Count) ?? 0)
                 : 0;
         }
     }
@@ -428,12 +449,7 @@ public sealed class InMemoryMessagingTransport :
             if (settlement == Settlement.Abandon
                 && locked._envelope._deliveryCount >= queue._maximumDeliveryCount)
             {
-                queue._deadLetters.Add(new InMemoryDeadLetter(
-                    locked._envelope._headers,
-                    locked._envelope._payload,
-                    locked._envelope._deliveryCount,
-                    _maximumDeliveryReason,
-                    _maximumDeliveryDescription));
+                queue._deadLetter(locked._envelope, _maximumDeliveryReason, _maximumDeliveryDescription);
             }
             else if (settlement == Settlement.Abandon)
             {
@@ -449,12 +465,11 @@ public sealed class InMemoryMessagingTransport :
             }
             else if (settlement == Settlement.DeadLetter)
             {
-                queue._deadLetters.Add(new InMemoryDeadLetter(
-                    locked._envelope._headers,
-                    locked._envelope._payload,
-                    locked._envelope._deliveryCount,
-                    reason!,
-                    description!));
+                queue._deadLetter(locked._envelope, reason!, description!);
+            }
+            else
+            {
+                queue._releaseKey(locked._envelope);
             }
         }
 
@@ -483,10 +498,61 @@ public sealed class InMemoryMessagingTransport :
         internal int _maximumDeliveryCount { get; set; } = int.MaxValue;
         internal TimeSpan _retryDelay { get; set; }
 
+        /// <summary>
+        /// For an ordered queue, the messages behind the first message of each key. Only that first message is in
+        /// <see cref="_visible"/>, <see cref="_scheduled"/> or <see cref="_locked"/>, so a retry keeps its place.
+        /// </summary>
+        internal Dictionary<string, Queue<InMemoryEnvelope>>? _waiting { get; private set; }
+
+        internal void _order()
+        {
+            if (_waiting is not null)
+                return;
+
+            _waiting = new Dictionary<string, Queue<InMemoryEnvelope>>(StringComparer.Ordinal);
+            for (var count = _visible.Count; count > 0; count--)
+                _accept(_visible.Dequeue());
+        }
+
+        internal void _accept(InMemoryEnvelope envelope)
+        {
+            if (_waiting is null)
+            {
+                _visible.Enqueue(envelope);
+            }
+            else if (_waiting.TryGetValue(envelope._orderingKey, out var waiting))
+            {
+                waiting.Enqueue(envelope);
+            }
+            else
+            {
+                _waiting.Add(envelope._orderingKey, new Queue<InMemoryEnvelope>());
+                _visible.Enqueue(envelope);
+            }
+        }
+
+        internal void _releaseKey(InMemoryEnvelope envelope)
+        {
+            if (_waiting is null || !_waiting.TryGetValue(envelope._orderingKey, out var waiting))
+                return;
+
+            if (waiting.TryDequeue(out var next))
+                _visible.Enqueue(next);
+            else
+                _waiting.Remove(envelope._orderingKey);
+        }
+
         internal void _promoteDue(Instant now)
         {
             while (_scheduled.TryPeek(out _, out var priority) && priority.Due <= now)
-                _visible.Enqueue(_scheduled.Dequeue());
+            {
+                // A retry already is the first of its key. A scheduled send joins the end of its key.
+                var envelope = _scheduled.Dequeue();
+                if (envelope._deliveryCount > 0)
+                    _visible.Enqueue(envelope);
+                else
+                    _accept(envelope);
+            }
         }
 
         internal void _expireLocks(Instant now)
@@ -499,12 +565,7 @@ public sealed class InMemoryMessagingTransport :
                 _locked.Remove(pair.Key);
                 if (pair.Value._envelope._deliveryCount >= _maximumDeliveryCount)
                 {
-                    _deadLetters.Add(new InMemoryDeadLetter(
-                        pair.Value._envelope._headers,
-                        pair.Value._envelope._payload,
-                        pair.Value._envelope._deliveryCount,
-                        _maximumDeliveryReason,
-                        _maximumDeliveryDescription));
+                    _deadLetter(pair.Value._envelope, _maximumDeliveryReason, _maximumDeliveryDescription);
                 }
                 else
                 {
@@ -513,6 +574,16 @@ public sealed class InMemoryMessagingTransport :
             }
         }
 
+        internal void _deadLetter(InMemoryEnvelope envelope, string reason, string description)
+        {
+            _deadLetters.Add(new InMemoryDeadLetter(
+                envelope._headers,
+                envelope._payload,
+                envelope._deliveryCount,
+                reason,
+                description));
+            _releaseKey(envelope);
+        }
     }
 
     private sealed class InMemoryEnvelope
@@ -526,6 +597,7 @@ public sealed class InMemoryMessagingTransport :
         internal IReadOnlyDictionary<string, string> _headers { get; }
         internal ReadOnlySequence<byte> _payload { get; }
         internal int _deliveryCount { get; set; }
+        internal string _orderingKey => _headers.GetValueOrDefault(MessagingHeaders.OrderingKey, string.Empty);
 
         internal static InMemoryEnvelope _create(
             IReadOnlyDictionary<string, string> headers,

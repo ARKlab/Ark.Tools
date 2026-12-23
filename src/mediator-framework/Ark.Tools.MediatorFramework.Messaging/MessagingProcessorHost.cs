@@ -32,12 +32,15 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
     private readonly MessagingLockRenewer? _renewer;
     private readonly IMessagingConcurrencyController _controller;
     private readonly KeyValuePair<string, object?>[] _tags;
+    private readonly bool _ordered;
     private readonly Lock _gate = new();
     private int _prefetchBudget;
     private int _creditDebt;
     private int _outstanding;
     private int _workerTarget;
     private int _activeWorkers;
+    private int _busyWorkers;
+    private int _allWorkersBusy;
     private int _shrinkStreak;
     private CancellationTokenSource? _receiving;
     private CancellationTokenSource? _processing;
@@ -75,7 +78,8 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
         IMessagingConcurrencyController? concurrencyController,
         Func<double>? jitter,
         IClock? clock,
-        string? participant = null)
+        string? participant = null,
+        bool ordered = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrEmpty(queue);
@@ -91,7 +95,8 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
 
         _controller = concurrencyController ?? new MessagingAimdConcurrencyController(_options, clock);
         _workerTarget = _controller.Limit;
-        _prefetchBudget = _options.ComputePrefetchBudget(_workerTarget, source.ReceiverCapabilities);
+        _ordered = ordered;
+        _prefetchBudget = _computeBudget(_workerTarget);
         // Only the source's declared maximum bounds a request: the current budget is enforced by
         // credits, so a limit grown by adaptive concurrency is not capped by the initial budget.
         _batchSize = source.ReceiverCapabilities.MaximumBatchSize;
@@ -423,7 +428,11 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
 
             // A drained queue makes measurements meaningless, so the controller is told whether work
             // was actually waiting rather than inferring it from throughput.
-            var limit = _controller.Evaluate(_buffer.Reader.Count > 0);
+            // An ordered participant has no buffer, so there the workers tell it: all were busy at some time.
+            var limit = _controller.Evaluate(_ordered
+                ? Interlocked.Exchange(ref _allWorkersBusy, 0) != 0
+                    || Volatile.Read(ref _busyWorkers) >= Volatile.Read(ref _workerTarget)
+                : _buffer.Reader.Count > 0);
             _applyLimit(limit);
             _recordEvaluation();
         }
@@ -468,8 +477,14 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
                 return;
             }
 
-            _applyBudget(_options.ComputePrefetchBudget(_workerTarget, _source.ReceiverCapabilities));
+            _applyBudget(_computeBudget(_workerTarget));
         }
+    }
+
+    private int _computeBudget(int workers)
+    {
+        // Each start of an ordered delivery uses an attempt, so no ordered delivery waits in the buffer.
+        return _ordered ? workers : _options.ComputePrefetchBudget(workers, _source.ReceiverCapabilities);
     }
 
     private void _applyBudget(int budget)
@@ -589,6 +604,9 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
             if (!_buffer.Reader.TryRead(out var buffered))
                 continue;
 
+            if (Interlocked.Increment(ref _busyWorkers) >= Volatile.Read(ref _workerTarget))
+                Volatile.Write(ref _allWorkersBusy, 1);
+
             var delivery = buffered.Delivery;
             MessagingMetrics._recordBuffered(-1, _tags);
             MessagingMetrics._recordInFlight(1, _tags);
@@ -613,6 +631,7 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
             catch (OperationCanceledException) when (ctk.IsCancellationRequested)
             {
                 await _settleQuietlyAsync(delivery).ConfigureAwait(false);
+                Interlocked.Decrement(ref _busyWorkers);
                 MessagingMetrics._recordInFlight(-1, _tags);
                 _releaseCredit(1);
                 return false;
@@ -637,6 +656,7 @@ public sealed class MessagingProcessorHost : IHostedService, IAsyncDisposable
 
             var lockLost = settleFailure is MessagingLockLostException
                 || (renewedDelivery is not null && renewedDelivery._lockLost.IsCancellationRequested);
+            Interlocked.Decrement(ref _busyWorkers);
             MessagingMetrics._recordInFlight(-1, _tags);
             _releaseCredit(1);
             _controller.ReportCompletion(Stopwatch.GetElapsedTime(started));

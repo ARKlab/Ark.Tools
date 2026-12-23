@@ -19,7 +19,10 @@ public enum MessagingCompositionDiagnostic
     TransportOptionsInvalid,
 
     /// <summary>An existing entity differs from the declaration in a setting that cannot be changed in place.</summary>
-    ImmutableEntitySettingMismatch
+    ImmutableEntitySettingMismatch,
+
+    /// <summary>The participant asks for ordered delivery and the transport does not implement <see cref="IMessagingOrderedTransport"/>.</summary>
+    TransportHasNoOrderedSource
 }
 
 /// <summary>Thrown when messaging composition fails with a named diagnostic.</summary>
