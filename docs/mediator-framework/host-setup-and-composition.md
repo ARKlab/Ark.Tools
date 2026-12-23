@@ -65,6 +65,10 @@ provider disposes the transport, and with it the client, when the provider is
 disposed. A transport passed with `Use(transport)` or `UseTransport(transport)`
 stays owned by the caller, who disposes it.
 
+The build fails with [`ARKMSG030`](../analyzer-rules/ARKMSG030.md) when the
+selected transport lacks a capability that the network requires. If the compiler
+cannot see the transport or the network, startup reports it.
+
 A transport that does not manage its own resources needs an explicit seam when
 the network uses `CreateIfMissing`. With it, Producers provision their topics,
 and Receivers also their identity queue and forwarding subscriptions:

@@ -10,12 +10,19 @@ using NodaTime;
 namespace Ark.Tools.MediatorFramework.Messaging;
 
 /// <summary>First-class in-memory transport with scheduled delivery and PeekLock settlement.</summary>
+[MessagingTransportCapabilities(_statedCapabilities)]
 public sealed class InMemoryMessagingTransport :
     IMessagingOrderedTransport,
     IMessagingMessageSource,
     IMessagingTransportManagement,
     IMessagingTransport<InMemoryMessagingTransport>
 {
+    internal const MessagingCapabilities _statedCapabilities =
+        MessagingCapabilities.SendReceive
+        | MessagingCapabilities.PubSub
+        | MessagingCapabilities.ScheduledSend
+        | MessagingCapabilities.OrderedDelivery;
+
     /// <summary>Gets the default maximum complete payload size for in-memory messages.</summary>
     public const long DefaultMaximumPayloadSizeBytes = 32 * 1024;
     static long IMessagingTransport<InMemoryMessagingTransport>.MaximumPayloadLimitBytes =>
@@ -67,11 +74,7 @@ public sealed class InMemoryMessagingTransport :
     }
 
     /// <inheritdoc />
-    public MessagingCapabilities Capabilities =>
-        MessagingCapabilities.SendReceive
-        | MessagingCapabilities.PubSub
-        | MessagingCapabilities.ScheduledSend
-        | MessagingCapabilities.OrderedDelivery;
+    public MessagingCapabilities Capabilities => _statedCapabilities;
 
     /// <inheritdoc />
     public long MaximumPayloadBytes => _maximumPayloadBytes;

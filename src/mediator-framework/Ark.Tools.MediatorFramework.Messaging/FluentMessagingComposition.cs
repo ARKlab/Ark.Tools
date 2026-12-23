@@ -190,6 +190,7 @@ public sealed class MessagingTransportBuilder
 
     /// <summary>Uses an in-memory transport.</summary>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(InMemoryMessagingTransport._statedCapabilities)]
     public MessagingTransportBuilder UseInMemory()
     {
         _select(new InMemoryMessagingTransport());
@@ -403,6 +404,7 @@ public abstract class MessagingModeBuilder<TNetwork, TParticipant>
 
     /// <summary>Uses the in-memory transport.</summary>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(InMemoryMessagingTransport._statedCapabilities)]
     public MessagingModeBuilder<TNetwork, TParticipant> UseInMemoryTransport()
     {
         return UseTransport(new InMemoryMessagingTransport());
