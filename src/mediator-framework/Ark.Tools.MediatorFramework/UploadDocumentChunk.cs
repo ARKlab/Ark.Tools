@@ -27,7 +27,7 @@ public sealed class UploadDocumentChunk
     public UploadDocumentMetadata? Metadata { get; set; }
 
     /// <summary>Gets or sets the payload bytes for a data chunk.</summary>
-    [ProtoMember(2)]
+    [ProtoMember(2, OverwriteList = true)]
     public byte[]? Data { get; set; }
 }
 

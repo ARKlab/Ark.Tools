@@ -44,6 +44,6 @@ public sealed class DownloadDocumentChunk
     public DownloadDocumentMetadata? Metadata { get; set; }
 
     /// <summary>Gets or sets the payload bytes for a data chunk.</summary>
-    [ProtoMember(2)]
+    [ProtoMember(2, OverwriteList = true)]
     public byte[]? Data { get; set; }
 }
