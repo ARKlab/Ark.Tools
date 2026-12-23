@@ -271,6 +271,15 @@ internal static class MessagingFunctionsParser
             return spec with { ParseDiagnostics = diagnostics.ToImmutable() };
         }
 
+        if (ContractSymbols.NamedBool(participantAttribute, "OrderedDelivery"))
+        {
+            diagnostics.Add(_diagnostic(
+                MessagingFunctionsDiagnostics._orderedDeliveryNotSupported,
+                location,
+                participantDisplayName));
+            return spec with { ParseDiagnostics = diagnostics.ToImmutable() };
+        }
+
         var (networkType, networkAttribute) = networks[0];
         var identity = ContractSymbols.NamedString(participantAttribute, "Identity") ?? _identity(participant);
         var processes = ContractSymbols.NamedTypes(participantAttribute, "Processes");

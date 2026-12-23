@@ -108,7 +108,9 @@ describes generated Rebus queue routing. `MESSAGE`, `EVENT`, `PARTICIPANT`, and 
 blocks. Each block has a fixed field order and ends with `END`; set values are
 ordinal-sorted with one list item per line, and empty sets are `-`. They record logical names and aliases,
 never transport-mapped entity names, plus participant membership, identity,
-ownership, subscriptions, serializers, and network capabilities. These
+ownership, subscriptions, serializers, and network capabilities. A contract with an
+ordering key also has `ordering-key: <Property>`, and a participant with ordered
+delivery also has `ordered: true`. Blocks without them do not change. These
 declaration entries may feed either Rebus or native generation, but do not imply
 wire compatibility.
 The baseline covers:
@@ -124,6 +126,7 @@ The baseline covers:
 | Change a `RebusMessage` owner queue | Yes | Plan routing and consumer deployment together. |
 | Change a logical message/event name or alias | Yes | Drain old native messages; changing an event name also requires an explicit topic/subscription migration. |
 | Change a participant identity, owner, subscriber, serializer, or network member | Yes | Review the selected topology mode, resources, wire compatibility, and deployment order. |
+| Change an ordering key, or `OrderedDelivery` of a participant | Yes | Order is lost for messages in flight; drain the queue before the change. |
 | Change handler implementation only | No | No public generated surface has changed. |
 
 ## Respond to diagnostics

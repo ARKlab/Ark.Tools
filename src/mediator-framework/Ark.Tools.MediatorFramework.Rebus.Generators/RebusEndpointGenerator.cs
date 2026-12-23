@@ -578,6 +578,12 @@ namespace Ark.Tools.MediatorFramework.Generators
                     GetLocation(hostAttribute));
             }
 
+            const int orderedDelivery = 8;
+            if ((_enum(networks[0].Attribute!, "Requires") & orderedDelivery) != 0)
+                return HostModel.Invalid(
+                    "The messaging network requires ordered delivery, which Rebus does not support.",
+                    GetLocation(hostAttribute));
+
             var identity = _string(participantAttribute, "Identity")
                 ?? NormalizeIdentity(participant.Name.EndsWith("Participant", StringComparison.Ordinal)
                     ? participant.Name.Substring(0, participant.Name.Length - "Participant".Length)

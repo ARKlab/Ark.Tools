@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `Ark.Tools.MediatorFramework`: declarations for ordered delivery by key. Mark a property of a message or event with `[OrderingKey]`, set `OrderedDelivery = true` on the participant that needs order, and add `MessagingCapabilities.OrderedDelivery` to the network. The build checks the declarations ([`ARKMSG031`](docs/analyzer-rules/ARKMSG031.md), [`ARKMSG032`](docs/analyzer-rules/ARKMSG032.md), [`ARKMSG033`](docs/analyzer-rules/ARKMSG033.md)) and rejects them on Azure Functions hosts ([`ARKMF061`](docs/analyzer-rules/ARKMF061.md)) and Rebus hosts. No transport supports the capability yet, so a host that uses it fails at startup.
+
 ### Fixed
 
 - `Ark.Tools.MediatorFramework`: a gRPC document upload or download chunk that repeats the `data` field now keeps the last value, as the protobuf specification requires. Before, all the values were appended, which was slow for many repeats.

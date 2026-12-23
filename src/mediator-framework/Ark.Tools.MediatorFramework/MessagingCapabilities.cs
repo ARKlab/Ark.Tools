@@ -17,5 +17,8 @@ public enum MessagingCapabilities
     PubSub = 2,
 
     /// <summary>The network supports delayed sends.</summary>
-    ScheduledSend = 4
+    ScheduledSend = 4,
+
+    /// <summary>The network delivers messages with the same ordering key one at a time, in the order they were sent.</summary>
+    OrderedDelivery = 8
 }

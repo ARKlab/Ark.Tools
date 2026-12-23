@@ -38,4 +38,13 @@ internal static class ContractProperties
             (property.DeclaredAccessibility == Accessibility.Public || !publicNames.Contains(property.Name))
             && seen.Add(property.Name));
     }
+
+    /// <summary>Gets a property and then each property that it overrides.</summary>
+    /// <param name="property">The most-derived property.</param>
+    /// <returns>The declarations, most-derived type first.</returns>
+    public static IEnumerable<IPropertySymbol> Overrides(IPropertySymbol property)
+    {
+        for (var current = property; current is not null; current = current.OverriddenProperty)
+            yield return current;
+    }
 }

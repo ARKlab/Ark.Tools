@@ -40,6 +40,8 @@ public delegate Task MessagingFailedDispatch(
 /// <summary>Provides the generated runtime metadata for one network participant.</summary>
 public sealed class MessagingParticipantDescriptor
 {
+    private readonly bool _orderedDelivery;
+
     /// <summary>Creates a generated participant descriptor.</summary>
     /// <param name="participantType">The participant declaration type.</param>
     /// <param name="network">The resolved network options.</param>
@@ -122,6 +124,22 @@ public sealed class MessagingParticipantDescriptor
 
     /// <summary>Gets the participant retry policy.</summary>
     public IMessagingRetryPolicy RetryPolicy { get; }
+
+    /// <summary>Gets whether the participant queue delivers messages with the same ordering key one at a time.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The retry policy allows fewer than two deliveries.</exception>
+    public bool OrderedDelivery
+    {
+        get => _orderedDelivery;
+        init
+        {
+            // A crash, a shutdown and a lost lock use a delivery, so a single delivery would dead-letter the message.
+            if (value && RetryPolicy.MaximumDeliveryCount < 2)
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    "MaximumDeliveryCount must be at least 2 for a participant with ordered delivery.");
+            _orderedDelivery = value;
+        }
+    }
 
     /// <summary>Gets the outgoing compression algorithm.</summary>
     public CompressionAlgorithm Compression { get; }

@@ -146,8 +146,9 @@ console output and exports it, so a worker log exporter would send each entry tw
 Declare a messaging network as an attributed class. List every participant in
 `Members`. Declare the optional capabilities the transport must provide:
 `Receive` for message consumption, `PubSub` for event publication and
-subscriptions, and `ScheduledSend` for delayed delivery. `Send` is always
-available and is not a capability flag.
+subscriptions, `ScheduledSend` for delayed delivery, and `OrderedDelivery` for
+[ordered delivery by key](#ordered-delivery-by-key). `Send` is always available
+and is not a capability flag.
 
 All members share payload limits, DataBus offload and integrity limits, and the
 resource lifecycle policy. Serialization, compression, and retry belong to each
@@ -209,6 +210,52 @@ Participant identities default to the class name without a trailing
 derived identities must be 3–50 characters, use lowercase ASCII letters, digits,
 and hyphens, and cannot be `outbox-processor`, end in `-poison`, or contain
 consecutive hyphens. Network `Members` is the sole membership input.
+
+### Ordered delivery by key
+
+By default, a participant handles messages in parallel and in no fixed order. A
+participant whose handlers need order for each entity sets
+`OrderedDelivery = true`. Mark the property that groups the messages with
+`[OrderingKey]`, and require the capability on the network:
+
+```csharp
+[Message]
+public sealed record ShipOrder([property: OrderingKey] Guid OrderId) : ICommand<ShipOrder>;
+
+[MessagingParticipant(
+    Processes = new[] { typeof(ShipOrder) },
+    Serializers = new[] { SerializationProtocol.Json },
+    Retry = typeof(OrdersRetryPolicy),
+    OrderedDelivery = true)]
+public sealed partial class OrdersParticipant;
+
+[MessagingNetwork(
+    Members = new[] { typeof(OrdersParticipant) },
+    Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery)]
+public sealed partial class OrdersNetwork;
+```
+
+The build checks these rules:
+
+- Each contract that the participant processes or subscribes to has an ordering
+  key ([`ARKMSG031`](../analyzer-rules/ARKMSG031.md)).
+- The key is a non-nullable `string`, `Guid`, `int`, `long` or a value object over
+  one of them. It is not personal data and not a secret, because brokers and
+  operators can read it ([`ARKMSG032`](../analyzer-rules/ARKMSG032.md)).
+- The network requires `OrderedDelivery`
+  ([`ARKMSG011`](../analyzer-rules/ARKMSG011.md)), and the retry policy allows at
+  least two deliveries ([`ARKMSG017`](../analyzer-rules/ARKMSG017.md)).
+
+Order holds between messages of one key that go to the same destination: the queue
+of the participant, or the topic of one event. A participant that receives from
+several destinations gets a warning
+([`ARKMSG033`](../analyzer-rules/ARKMSG033.md)).
+
+An ordering key on a contract has no effect on participants without
+`OrderedDelivery`. No transport supports the capability yet, so a host of a network
+that requires it fails at startup. At build time, Azure Functions hosts reject an
+ordered participant ([`ARKMF061`](../analyzer-rules/ARKMF061.md)), and Rebus hosts
+reject a network that requires it ([`ARKMF057`](../analyzer-rules/ARKMF057.md)).
 
 ### Accepting messaging API-surface changes
 

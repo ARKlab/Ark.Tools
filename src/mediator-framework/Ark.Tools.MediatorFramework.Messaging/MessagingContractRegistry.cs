@@ -30,4 +30,24 @@ public interface IMessagingContractRegistry
     /// <summary>Gets the current logical name for a contract.</summary>
     /// <typeparam name="T">The contract type.</typeparam>
     string GetLogicalName<T>() where T : class;
+
+    /// <summary>Gets the ordering key of a message.</summary>
+    /// <remarks>A key property that is <see langword="null"/> at run time gives an empty string, which is not a valid key.</remarks>
+    /// <typeparam name="T">The contract type.</typeparam>
+    /// <param name="message">The message.</param>
+    /// <returns>The key in the invariant culture, or <see langword="null"/> when the contract has no ordering key.</returns>
+    /// <exception cref="NotSupportedException">The registry does not support ordering keys.</exception>
+    string? GetOrderingKey<T>(T message) where T : class
+    {
+        throw new NotSupportedException("The contract registry does not support ordering keys.");
+    }
+
+    /// <summary>Gets whether a message is sent to a queue with ordered delivery.</summary>
+    /// <typeparam name="T">The contract type.</typeparam>
+    /// <returns><see langword="true"/> when the processing participant asks for ordered delivery.</returns>
+    /// <exception cref="NotSupportedException">The registry does not support ordering keys.</exception>
+    bool HasOrderedDestination<T>() where T : class
+    {
+        throw new NotSupportedException("The contract registry does not support ordering keys.");
+    }
 }

@@ -26,6 +26,9 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes
             | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    private const string OrderingKeyField = "ordering-key";
+    private const string OrderedField = "ordered";
+    private static readonly (string Name, string Value)[] NoFields = [];
     private const string Http = "Ark.Tools.MediatorFramework.HttpEndpointAttribute";
     private const string Grpc = "Ark.Tools.MediatorFramework.GrpcMethodAttribute";
     private const string GrpcService = "Ark.Tools.MediatorFramework.GrpcServiceAttribute";
@@ -413,6 +416,11 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
             var fields = MessagingFields(kind);
             for (var fieldIndex = 0; fieldIndex < fields.Length; fieldIndex++)
             {
+                if (IsOptionalField(fields[fieldIndex])
+                    && (index + 1 >= lines.Length
+                        || !lines[index + 1].StartsWith("  " + fields[fieldIndex] + ":", StringComparison.Ordinal)))
+                    continue;
+
                 if (++index >= lines.Length)
                     return InvalidSnapshot(parsed, entryNames, $"missing field '{fields[fieldIndex]}' for {line}");
 
@@ -518,11 +526,14 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
 
     private static string[] MessagingFields(string kind) => kind switch
     {
-        "MESSAGE" or "EVENT" => ["name", "former"],
-        "PARTICIPANT" => ["network", "identity", "processes", "publishes", "subscribes", "serializers", "default"],
+        "MESSAGE" or "EVENT" => ["name", "former", OrderingKeyField],
+        "PARTICIPANT" => ["network", "identity", "processes", "publishes", "subscribes", "serializers", "default", OrderedField],
         "NETWORK" => ["members", "requires"],
         _ => [],
     };
+
+    // Written only when used, so that snapshots without ordered delivery stay the same.
+    private static bool IsOptionalField(string field) => field is OrderingKeyField or OrderedField;
 
     private static bool TryParseField(string line, out string name, out string value)
     {
@@ -551,6 +562,8 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
 
     private static bool IsValidMessagingValue(string kind, string field, string value)
     {
+        if (field == OrderedField)
+            return value == "true";
         if (field == "network")
             return value == "-" || IsValidOwner(value);
 
@@ -718,14 +731,14 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
                 locations,
                 type,
                 "MESSAGE",
-                [("name", ContractName(type, message)), ("former", FormatSet(StringsNamed(message, "FormerNames")))]);
+                [("name", ContractName(type, message)), ("former", FormatSet(StringsNamed(message, "FormerNames"))), .. OrderingKeyFields(type)]);
         if (@event is not null)
             AddMessagingBlock(
                 blocks,
                 locations,
                 type,
                 "EVENT",
-                [("name", ContractName(type, @event)), ("former", FormatSet(StringsNamed(@event, "FormerNames")))]);
+                [("name", ContractName(type, @event)), ("former", FormatSet(StringsNamed(@event, "FormerNames"))), .. OrderingKeyFields(type)]);
         if (participant is not null)
         {
             var networkName = networkMemberships.TryGetValue(type, out var networks)
@@ -748,6 +761,7 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
                     ("subscribes", FormatSet(ContractNames(participant, "Subscribes"))),
                     ("serializers", FormatSet(EnumNames(participant, "Serializers"))),
                     ("default", EnumName(participant, "DefaultSerializer")),
+                    .. ContractSymbols.NamedBool(participant, "OrderedDelivery") ? [(OrderedField, "true")] : NoFields,
                 ]);
         }
         if (network is not null)
@@ -795,6 +809,14 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
         yield return "END";
     }
 
+    private static (string Name, string Value)[] OrderingKeyFields(INamedTypeSymbol type) =>
+        ContractProperties.All(type)
+            .Where(static property => ContractProperties.Overrides(property)
+                .Any(static declaration => Attribute(declaration, ContractSymbols.OrderingKeyAttribute) is not null))
+            .Take(1)
+            .Select(static property => (OrderingKeyField, property.Name))
+            .ToArray();
+
     private static string ContractName(INamedTypeSymbol type, AttributeData? attribute)
         => attribute is null
             ? NormalizeSnake(type.ToDisplayString())
@@ -830,7 +852,7 @@ public sealed class ApiSurfaceGenerator : IIncrementalGenerator
 
     private static string FormatFlags(int flags)
     {
-        var values = new[] { (1, "receive"), (2, "pubsub"), (4, "scheduled_send") };
+        var values = new[] { (1, "receive"), (2, "pubsub"), (4, "scheduled_send"), (8, "ordered_delivery") };
         var result = values.Where(value => (flags & value.Item1) != 0)
             .Select(value => value.Item2)
             .OrderBy(value => value, StringComparer.Ordinal)
