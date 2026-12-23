@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <ProjectReference Include="../Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedFunctions/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedFunctions.csproj" />
+    <!-- Build order only: both hosts have a Program and a host.json. -->
+    <ProjectReference Include="../Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedTestHost/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedTestHost.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Ark.Tools.MediatorFramework.AzureFunctions.Boundary.TestHost/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.TestHost.csproj" />
   </ItemGroup>
 

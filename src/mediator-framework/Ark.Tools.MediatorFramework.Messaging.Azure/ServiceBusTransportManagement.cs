@@ -31,6 +31,11 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         _options.Validate();
     }
 
+    /// <summary>
+    /// Gets the highest delivery limit that the namespace accepts. The emulator accepts less than Azure Service Bus.
+    /// </summary>
+    internal int _deliveryCountLimit { get; init; } = int.MaxValue;
+
     /// <inheritdoc />
     public async Task EnsureQueueAsync(
         string queue,
@@ -59,6 +64,7 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         ArgumentException.ThrowIfNullOrEmpty(queue);
         queue = ServiceBusMessagingTransport.ToNativeEntityName(queue);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumDeliveryCount, 1);
+        maximumDeliveryCount = Math.Min(maximumDeliveryCount, _deliveryCountLimit);
         ArgumentException.ThrowIfNullOrEmpty(ownerIdentity);
         if (ordered && _options.EnablePartitioning)
         {
@@ -189,10 +195,11 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         var topic = ServiceBusMessagingTransport.ToNativeEntityName(subscription.Topic);
         var name = ServiceBusMessagingTransport.ToNativeEntityName(subscription.Name);
         var forwardToQueue = ServiceBusMessagingTransport.ToNativeEntityName(subscription.ForwardToQueue);
+        var maximumDeliveryCount = Math.Min(subscription.MaximumDeliveryCount, _deliveryCountLimit);
         var options = new CreateSubscriptionOptions(topic, name)
         {
             ForwardTo = forwardToQueue,
-            MaxDeliveryCount = subscription.MaximumDeliveryCount,
+            MaxDeliveryCount = maximumDeliveryCount,
             UserMetadata = _owner(subscription.OwnerIdentity)
         };
         try
@@ -207,7 +214,7 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
                     topic,
                     name,
                     forwardToQueue,
-                    subscription.MaximumDeliveryCount,
+                    maximumDeliveryCount,
                     subscription.OwnerIdentity),
                 ctk).ConfigureAwait(false);
         }

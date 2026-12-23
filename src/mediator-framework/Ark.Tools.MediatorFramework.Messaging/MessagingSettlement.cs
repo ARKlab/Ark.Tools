@@ -58,4 +58,17 @@ public static class MessagingSettlement
             ? MessagingSettlementDecision.RunSecondLevel
             : MessagingSettlementDecision.Abandon;
     }
+
+    /// <summary>Gets the number of deliveries of a message until it is dead-lettered.</summary>
+    internal static int _getMaximumDeliveryCount(IMessagingRetryPolicy retryPolicy)
+    {
+        return checked(retryPolicy.MaximumDeliveryCount * (retryPolicy.SecondLevelRetriesEnabled ? 2 : 1));
+    }
+
+    /// <summary>Gets the longest time of one delivery of an ordered participant.</summary>
+    internal static TimeSpan _getMaximumDeliveryDuration(IMessagingRetryPolicy retryPolicy)
+    {
+        // The last attempt runs both retry levels. The margin covers the payload download and the settlement.
+        return (retryPolicy.MaximumHandlerDuration * (retryPolicy.SecondLevelRetriesEnabled ? 2 : 1)) + TimeSpan.FromMinutes(1);
+    }
 }

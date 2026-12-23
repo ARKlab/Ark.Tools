@@ -110,11 +110,25 @@ internal static class MessagingFunctionsDiagnostics
         "Logical messaging names '{0}' and '{1}' map to the same {2} entity name '{3}'",
         DiagnosticSeverity.Error);
 
-    /// <summary>The trigger binding cannot keep the order of a participant.</summary>
+    /// <summary>The Storage Queue trigger cannot keep the order of a participant.</summary>
     public static readonly DiagnosticDescriptor _orderedDeliveryNotSupported = _rule(
         "ARKMF061",
-        "Functions messaging trigger does not support ordered delivery",
-        "Participant '{0}' asks for ordered delivery, which the generated trigger does not support",
+        "Storage Queue trigger does not support ordered delivery",
+        "Participant '{0}' asks for ordered delivery, which the Storage Queue trigger does not support",
+        DiagnosticSeverity.Error);
+
+    /// <summary>The settings of an ordered Functions host cannot be checked.</summary>
+    public static readonly DiagnosticDescriptor _orderedHostJsonMissing = _rule(
+        "ARKMF062",
+        "Ordered Functions host needs an inspectable host.json",
+        "Add host.json to AdditionalFiles, because participant '{0}' asks for ordered delivery",
+        DiagnosticSeverity.Error);
+
+    /// <summary>A setting of the Functions host breaks ordered delivery.</summary>
+    public static readonly DiagnosticDescriptor _orderedHostJsonSetting = _rule(
+        "ARKMF063",
+        "Functions host setting breaks ordered delivery",
+        "Set '{0}' in host.json to {1}, because participant '{2}' asks for ordered delivery",
         DiagnosticSeverity.Error);
 
     internal static DiagnosticDescriptor _descriptor(string id)
@@ -136,6 +150,8 @@ internal static class MessagingFunctionsDiagnostics
             "ARKMF045" => _serializerMismatch,
             "ARKMF046" => _nativeNameCollision,
             "ARKMF061" => _orderedDeliveryNotSupported,
+            "ARKMF062" => _orderedHostJsonMissing,
+            "ARKMF063" => _orderedHostJsonSetting,
             "ARKMSG025" => MessagingContractTopologyValidator._missingMessagePackShape,
             "ARKMSG026" => MessagingContractTopologyValidator._missingProtobufShape,
             _ => throw new InvalidOperationException("Unknown messaging functions diagnostic '" + id + "'."),

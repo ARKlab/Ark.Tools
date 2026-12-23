@@ -68,6 +68,8 @@ Every Ark.Tools diagnostic has a dedicated page with its severity, rule-specific
 - [ARKMF058](analyzer-rules/ARKMF058.md)
 - [ARKMF059](analyzer-rules/ARKMF059.md)
 - [ARKMF061](analyzer-rules/ARKMF061.md)
+- [ARKMF062](analyzer-rules/ARKMF062.md)
+- [ARKMF063](analyzer-rules/ARKMF063.md)
 - [ARKMSG001](analyzer-rules/ARKMSG001.md)
 - [ARKMSG002](analyzer-rules/ARKMSG002.md)
 - [ARKMSG003](analyzer-rules/ARKMSG003.md)

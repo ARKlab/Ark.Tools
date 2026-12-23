@@ -125,9 +125,7 @@ public sealed class InMemoryMessagingTransport :
     {
         ArgumentException.ThrowIfNullOrEmpty(queue);
         MessagingRetryPolicyValidation.Validate(retryPolicy);
-        var maximumDeliveryCount = checked(
-            retryPolicy.MaximumDeliveryCount
-            * (retryPolicy.SecondLevelRetriesEnabled ? 2 : 1));
+        var maximumDeliveryCount = MessagingSettlement._getMaximumDeliveryCount(retryPolicy);
         ConfigureRetry(queue, maximumDeliveryCount, retryPolicy.RetryDelay);
     }
 

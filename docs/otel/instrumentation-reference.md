@@ -168,7 +168,7 @@ by default and remain inert until a listener or provider subscribes.
 | `messaging.process.duration` | `s` histogram | Bounded topology attributes plus `messaging.process.result` | Complete receive processing, including final settlement. |
 | `messaging.message.time_in_queue` | `s` histogram | Bounded topology attributes plus `messaging.process.result` | Only when a valid sent timestamp is available; negative values are clamped to zero. |
 | `messaging.process.messages` | `{message}` counter | Bounded topology attributes plus `messaging.process.result` | One count for each final complete, abandon, or dead-letter outcome. |
-| `messaging.process.attempts` | `{attempt}` histogram | Bounded topology attributes plus `messaging.process.result` | Native delivery count only; absent when the transport does not provide a positive count. |
+| `messaging.process.attempts` | `{attempt}` histogram | Bounded topology attributes plus `messaging.process.result` | Native delivery count only, or the number of handler starts for an ordered participant in Azure Functions; absent when the transport does not provide a positive count. |
 | `messaging.process.concurrency.limit` | `{worker}` up-down counter | `messaging.system`, `messaging.destination.name`, `ark.participant` | Delta on every limit change; returns to zero when the host stops. |
 | `messaging.process.in_flight` | `{message}` up-down counter | Same | Delta as a worker takes and releases a delivery. |
 | `messaging.process.buffered` | `{message}` up-down counter | Same | Delta as a delivery enters and leaves the prefetch buffer. |

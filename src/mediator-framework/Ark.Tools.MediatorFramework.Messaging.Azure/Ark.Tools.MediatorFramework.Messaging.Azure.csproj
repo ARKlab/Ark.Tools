@@ -10,6 +10,8 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Ark.Tools.MediatorFramework.AzureFunctions" />
+    <InternalsVisibleTo Include="Ark.Tools.MediatorFramework.Tests" />
     <PackageReference Include="Azure.Storage.Queues" />
     <PackageReference Include="Azure.Identity" />
     <PackageReference Include="Azure.Messaging.ServiceBus" />

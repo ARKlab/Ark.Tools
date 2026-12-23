@@ -53,6 +53,18 @@ public sealed class MessagingProvisioningOptionsTests
         administration.Created.LockDuration.Should().Be(TimeSpan.FromSeconds(60));
     }
 
+    /// <summary>The emulator refuses a delivery limit above 10, and an ordered queue of Azure Functions asks for more.</summary>
+    [TestMethod]
+    public async Task TheDeliveryLimitStaysBelowTheLimitOfTheNamespace()
+    {
+        var administration = new RecordingAdministration();
+        var management = new ServiceBusTransportManagement(administration) { _deliveryCountLimit = 10 };
+
+        await management.EnsureQueueAsync("consumer-a", 1000, "consumer-a", ordered: true, default).ConfigureAwait(false);
+
+        administration.Created!.MaxDeliveryCount.Should().Be(10);
+    }
+
     [TestMethod]
     public async Task PartitioningMismatchNamesEntityValuesAndRemediation()
     {
