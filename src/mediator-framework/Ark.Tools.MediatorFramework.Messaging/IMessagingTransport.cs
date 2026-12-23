@@ -140,12 +140,56 @@ public interface IMessagingTransportManagement
         string ownerIdentity,
         CancellationToken ctk);
 
+    /// <summary>Ensures that a queue exists and, when asked, that it can deliver in order for each key.</summary>
+    /// <param name="queue">The queue name.</param>
+    /// <param name="maximumDeliveryCount">The native maximum delivery count.</param>
+    /// <param name="ownerIdentity">The participant that owns the queue.</param>
+    /// <param name="ordered">Whether the owner asks for ordered delivery.</param>
+    /// <param name="ctk">The cancellation token.</param>
+    /// <returns>A task that completes after the queue is ensured.</returns>
+    /// <exception cref="NotSupportedException">The transport cannot create an ordered queue.</exception>
+    async Task EnsureQueueAsync(
+        string queue,
+        int maximumDeliveryCount,
+        string ownerIdentity,
+        bool ordered,
+        CancellationToken ctk)
+    {
+        if (ordered)
+            throw new NotSupportedException("The transport management does not support ordered queues.");
+        await EnsureQueueAsync(queue, maximumDeliveryCount, ownerIdentity, ctk).ConfigureAwait(false);
+    }
+
     /// <summary>Ensures that a topic exists.</summary>
     /// <param name="topic">The topic name.</param>
     /// <param name="ownerIdentity">The publishing participant identity.</param>
     /// <param name="ctk">The cancellation token.</param>
     /// <returns>A task that completes after the topic is ensured.</returns>
     Task EnsureTopicAsync(string topic, string ownerIdentity, CancellationToken ctk);
+
+    /// <summary>Ensures that a topic exists and, for an event with an ordering key, that it forwards in order.</summary>
+    /// <param name="topic">The desired topic.</param>
+    /// <param name="participantIdentity">
+    /// The participant that starts. Only the owner of the topic changes an existing one.
+    /// </param>
+    /// <param name="orderedSubscriber">
+    /// Whether the participant subscribes to the topic and asks for ordered delivery. An existing topic that cannot
+    /// forward in order is then an error.
+    /// </param>
+    /// <param name="ctk">The cancellation token.</param>
+    /// <returns>A task that completes after the topic is ensured.</returns>
+    /// <exception cref="NotSupportedException">The transport cannot create an ordered topic.</exception>
+    async Task EnsureTopicAsync(
+        MessagingTopicResource topic,
+        string participantIdentity,
+        bool orderedSubscriber,
+        CancellationToken ctk)
+    {
+        ArgumentNullException.ThrowIfNull(topic);
+        if (topic.Ordered || orderedSubscriber)
+            throw new NotSupportedException("The transport management does not support ordered topics.");
+        await EnsureTopicAsync(topic.Name, topic.OwnerIdentity, ctk).ConfigureAwait(false);
+    }
 
     /// <summary>Ensures a topic subscription forwarding to a queue.</summary>
     /// <param name="subscription">The desired subscription.</param>

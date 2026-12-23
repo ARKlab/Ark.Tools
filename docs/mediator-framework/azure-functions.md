@@ -253,8 +253,10 @@ several destinations gets a warning
 
 An ordering key does not change the delivery to participants without
 `OrderedDelivery`. In a network that requires the capability, `Send` and `Publish`
-still check the value of the key. Only the in-memory transport supports the capability now, so a
-host with another transport fails at startup when its network requires it.
+still check the value of the key. The in-memory transport and Azure Service Bus in a
+processor host support the capability. Storage Queues do not
+([`ARKMSG030`](../analyzer-rules/ARKMSG030.md)). When messages go through the outbox, use
+[the processor of the network](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
 [Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)
 says what a handler can expect. At build time, Azure Functions hosts reject an
 ordered participant ([`ARKMF061`](../analyzer-rules/ARKMF061.md)), and Rebus hosts
@@ -465,14 +467,17 @@ subscribed to by this participant, ensures forwarding subscriptions, and then
 removes obsolete subscriptions carrying this participant's framework ownership
 metadata. Subscription names equal the subscriber identity within each topic.
 The queue and subscriptions use the participant's native maximum delivery
-count (`N`, or `2N` with second-level retries). Session-enabled, disabled, or
-otherwise incompatible existing entities fail startup with
+count (`N`, or `2N` with second-level retries). An existing queue with sessions,
+unless the participant has [ordered delivery](#ordered-delivery-by-key), and a disabled
+or otherwise incompatible entity fail startup with
 `MessagingResourceManagementException`, whose `Operation` and `Resource`
 properties identify the failed management call.
 
 Create and delete races from concurrent host instances are idempotent.
 Subscriber startup does not depend on publisher startup because either side may
-create a missing declared topic. Existing topics are never changed. Managed
+create a missing declared topic. Existing topics are never changed, with one
+exception: the publisher of an event with an ordering key turns on `SupportOrdering`,
+when the network requires `OrderedDelivery`. Managed
 lifecycle updates mutable settings on desired queues and subscriptions, including
 IaC-precreated entities, when the generated delivery policy changes; set
 `MessagingResourceLifecycle.External` when IaC must remain the sole writer.

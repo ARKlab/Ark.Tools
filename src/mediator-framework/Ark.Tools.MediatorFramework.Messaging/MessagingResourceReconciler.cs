@@ -74,16 +74,19 @@ public sealed class MessagingResourceReconciler
                     queue,
                     manifest.MaximumDeliveryCount,
                     manifest.ParticipantIdentity,
+                    manifest.OrderedDelivery,
                     token),
                 ctk).ConfigureAwait(false);
         }
 
         foreach (var topic in manifest.Topics)
         {
+            var orderedSubscriber = manifest.OrderedDelivery && manifest.Subscriptions.Any(subscription =>
+                string.Equals(subscription.Topic, topic.Name, StringComparison.Ordinal));
             await _runAsync(
                 "ensure-topic",
                 topic.Name,
-                token => _management.EnsureTopicAsync(topic.Name, topic.OwnerIdentity, token),
+                token => _management.EnsureTopicAsync(topic, manifest.ParticipantIdentity, orderedSubscriber, token),
                 ctk).ConfigureAwait(false);
         }
 

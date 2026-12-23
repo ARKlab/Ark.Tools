@@ -24,6 +24,9 @@ public sealed class MessagingTopicResource
 
     /// <summary>Gets the publishing participant identity.</summary>
     public string OwnerIdentity { get; }
+
+    /// <summary>Gets whether the event has an ordering key and its network requires ordered delivery.</summary>
+    public bool Ordered { get; init; }
 }
 
 /// <summary>Describes one desired forwarding subscription.</summary>
@@ -148,6 +151,9 @@ public sealed class MessagingResourceManifest
 
     /// <summary>Gets the resource lifecycle policy.</summary>
     public MessagingResourceLifecycle Lifecycle { get; }
+
+    /// <summary>Gets whether the participant asks for ordered delivery on its identity queue.</summary>
+    public bool OrderedDelivery { get; init; }
 
     private void _validate()
     {

@@ -203,7 +203,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             static (productionContext, model) => _emitNetwork(productionContext, model.Network, model.Facts));
         context.RegisterSourceOutput(
             models.SelectMany(static (model, _) => model.Participants).WithTrackingName(_participantOutputStage),
-            static (productionContext, model) => _emitParticipant(productionContext, model.Participant, model.NetworkMembers, model.Facts));
+            static (productionContext, model) => _emitParticipant(productionContext, model.Participant, model.NetworkMembers, model.OrderedNetwork, model.Facts));
     }
 
     private static void _validate(
@@ -279,7 +279,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             .OrderBy(static network => network.Symbol.DisplayName, StringComparer.Ordinal)
             .ToArray();
         // A participant belonging to several networks is reported; its descriptor uses the first one.
-        var networkMembers = new Dictionary<TypeSpec, EquatableArray<NetworkPeer>>();
+        var networkMembers = new Dictionary<TypeSpec, (EquatableArray<NetworkPeer> Peers, bool Ordered)>();
         foreach (var network in networks)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -295,7 +295,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             foreach (var participant in participants)
             {
                 if (!networkMembers.ContainsKey(participant.Symbol))
-                    networkMembers.Add(participant.Symbol, peers);
+                    networkMembers.Add(participant.Symbol, (peers, (network.Requires & _orderedDelivery) != 0));
             }
         }
 
@@ -309,7 +309,8 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                 continue;
             participantModels.Add(new ParticipantModel(
                 participant,
-                networkMembers.TryGetValue(participant.Symbol, out var members) ? members : EquatableArray<NetworkPeer>.Empty,
+                networkMembers.TryGetValue(participant.Symbol, out var members) ? members.Peers : EquatableArray<NetworkPeer>.Empty,
+                members.Ordered,
                 facts));
         }
 
@@ -1121,10 +1122,16 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             source._toGeneratedSource());
     }
 
+    private static string _topicEnd(ContractSpec contract, bool orderedNetwork)
+    {
+        return orderedNetwork && contract.OrderingKey is not null ? "\") { Ordered = true }," : "\"),";
+    }
+
     private static void _emitParticipant(
         SourceProductionContext context,
         Participant participant,
         IReadOnlyList<NetworkPeer> networkMembers,
+        bool orderedNetwork,
         CompilationFacts facts)
     {
         context.CancellationToken.ThrowIfCancellationRequested();
@@ -1352,7 +1359,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             {
                 source.Append("                new global::Ark.Tools.MediatorFramework.Messaging.MessagingTopicResource(\"")
                     .Append(_escape(participant.Identity + "-" + contract.ContractName))
-                    .Append("\", \"").Append(_escape(participant.Identity)).AppendLine("\"),");
+                    .Append("\", \"").Append(_escape(participant.Identity)).AppendLine(_topicEnd(contract, orderedNetwork));
             }
             // Subscribed topics are named and owned by the single publisher; other cases already report a diagnostic.
             source.AppendLine("            },")
@@ -1367,7 +1374,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                     continue;
                 source.Append("                new global::Ark.Tools.MediatorFramework.Messaging.MessagingTopicResource(\"")
                     .Append(_escape(publishers[0].Identity + "-" + contract.ContractName))
-                    .Append("\", \"").Append(_escape(publishers[0].Identity)).AppendLine("\"),");
+                    .Append("\", \"").Append(_escape(publishers[0].Identity)).AppendLine(_topicEnd(contract, orderedNetwork));
             }
             source.AppendLine("            },")
                 .AppendLine("            new string[]")
@@ -1664,6 +1671,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
     private readonly record struct ParticipantModel(
         Participant Participant,
         EquatableArray<NetworkPeer> NetworkMembers,
+        bool OrderedNetwork,
         CompilationFacts Facts);
 
     /// <summary>The network fields the shared metadata file reads.</summary>

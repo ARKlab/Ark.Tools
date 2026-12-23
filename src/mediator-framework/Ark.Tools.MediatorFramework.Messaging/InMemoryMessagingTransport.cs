@@ -336,6 +336,30 @@ public sealed class InMemoryMessagingTransport :
     }
 
     /// <inheritdoc />
+    public async Task EnsureQueueAsync(
+        string queue,
+        int maximumDeliveryCount,
+        string ownerIdentity,
+        bool ordered,
+        CancellationToken ctk)
+    {
+        // The ordered source sets the order.
+        await EnsureQueueAsync(queue, maximumDeliveryCount, ownerIdentity, ctk).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task EnsureTopicAsync(
+        MessagingTopicResource topic,
+        string participantIdentity,
+        bool orderedSubscriber,
+        CancellationToken ctk)
+    {
+        ArgumentNullException.ThrowIfNull(topic);
+        // A publish copies to the queues in order.
+        await EnsureTopicAsync(topic.Name, topic.OwnerIdentity, ctk).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task EnsureTopicAsync(
         string topic,
         string ownerIdentity,

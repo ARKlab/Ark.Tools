@@ -32,6 +32,7 @@
     <Compile Include="../Ark.Tools.MediatorFramework.Generators/ContractSymbols.cs" Link="ContractSymbols.cs" />
     <Compile Include="../Ark.Tools.MediatorFramework.Generators/ContractProperties.cs" Link="ContractProperties.cs" />
     <Compile Include="../Ark.Tools.MediatorFramework.Generators/ValueObjectSymbols.cs" Link="ValueObjectSymbols.cs" />
+    <Compile Include="../Ark.Tools.MediatorFramework.Generators/OrderingKeyReader.cs" Link="OrderingKeyReader.cs" />
     <Compile Include="../Ark.Tools.MediatorFramework.Generators/HttpStringBinding.cs" Link="HttpStringBinding.cs" />
     <None Include="$(TargetPath)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
