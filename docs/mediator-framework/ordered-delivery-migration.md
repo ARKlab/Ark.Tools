@@ -3,7 +3,8 @@
 This guide moves contracts of a running system to a participant with
 [ordered delivery](messaging-processing.md#keep-the-messages-of-one-key-in-order) on Azure
 Service Bus. First make sure that you need it. If each message carries the full state and a
-version, do not move it, because it does not need ordered delivery.
+version, do not move it, because it does not need ordered delivery
+([alternatives](contract-design-checklist.md#order-of-messages)).
 
 Do not change the queue, the topic or the contracts that are in use. Add new ones next to
 them, and remove the old ones later:
