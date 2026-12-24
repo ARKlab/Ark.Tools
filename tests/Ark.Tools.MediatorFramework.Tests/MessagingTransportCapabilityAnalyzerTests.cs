@@ -80,6 +80,19 @@ public sealed class MessagingTransportCapabilityAnalyzerTests
     }
 
     [TestMethod]
+    [DataRow("Action<MessagingTransportBuilder> unused = t => t{0};")]
+    [DataRow("void Unused(MessagingTransportBuilder t) => t{0};")]
+    [DataRow("Ignore(t => t{0});")]
+    public async Task CallbackThatNoBuilderReceivesIsNotASelection(string callback)
+    {
+        var composition = "services.ConfigureArkMessaging<EventNetwork>(m => m.Producer<Publisher>(p => {{ "
+            + callback
+            + " p.UseInMemoryTransport(); }}));";
+
+        (await _analyzeAsync(composition, ".UseStorageQueue(queues)").ConfigureAwait(false)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public async Task NetworkFromAnotherAssemblyIsRead()
     {
         using var assembly = new MemoryStream();
@@ -149,6 +162,8 @@ public sealed class MessagingTransportCapabilityAnalyzerTests
             public static class Host
             {
                 private static IMessagingTransport Wrap(IMessagingTransport inner) => inner;
+
+                private static void Ignore(Action<MessagingTransportBuilder> _) { }
 
                 public static void Compose(
                     IServiceCollection services,
