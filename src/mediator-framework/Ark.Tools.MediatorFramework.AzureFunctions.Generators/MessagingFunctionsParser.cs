@@ -26,7 +26,8 @@ internal readonly record struct MessagingSubscriptionSpec(string Topic, string N
 /// <param name="ContractTypeName">The fully qualified contract type.</param>
 /// <param name="Name">The logical topic name.</param>
 /// <param name="OwnerIdentity">The publishing participant identity.</param>
-internal readonly record struct MessagingTopicSpec(string ContractTypeName, string Name, string OwnerIdentity);
+/// <param name="Ordered">Whether the event has an ordering key and the network requires ordered delivery.</param>
+internal readonly record struct MessagingTopicSpec(string ContractTypeName, string Name, string OwnerIdentity, bool Ordered);
 
 /// <summary>A symbol-free reference to a messaging network declared by an assembly.</summary>
 /// <param name="AssemblyName">The name of the assembly declaring the network.</param>
@@ -92,6 +93,7 @@ internal static class MessagingFunctionsParser
     private const string _hostAttribute =
         "Ark.Tools.MediatorFramework.AzureFunctions.MessagingFunctionsHostAttribute";
     private const int _serviceBusBinding = 0;
+    private const int _orderedDelivery = 8;
     private const int _storageQueueBinding = 1;
 
     /// <summary>Reads the participant assembly names of the messaging hosts declared by an assembly attribute list.</summary>
@@ -486,6 +488,7 @@ internal static class MessagingFunctionsParser
         CancellationToken cancellationToken)
     {
         var topics = ImmutableArray.CreateBuilder<MessagingTopicSpec>();
+        var orderedNetwork = (ContractSymbols.NamedInt(networkAttribute, "Requires") & _orderedDelivery) != 0;
         foreach (var member in ContractSymbols.NamedTypes(networkAttribute, "Members"))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -499,7 +502,8 @@ internal static class MessagingFunctionsParser
                 topics.Add(new MessagingTopicSpec(
                     contract.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                     ownerIdentity + "-" + _contractName(contract),
-                    ownerIdentity));
+                    ownerIdentity,
+                    orderedNetwork && OrderingKeyReader._read(contract) is not null));
             }
         }
 

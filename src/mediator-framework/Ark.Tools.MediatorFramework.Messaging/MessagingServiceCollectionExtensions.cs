@@ -287,6 +287,9 @@ public static class MessagingServiceCollectionExtensions
                         participant.Identity)),
                     participant.KnownNetworkTopics,
                     participant.Network.ResourceLifecycle)
+                {
+                    OrderedDelivery = participant.OrderedDelivery
+                }
                 : null;
         return services._addArkMessagingParticipant(
             participant,

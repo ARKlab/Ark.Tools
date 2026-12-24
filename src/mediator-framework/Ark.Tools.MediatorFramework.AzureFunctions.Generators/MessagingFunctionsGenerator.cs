@@ -242,7 +242,7 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
         {
             source.AppendLine("                    new global::Ark.Tools.MediatorFramework.Messaging.MessagingTopicResource(")
                 .Append("                        \"").Append(_escape(topic.Name)).AppendLine("\",")
-                .Append("                        \"").Append(_escape(topic.OwnerIdentity)).AppendLine("\"),");
+                .Append("                        \"").Append(_escape(topic.OwnerIdentity)).AppendLine(topic.Ordered ? "\") { Ordered = true }," : "\"),");
         }
         source.AppendLine("                },")
             .AppendLine("                new global::Ark.Tools.MediatorFramework.Messaging.MessagingSubscriptionResource[]")

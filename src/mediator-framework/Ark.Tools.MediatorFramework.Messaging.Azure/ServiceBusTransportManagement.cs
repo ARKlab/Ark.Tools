@@ -10,6 +10,8 @@ namespace Ark.Tools.MediatorFramework.Messaging;
 public sealed class ServiceBusTransportManagement : IMessagingTransportManagement
 {
     private const string _ownerPrefix = "ark.tools.mediator-framework:";
+    // The longest window that the Service Bus emulator accepts. An operator can raise it later.
+    private static readonly TimeSpan _duplicateDetectionWindow = TimeSpan.FromMinutes(5);
 
     private readonly ServiceBusAdministrationClient _administration;
     private readonly ServiceBusMessagingOptions _options;
@@ -36,10 +38,36 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         string ownerIdentity,
         CancellationToken ctk)
     {
+        await EnsureQueueAsync(queue, maximumDeliveryCount, ownerIdentity, ordered: false, ctk).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// An ordered queue has sessions, duplicate detection and dead-lettering on message expiration. Service Bus fixes the
+    /// first two when it creates the queue.
+    /// </remarks>
+    /// <exception cref="MessagingCompositionException">
+    /// The queue is ordered and the options enable partitioning, or an existing queue has another fixed setting.
+    /// </exception>
+    public async Task EnsureQueueAsync(
+        string queue,
+        int maximumDeliveryCount,
+        string ownerIdentity,
+        bool ordered,
+        CancellationToken ctk)
+    {
         ArgumentException.ThrowIfNullOrEmpty(queue);
         queue = ServiceBusMessagingTransport.ToNativeEntityName(queue);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumDeliveryCount, 1);
         ArgumentException.ThrowIfNullOrEmpty(ownerIdentity);
+        if (ordered && _options.EnablePartitioning)
+        {
+            throw new MessagingCompositionException(
+                MessagingCompositionDiagnostic.TransportOptionsInvalid,
+                FormattableString.Invariant(
+                    $"Queue '{queue}' is ordered and the transport declares EnablePartitioning. Service Bus does not keep the order when it forwards to a partitioned queue."));
+        }
+
         var options = new CreateQueueOptions(queue)
         {
             MaxDeliveryCount = maximumDeliveryCount,
@@ -51,6 +79,15 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
             options.MaxSizeInMegabytes = (int)maxSize;
         if (_options.MaxMessageSizeInKilobytes is { } maxMessageSize)
             options.MaxMessageSizeInKilobytes = maxMessageSize;
+        if (ordered)
+        {
+            options.RequiresSession = true;
+            options.RequiresDuplicateDetection = true;
+            options.DuplicateDetectionHistoryTimeWindow = _duplicateDetectionWindow;
+            // Without it, one expired message drops every message of its session.
+            options.DeadLetteringOnMessageExpiration = true;
+        }
+
         try
         {
             _ = await _administration.CreateQueueAsync(options, ctk).ConfigureAwait(false);
@@ -61,7 +98,7 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
             await _reconcileExistingQueueAsync(
                 queue,
                 maximumDeliveryCount,
-                ownerIdentity,
+                ordered,
                 ctk).ConfigureAwait(false);
         }
     }
@@ -72,13 +109,36 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         string ownerIdentity,
         CancellationToken ctk)
     {
-        ArgumentException.ThrowIfNullOrEmpty(topic);
-        topic = ServiceBusMessagingTransport.ToNativeEntityName(topic);
-        ArgumentException.ThrowIfNullOrEmpty(ownerIdentity);
-        var options = new CreateTopicOptions(topic)
+        await EnsureTopicAsync(
+            new MessagingTopicResource(topic, ownerIdentity),
+            ownerIdentity,
+            orderedSubscriber: false,
+            ctk).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// An existing topic stays as it is, with one exception: the owner of an ordered topic turns on
+    /// <see cref="TopicProperties.SupportOrdering"/>.
+    /// </remarks>
+    /// <exception cref="MessagingCompositionException">
+    /// The participant is an ordered subscriber and the existing topic does not forward in order.
+    /// </exception>
+    public async Task EnsureTopicAsync(
+        MessagingTopicResource topic,
+        string participantIdentity,
+        bool orderedSubscriber,
+        CancellationToken ctk)
+    {
+        ArgumentNullException.ThrowIfNull(topic);
+        ArgumentException.ThrowIfNullOrEmpty(participantIdentity);
+        var name = ServiceBusMessagingTransport.ToNativeEntityName(topic.Name);
+        var options = new CreateTopicOptions(name)
         {
-            UserMetadata = _owner(ownerIdentity)
+            UserMetadata = _owner(topic.OwnerIdentity)
         };
+        if (topic.Ordered)
+            options.SupportOrdering = true;
         try
         {
             _ = await _administration.CreateTopicAsync(options, ctk).ConfigureAwait(false);
@@ -86,7 +146,34 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         catch (ServiceBusException ex)
             when (ex.Reason == ServiceBusFailureReason.MessagingEntityAlreadyExists)
         {
-            // Existing IaC, publisher, or subscriber-owned topics are intentionally unchanged.
+            // Existing IaC, publisher, or subscriber-owned topics are intentionally unchanged, except for the order.
+            var isOwner = string.Equals(topic.OwnerIdentity, participantIdentity, StringComparison.Ordinal);
+            if (topic.Ordered && (isOwner || orderedSubscriber))
+                await _reconcileOrderedTopicAsync(name, topic.OwnerIdentity, isOwner, orderedSubscriber, ctk).ConfigureAwait(false);
+        }
+    }
+
+    private async Task _reconcileOrderedTopicAsync(
+        string topic,
+        string ownerIdentity,
+        bool isOwner,
+        bool orderedSubscriber,
+        CancellationToken ctk)
+    {
+        var response = await _administration.GetTopicAsync(topic, ctk).ConfigureAwait(false);
+        var existing = response.Value;
+        if (isOwner && !existing.SupportOrdering && !existing.EnablePartitioning)
+        {
+            existing.SupportOrdering = true;
+            _ = await _administration.UpdateTopicAsync(existing, ctk).ConfigureAwait(false);
+        }
+
+        if (orderedSubscriber && (existing.EnablePartitioning || !existing.SupportOrdering))
+        {
+            throw new MessagingCompositionException(
+                MessagingCompositionDiagnostic.ImmutableEntitySettingMismatch,
+                FormattableString.Invariant(
+                    $"Topic '{topic}' does not forward in order (SupportOrdering={existing.SupportOrdering}, EnablePartitioning={existing.EnablePartitioning}). Start its owner '{ownerIdentity}' first, which turns on SupportOrdering, or recreate the topic if it is partitioned."));
         }
     }
 
@@ -208,12 +295,21 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
     private async Task _reconcileExistingQueueAsync(
         string queue,
         int maximumDeliveryCount,
-        string ownerIdentity,
+        bool ordered,
         CancellationToken ctk)
     {
         var response = await _administration.GetQueueAsync(queue, ctk).ConfigureAwait(false);
         var existing = response.Value;
-        if (existing.RequiresSession || existing.Status != EntityStatus.Active)
+        if (existing.RequiresSession != ordered || (ordered && !existing.RequiresDuplicateDetection))
+        {
+            var needed = ordered ? "needs sessions and duplicate detection for ordered delivery" : "is not ordered and cannot use sessions";
+            throw new MessagingCompositionException(
+                MessagingCompositionDiagnostic.ImmutableEntitySettingMismatch,
+                FormattableString.Invariant(
+                    $"Queue '{existing.Name}' has RequiresSession={existing.RequiresSession} and RequiresDuplicateDetection={existing.RequiresDuplicateDetection}, but the participant {needed}. Service Bus fixes these settings when the entity is created: declare a new participant next to the one that uses this queue."));
+        }
+
+        if (existing.Status != EntityStatus.Active)
         {
             throw new InvalidOperationException(
                 string.Format(
@@ -234,6 +330,12 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
         if (existing.MaxDeliveryCount != maximumDeliveryCount)
         {
             existing.MaxDeliveryCount = maximumDeliveryCount;
+            updated = true;
+        }
+
+        if (ordered && !existing.DeadLetteringOnMessageExpiration)
+        {
+            existing.DeadLetteringOnMessageExpiration = true;
             updated = true;
         }
 

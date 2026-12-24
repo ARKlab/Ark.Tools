@@ -372,6 +372,43 @@ public sealed class MessagingOrderingKeyGeneratorTests
         _surface(_ordered(contract), null, out _).Should().Contain("  ordering-key: OrderId\nEND");
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TopicOfAKeyedEventIsOrderedWhenTheNetworkRequiresIt(bool required)
+    {
+        var source = "using Ark.Tools.MediatorFramework.AzureFunctions;\n" + _prologue + $$"""
+            // host
+            [Event(Name = "keyed")] public sealed class OrderPlaced : ICommand<OrderPlaced> { {{_key}} }
+            [Event(Name = "plain")] public sealed class ShopOpened : ICommand<ShopOpened> { }
+            [MessagingParticipant(Identity = "shop", Serializers = new[] { SerializationProtocol.Json }, Publishes = new[] { typeof(OrderPlaced), typeof(ShopOpened) })]
+            public sealed partial class ShopParticipant { }
+            [MessagingParticipant(Identity = "audit", Serializers = new[] { SerializationProtocol.Json }, Subscribes = new[] { typeof(OrderPlaced), typeof(ShopOpened) })]
+            public sealed partial class AuditParticipant { }
+            [MessagingNetwork(
+                Members = new[] { typeof(ShopParticipant), typeof(AuditParticipant) },
+                Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.PubSub{{(required ? " | MessagingCapabilities.OrderedDelivery" : "")}})]
+            public sealed partial class OrdersNetwork { }
+            """;
+        var assembly = _load(source);
+        var functions = CSharpGeneratorDriver.Create(new MessagingFunctionsGenerator())
+            .RunGenerators(_compile("Ordering", source.Replace(
+                "// host",
+                "[assembly: MessagingFunctionsHost(typeof(AuditParticipant), MessagingFunctionsTriggerBinding.ServiceBus, ConnectionConfigurationKey = \"Orders\")]",
+                StringComparison.Ordinal)))
+            .GetRunResult();
+
+        foreach (var topics in new[] { _descriptor(assembly, "ShopParticipant").PublishedTopics, _descriptor(assembly, "AuditParticipant").SubscribedTopics })
+        {
+            topics.Single(static topic => topic.Name == "shop-keyed").Ordered.Should().Be(required);
+            topics.Single(static topic => topic.Name == "shop-plain").Ordered.Should().BeFalse();
+        }
+
+        var manifest = string.Join("\n", functions.GeneratedTrees.Select(static tree => tree.ToString())).Split("MessagingTopicResource(")[1..];
+        manifest.Should().HaveCount(2);
+        manifest.Select(static topic => topic.Contains("Ordered = true", StringComparison.Ordinal)).Should().Equal(required, false);
+    }
+
     private static string _topology(string member)
     {
         return _ordered("[Message] public sealed class PlaceOrder : ICommand<PlaceOrder> { " + member + "\n}");

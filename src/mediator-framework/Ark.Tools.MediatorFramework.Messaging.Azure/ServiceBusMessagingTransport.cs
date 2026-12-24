@@ -13,14 +13,17 @@ namespace Ark.Tools.MediatorFramework.Messaging;
 /// <summary>Azure Service Bus implementation of the messaging transport contract.</summary>
 [MessagingTransportCapabilities(_statedCapabilities)]
 public sealed class ServiceBusMessagingTransport :
-    IMessagingTransport,
+    IMessagingOrderedTransport,
     IMessagingBatchTransport,
     IMessagingMessageSource,
     IAsyncDisposable,
     IMessagingTransport<ServiceBusMessagingTransport>
 {
     internal const MessagingCapabilities _statedCapabilities =
-        MessagingCapabilities.SendReceive | MessagingCapabilities.PubSub | MessagingCapabilities.ScheduledSend;
+        MessagingCapabilities.SendReceive
+        | MessagingCapabilities.PubSub
+        | MessagingCapabilities.ScheduledSend
+        | MessagingCapabilities.OrderedDelivery;
 
     /// <summary>Gets the Service Bus standard-tier maximum complete payload size.</summary>
     public const long MaximumPayloadSizeBytes = 256 * 1024;
@@ -38,6 +41,7 @@ public sealed class ServiceBusMessagingTransport :
     private readonly int _receiveChannels;
     private readonly int _maximumReceiveBatchSize;
     private readonly TimeSpan? _lockDuration;
+    private readonly ConcurrentBag<ServiceBusOrderedSource> _orderedSources = [];
     private int _nextChannel;
 
     /// <summary>Creates the transport over an application-composed client.</summary>
@@ -92,21 +96,16 @@ public sealed class ServiceBusMessagingTransport :
     static long IMessagingTransport<ServiceBusMessagingTransport>.GetNativeHeaderSize(
         IReadOnlyDictionary<string, string> headers)
     {
-        ArgumentNullException.ThrowIfNull(headers);
-        var size = 0L;
-        checked
-        {
-            foreach (var pair in headers)
-                size += Encoding.UTF8.GetByteCount(pair.Key)
-                    + Encoding.UTF8.GetByteCount(pair.Value)
-                    + _amqpPropertyOverheadBytes;
-        }
-
-        return size;
+        return _measureHeaders(headers);
     }
 
     /// <inheritdoc />
     public long MeasureNativeHeaders(IReadOnlyDictionary<string, string> headers)
+    {
+        return _measureHeaders(headers);
+    }
+
+    private static long _measureHeaders(IReadOnlyDictionary<string, string> headers)
     {
         ArgumentNullException.ThrowIfNull(headers);
 
@@ -118,6 +117,14 @@ public sealed class ServiceBusMessagingTransport :
                 size += Encoding.UTF8.GetByteCount(pair.Key)
                     + Encoding.UTF8.GetByteCount(pair.Value)
                     + _amqpPropertyOverheadBytes;
+            }
+
+            // An ordered message carries these two values a second time, in its native fields.
+            if (headers.TryGetValue(MessagingHeaders.OrderingKey, out var key))
+            {
+                size += Encoding.UTF8.GetByteCount(key)
+                    + Encoding.UTF8.GetByteCount(headers.GetValueOrDefault(MessagingHeaders.MessageId, string.Empty))
+                    + (2 * _amqpPropertyOverheadBytes);
             }
         }
 
@@ -172,6 +179,8 @@ public sealed class ServiceBusMessagingTransport :
     /// The envelopes go in order into <see cref="ServiceBusMessageBatch"/>es of at most <see cref="MaximumPayloadSizeBytes"/>.
     /// A scheduled envelope travels in the same batch with <see cref="ServiceBusMessage.ScheduledEnqueueTime"/> set.
     /// An envelope that does not fit an empty batch is sent on its own, in order.
+    /// A batch holds one ordering key, because Service Bus can refuse a batch with several sessions. Different keys are
+    /// sent at the same time.
     /// </remarks>
     public async Task<IReadOnlyList<TimeSpan>> SendBatchAsync(
         string destination,
@@ -194,20 +203,35 @@ public sealed class ServiceBusMessagingTransport :
             static (entity, client) => client.CreateSender(entity),
             _client);
         var durations = new TimeSpan[messages.Count];
+        await Task.WhenAll(Enumerable.Range(0, messages.Count)
+            .GroupBy(index => messages[index].Headers.GetValueOrDefault(MessagingHeaders.OrderingKey), StringComparer.Ordinal)
+            .Select(async group => await _sendBatchesAsync(sender, messages, [.. group], durations, ctk).ConfigureAwait(false)))
+            .ConfigureAwait(false);
+        return durations;
+    }
+
+    /// <summary>Sends the messages at the given indexes in order, in as few batches as possible.</summary>
+    private static async Task _sendBatchesAsync(
+        ServiceBusSender sender,
+        IReadOnlyList<MessagingBatchEntry> messages,
+        int[] indexes,
+        TimeSpan[] durations,
+        CancellationToken ctk)
+    {
         var start = 0;
-        while (start < messages.Count)
+        while (start < indexes.Length)
         {
             // Premium links allow messages far above the 1 MB batch limit; the standard-tier size keeps every batch valid.
             using var batch = await sender.CreateMessageBatchAsync(_batchOptions, ctk).ConfigureAwait(false);
             var end = start;
-            while (end < messages.Count && batch.TryAddMessage(_toNativeMessage(messages[end])))
+            while (end < indexes.Length && batch.TryAddMessage(_toNativeMessage(messages[indexes[end]])))
                 end++;
             var stopwatch = Stopwatch.StartNew();
             if (end == start)
             {
                 // The batch envelope adds overhead, so a message a single send accepts can miss an empty batch: send it alone.
-                await sender.SendMessageAsync(_toNativeMessage(messages[start]), ctk).ConfigureAwait(false);
-                durations[start] = stopwatch.Elapsed;
+                await sender.SendMessageAsync(_toNativeMessage(messages[indexes[start]]), ctk).ConfigureAwait(false);
+                durations[indexes[start]] = stopwatch.Elapsed;
                 start++;
                 continue;
             }
@@ -215,11 +239,9 @@ public sealed class ServiceBusMessagingTransport :
             await sender.SendMessagesAsync(batch, ctk).ConfigureAwait(false);
             stopwatch.Stop();
             for (var i = start; i < end; i++)
-                durations[i] = stopwatch.Elapsed;
+                durations[indexes[i]] = stopwatch.Elapsed;
             start = end;
         }
-
-        return durations;
     }
 
     /// <summary>Gets the hard cap on a single receive, or <see cref="int.MaxValue"/> when uncapped.</summary>
@@ -309,8 +331,30 @@ public sealed class ServiceBusMessagingTransport :
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The queue must have sessions. The source takes one message of each session at a time and closes the session after
+    /// the settlement.
+    /// </remarks>
+    public IMessagingMessageSource CreateOrderedSource(string queue, TimeSpan maximumDeliveryDuration)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(queue);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumDeliveryDuration, TimeSpan.Zero);
+
+        var source = new ServiceBusOrderedSource(
+            () => _clients[(int)((uint)Interlocked.Increment(ref _nextChannel) % (uint)_clients.Count)],
+            ToNativeEntityName(queue),
+            maximumDeliveryDuration,
+            ReceiverCapabilities);
+        _orderedSources.Add(source);
+        return source;
+    }
+
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        foreach (var source in _orderedSources)
+            await source.DisposeAsync().ConfigureAwait(false);
+        _orderedSources.Clear();
         foreach (var channels in _receivers.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
             foreach (var receiver in channels.Value)
@@ -335,6 +379,11 @@ public sealed class ServiceBusMessagingTransport :
         var message = new ServiceBusMessage(body);
         foreach (var pair in headers)
             message.ApplicationProperties.Add(pair.Key, pair.Value);
+        if (headers.TryGetValue(MessagingHeaders.OrderingKey, out var key))
+        {
+            message.SessionId = key;
+            message.MessageId = headers.GetValueOrDefault(MessagingHeaders.MessageId);
+        }
 
         return message;
     }
@@ -357,7 +406,7 @@ public sealed class ServiceBusMessagingTransport :
                 "The completed Service Bus message exceeds the 256 KB standard-tier limit.");
     }
 
-    private sealed class ServiceBusLockedDelivery : IMessagingLockedDelivery
+    internal sealed class ServiceBusLockedDelivery : IMessagingLockedDelivery
     {
         private readonly ServiceBusReceiver _receiver;
         private readonly ServiceBusReceivedMessage _message;
@@ -421,7 +470,7 @@ public sealed class ServiceBusMessagingTransport :
                 ctk).ConfigureAwait(false);
         }
 
-        private async Task _callAsync(Func<CancellationToken, Task> call, CancellationToken ctk)
+        internal async Task _callAsync(Func<CancellationToken, Task> call, CancellationToken ctk)
         {
             try
             {

@@ -252,7 +252,8 @@ public sealed class MessagingTransportTests : MessagingTransportConformanceTests
         transport.Capabilities.Should().Be(
             MessagingCapabilities.SendReceive
             | MessagingCapabilities.PubSub
-            | MessagingCapabilities.ScheduledSend);
+            | MessagingCapabilities.ScheduledSend
+            | MessagingCapabilities.OrderedDelivery);
         transport.MaximumPayloadBytes.Should().Be(256 * 1024);
         transport.MeasureNativeHeaders(headers).Should().Be(2 + 3 + 8);
 

@@ -110,6 +110,31 @@ A custom transport supports order when it reports
 `MessagingCapabilities.OrderedDelivery` and implements `IMessagingOrderedTransport`. If
 a wrapper hides that interface, composition fails with `TransportHasNoOrderedSource`.
 
+On Azure Service Bus, each key is a session of the queue:
+
+- With a managed lifecycle, startup creates the queue with sessions, duplicate detection
+  (5 minutes) and dead-lettering of expired messages. Service Bus fixes the first two
+  when it creates the queue, so startup fails for an existing queue without them. Do not
+  change a participant that is in use. Add a new one with new contracts next to it.
+- The topic of an event with an ordering key gets `SupportOrdering`. Only the owner of the
+  topic turns it on for an existing topic, so start the owner first there.
+- Do not set `EnablePartitioning`. An ordered queue refuses it.
+- With the `External` lifecycle, set all of this in your infrastructure code. This is the
+  better choice in production, because the host then needs no `Manage` rights.
+- A repeated send that comes later than the duplicate detection window is delivered
+  again. You can raise the window of the queue, and startup keeps your value.
+- To replay a dead-lettered message, give it a new native `MessageId`. Service Bus accepts
+  a replay with the old one inside the window, and then drops it.
+
+A handler can also stop its process, for example with a stack overflow. The Service Bus
+source counts each start of a handler as one attempt, also when the process stops. After
+a stop, the process handles each message that was in progress alone, so the bad message
+loses its next attempts without the others and is then dead-lettered. The process stops
+once for each attempt. Alert on restarts, dead-letters and the age of the oldest message,
+and allow at least 3 attempts. On a queue that reached its size limit, the source cannot
+count a start, so alert on the size of the queue too. The source stores the start in the session state, so do
+not write the state of these sessions yourself.
+
 ### Pin the concurrency limit
 
 Set `AdaptiveConcurrency = false` when the correct concurrency is dictated from
@@ -307,7 +332,8 @@ instead of two numbers that drift apart.
 
 Partitioning is opt-in because it is not free: no cross-partition transactions or
 send-batches, `SessionId` becomes the partition key, and ordering and duplicate
-detection hold only within a partition. Turn it on for a queue that needs more
+detection hold only within a partition. A queue with
+[ordered delivery](#keep-the-messages-of-one-key-in-order) refuses it. Turn it on for a queue that needs more
 throughput than one partition can carry, and leave it off otherwise.
 
 Because Service Bus fixes partitioning when the entity is created, a declaration
