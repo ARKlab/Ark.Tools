@@ -187,8 +187,14 @@ public sealed class InMemoryOutbox
     {
         lock (_sync)
         {
-            var messages = new List<OutboxMessage>(messageCount);
-            foreach (var entry in _entries.Where(static entry => entry.Owner is null).Take(messageCount))
+            var available = _entries.Where(static entry => entry.Owner is null).Take(messageCount).ToList();
+            // Another context sends older messages that have an ordering key, so these ones wait.
+            if (available.Exists(static entry => entry.Message._hasOrderingKey)
+                && _entries.Exists(entry => entry.Owner is not null && entry.Owner != owner && entry.Message._hasOrderingKey))
+                return [];
+
+            var messages = new List<OutboxMessage>(available.Count);
+            foreach (var entry in available)
             {
                 entry.Owner = owner;
                 lockedMessageIds.Add(entry.Id);

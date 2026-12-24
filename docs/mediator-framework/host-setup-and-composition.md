@@ -462,6 +462,26 @@ services.AddArkMessagingOutboxProcessor(outboxContextFactory, batchSize: 10);
 `UseOutbox(contextFactory, batchSize)` registers the same processor from the
 participant's composition.
 
+You can run several instances of this process. They share the messages without an
+ordering key. For the messages of an ordered queue, one instance sends at a time, in the
+order of the outbox table, and another one takes over when it stops. This needs no
+setting. More instances then give availability and no extra throughput. A message without
+a key also waits when it is in the same batch as a message with a key.
+
+The processor of ordered messages waits for a message that an open transaction has
+written, and for a message without a key that another instance is sending. If
+the wait is longer than the SQL command timeout, the poll fails with an error, sends
+nothing and tries again later. Keep the transactions short, and do not read or clear the
+outbox after a send in the same transaction, because this can cause a deadlock.
+
+The lock is a SQL Server application lock of the database, so any user of that database
+can hold it. The other processors then see an empty outbox and report no error. Alert on
+the age of the oldest outbox message, which also shows a send that does not return.
+
+The contexts of `Ark.Tools.Outbox.SqlServer` and the in-memory outbox keep the order. An
+outbox context of your own that does not use them must keep it itself, or run with one
+processor. Nothing reports the difference.
+
 The registered `MessagingOutboxProcessor` is the single `IHostedService` for the
 reserved `outbox-processor` identity. It uses the existing
 `OutboxProcessorBase` bounded polling, SQL peek-lock, commit-after-acceptance,

@@ -141,6 +141,40 @@ public sealed partial class MessagingOutboxTests
     }
 
     [TestMethod]
+    public async Task KeyedMessagesWaitForTheKeyedMessagesOfAnotherContext()
+    {
+        var factory = new InMemoryOutboxContextFactory();
+        foreach (var id in new[] { "first", "second", "third" })
+            await _seedAsync(factory, _keyedHeaders(id), []).ConfigureAwait(false);
+        var active = await factory.CreateAsync().ConfigureAwait(false);
+        var waiting = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __waiting = waiting.ConfigureAwait(false);
+        await using (active.ConfigureAwait(false))
+        {
+            (await _peekAsync(active, 2).ConfigureAwait(false)).Should().Equal("first", "second");
+            (await _peekAsync(waiting, 2).ConfigureAwait(false)).Should().BeEmpty();
+            (await _peekAsync(active, 2).ConfigureAwait(false)).Should().Equal("third");
+        }
+
+        (await _peekAsync(waiting, 2).ConfigureAwait(false)).Should().Equal("first", "second");
+    }
+
+    [TestMethod]
+    public async Task MessagesWithoutAKeyDoNotWait()
+    {
+        var factory = new InMemoryOutboxContextFactory();
+        await _seedAsync(factory, _keyedHeaders("keyed"), []).ConfigureAwait(false);
+        await _seedAsync(factory, _outboxHeaders("plain"), []).ConfigureAwait(false);
+        var active = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __active = active.ConfigureAwait(false);
+        var other = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __other = other.ConfigureAwait(false);
+
+        (await _peekAsync(active, 1).ConfigureAwait(false)).Should().Equal("keyed");
+        (await _peekAsync(other, 1).ConfigureAwait(false)).Should().Equal("plain");
+    }
+
+    [TestMethod]
     public async Task ProcessorSendsDestinationsConcurrentlyAndKeepsOrderWithinEachDestination()
     {
         var factory = new InMemoryOutboxContextFactory();
@@ -445,6 +479,19 @@ public sealed partial class MessagingOutboxTests
         await context.SendAsync([new OutboxMessage { Headers = headers, Body = body }])
             .ConfigureAwait(false);
         await context.CommitAsync().ConfigureAwait(false);
+    }
+
+    private static Dictionary<string, string> _keyedHeaders(string id)
+    {
+        var headers = _outboxHeaders(id);
+        headers[MessagingHeaders.OrderingKey] = "key";
+        return headers;
+    }
+
+    private static async Task<IEnumerable<string>> _peekAsync(IOutboxAsyncContext context, int messageCount)
+    {
+        var messages = await context.PeekLockMessagesAsync(messageCount).ConfigureAwait(false);
+        return messages.Select(static message => message.Headers![MessagingHeaders.MessageId]);
     }
 
     private static async Task<int> _countAsync(IOutboxAsyncContextFactory factory)

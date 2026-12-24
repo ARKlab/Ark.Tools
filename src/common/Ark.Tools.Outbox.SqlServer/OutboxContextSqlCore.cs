@@ -53,19 +53,45 @@ internal abstract class OutboxContextSqlCore
                 ORDER BY [Ord]
                 ";
 
-            PeekLock = (int messageCount) => $@"
-                -- otel-query-label: outbox.peek-lock
+            string peekLock(int messageCount, string hints)
+            {
+                return $@"
                 ;WITH batch AS (
                     SELECT TOP ({messageCount}) *
                     FROM {full}
                     ORDER BY Id ASC)
                 DELETE FROM batch
-                WITH (READPAST, ROWLOCK, READCOMMITTEDLOCK)
+                WITH ({hints})
                 OUTPUT
                       DELETED.[Headers]
                     , DELETED.[Body]
                     , DELETED.[Id]
                 ";
+            }
+
+            PeekLock = (int messageCount) => $@"
+                -- otel-query-label: outbox.peek-lock
+                SAVE TRANSACTION ark_outbox_peek;{peekLock(messageCount, "READPAST, ROWLOCK, READCOMMITTEDLOCK")}";
+
+            // READPAST skips the rows of another processor or of an open transaction, so it can break the order. This
+            // statement gives the rows back and reads again as the only processor, without READPAST. The lock lasts as long
+            // as the transaction. -1 means that another processor has it: the outbox then looks empty.
+            PeekLockInOrder = (int messageCount) => $@"
+                -- otel-query-label: outbox.peek-lock
+                ROLLBACK TRANSACTION ark_outbox_peek;
+                DECLARE @resource nvarchar(255) = N'ark-tools-outbox:' + CONVERT(nvarchar(11), OBJECT_ID(N'{full.Replace("'", "''", StringComparison.Ordinal)}')), @result int;
+                EXEC @result = sys.sp_getapplock
+                      @Resource = @resource
+                    , @LockMode = 'Exclusive'
+                    , @LockOwner = 'Transaction'
+                    , @LockTimeout = 0;
+                IF @result IS NULL OR @result < -1
+                BEGIN
+                    DECLARE @message nvarchar(200) = CONCAT(N'The outbox processor lock failed with code ', @result, N'.');
+                    THROW 50000, @message, 1;
+                END
+                IF @result = -1
+                    RETURN;{peekLock(messageCount, "ROWLOCK, READCOMMITTEDLOCK")}";
 
             Count = $@"
                 SELECT COUNT(*) as [Count] 
@@ -99,6 +125,7 @@ internal abstract class OutboxContextSqlCore
 
         public Func<int, string> Insert { get; }
         public Func<int, string> PeekLock { get; }
+        public Func<int, string> PeekLockInOrder { get; }
         public string Count { get; }
         public string Clear { get; }
         public string CreateTable { get; }
@@ -124,7 +151,15 @@ internal abstract class OutboxContextSqlCore
 
     public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
     {
-        var cmd = new CommandDefinition(_statements.PeekLock(messageCount), transaction: _transaction, cancellationToken: ctk);
+        var messages = await _peekLockAsync(_statements.PeekLock(messageCount), ctk).ConfigureAwait(false);
+        return messages.Exists(static message => message._hasOrderingKey)
+            ? await _peekLockAsync(_statements.PeekLockInOrder(messageCount), ctk).ConfigureAwait(false)
+            : messages;
+    }
+
+    private async Task<List<OutboxMessage>> _peekLockAsync(string statement, CancellationToken ctk)
+    {
+        var cmd = new CommandDefinition(statement, transaction: _transaction, cancellationToken: ctk);
 
         var res = await _connection.QueryAsync<(string Headers, byte[] Body, long Id)>(cmd).ConfigureAwait(false);
 
