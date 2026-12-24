@@ -79,7 +79,7 @@ internal abstract class OutboxContextSqlCore
             PeekLockInOrder = (int messageCount) => $@"
                 -- otel-query-label: outbox.peek-lock
                 ROLLBACK TRANSACTION ark_outbox_peek;
-                DECLARE @resource nvarchar(255) = N'ark-tools-outbox:' + CONVERT(nvarchar(11), OBJECT_ID(@table)), @result int;
+                DECLARE @resource nvarchar(255) = N'ark-tools-outbox:' + CONVERT(nvarchar(11), OBJECT_ID(N'{full.Replace("'", "''", StringComparison.Ordinal)}')), @result int;
                 EXEC @result = sys.sp_getapplock
                       @Resource = @resource
                     , @LockMode = 'Exclusive'
@@ -92,7 +92,6 @@ internal abstract class OutboxContextSqlCore
                 END
                 IF @result = -1
                     RETURN;{peekLock(messageCount, "ROWLOCK, READCOMMITTEDLOCK")}";
-            Table = full;
 
             Count = $@"
                 SELECT COUNT(*) as [Count] 
@@ -127,7 +126,6 @@ internal abstract class OutboxContextSqlCore
         public Func<int, string> Insert { get; }
         public Func<int, string> PeekLock { get; }
         public Func<int, string> PeekLockInOrder { get; }
-        public string Table { get; }
         public string Count { get; }
         public string Clear { get; }
         public string CreateTable { get; }
@@ -153,15 +151,15 @@ internal abstract class OutboxContextSqlCore
 
     public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
     {
-        var messages = await _peekLockAsync(_statements.PeekLock(messageCount), null, ctk).ConfigureAwait(false);
+        var messages = await _peekLockAsync(_statements.PeekLock(messageCount), ctk).ConfigureAwait(false);
         return messages.Exists(static message => message._hasOrderingKey)
-            ? await _peekLockAsync(_statements.PeekLockInOrder(messageCount), new { table = _statements.Table }, ctk).ConfigureAwait(false)
+            ? await _peekLockAsync(_statements.PeekLockInOrder(messageCount), ctk).ConfigureAwait(false)
             : messages;
     }
 
-    private async Task<List<OutboxMessage>> _peekLockAsync(string statement, object? parameters, CancellationToken ctk)
+    private async Task<List<OutboxMessage>> _peekLockAsync(string statement, CancellationToken ctk)
     {
-        var cmd = new CommandDefinition(statement, parameters, transaction: _transaction, cancellationToken: ctk);
+        var cmd = new CommandDefinition(statement, transaction: _transaction, cancellationToken: ctk);
 
         var res = await _connection.QueryAsync<(string Headers, byte[] Body, long Id)>(cmd).ConfigureAwait(false);
 
