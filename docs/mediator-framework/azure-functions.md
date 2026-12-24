@@ -257,8 +257,8 @@ still check the value of the key. The in-memory transport and Azure Service Bus 
 the capability, Service Bus in a processor host and
 [in Azure Functions](#run-an-ordered-participant-in-functions). Storage Queues do not
 ([`ARKMSG030`](../analyzer-rules/ARKMSG030.md),
-[`ARKMF061`](../analyzer-rules/ARKMF061.md)). When messages go through the outbox, use
-[the processor of the network](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
+[`ARKMF061`](../analyzer-rules/ARKMF061.md)). The outbox
+[keeps the order too](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
 [Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)
 says what a handler can expect. Rebus hosts reject a network that requires the
 capability ([`ARKMF057`](../analyzer-rules/ARKMF057.md)).
