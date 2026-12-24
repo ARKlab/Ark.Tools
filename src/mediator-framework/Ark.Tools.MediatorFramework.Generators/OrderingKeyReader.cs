@@ -90,7 +90,10 @@ internal static class OrderingKeyReader
     // The places where Ark.Tools.Compliance.Analyzers looks for the classification of a property.
     private static List<ISymbol> _declarations(INamedTypeSymbol contract, IPropertySymbol property)
     {
-        var symbols = new List<ISymbol> { property.Type };
+        var symbols = new List<ISymbol>();
+        for (var keyType = property.Type; keyType is not null; keyType = keyType.BaseType)
+            symbols.Add(keyType);
+
         for (var type = contract; type is not null; type = type.BaseType)
         {
             symbols.Add(type);
