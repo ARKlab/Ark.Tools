@@ -108,7 +108,7 @@ own, and the outbox sends to both at the same time. The cancellation can reach t
 queue first. Changes that must stay in order together belong in one contract, for
 example one `OrderChanged` event with a status, or in messages sent to the queue.
 An ordered participant that receives from more than one destination gets a
-compile-time warning that names them.
+compile-time informational message that names them.
 
 4. A message that stops its process uses an attempt, like a message whose handler
    fails. After the last attempt it is dead-lettered without a call to the handler,
@@ -184,7 +184,7 @@ promises the four points in "What is guaranteed".
 | An ordered participant is in a network that does not require `OrderedDelivery` | Compile | `ARKMSG011`, the existing rule for undeclared capabilities |
 | A contract that an ordered participant processes or subscribes to has no ordering key | Compile | New rule |
 | A contract has several ordering keys, or one of an unsupported or classified type | Compile | New rule |
-| An ordered participant receives from more than one destination | Compile, warning | New rule |
+| An ordered participant receives from more than one destination | Compile, informational | New rule |
 | The retry policy of an ordered participant allows fewer than 2 attempts, or `Retry` is missing | Compile | `ARKMSG017`, the existing rule for retry policies |
 | The generator cannot read the number of attempts, for example from another assembly | Startup | The existing validation of the retry policy, with the higher minimum |
 | The transport selected in `ConfigureArkMessaging` lacks a required capability | Compile | New analyzer rule, see below |
