@@ -8,8 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- `Ark.Tools.MediatorFramework`: declarations for ordered delivery by key. Mark a property of a message or event with `[OrderingKey]`, set `OrderedDelivery = true` on the participant that needs order, and add `MessagingCapabilities.OrderedDelivery` to the network. The build checks the declarations ([`ARKMSG031`](docs/analyzer-rules/ARKMSG031.md), [`ARKMSG032`](docs/analyzer-rules/ARKMSG032.md), [`ARKMSG033`](docs/analyzer-rules/ARKMSG033.md)) and rejects them on Azure Functions hosts ([`ARKMF061`](docs/analyzer-rules/ARKMF061.md)) and Rebus hosts.
-- `Ark.Tools.MediatorFramework.Messaging`: ordered delivery by key with the in-memory transport. A participant with `OrderedDelivery = true` gets the messages of one key one at a time and in order, and different keys run in parallel. Other transports do not support the capability yet, so a host that uses it with them fails at startup. A custom transport can implement `IMessagingOrderedTransport` ([guide](docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order)).
+- `Ark.Tools.MediatorFramework`: ordered delivery by key. A participant with `OrderedDelivery = true` gets the messages of one key one at a time and in order, and different keys run in parallel. Mark the key property of the message or event with `[OrderingKey]`, and add `MessagingCapabilities.OrderedDelivery` to the network. The build checks the declarations ([`ARKMSG031`](docs/analyzer-rules/ARKMSG031.md), [`ARKMSG032`](docs/analyzer-rules/ARKMSG032.md), [`ARKMSG033`](docs/analyzer-rules/ARKMSG033.md)). It works with the in-memory transport and with your own transport that implements `IMessagingOrderedTransport`. Azure Functions and Rebus hosts do not support it ([guide](docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order)).
 
 ### Fixed
 
