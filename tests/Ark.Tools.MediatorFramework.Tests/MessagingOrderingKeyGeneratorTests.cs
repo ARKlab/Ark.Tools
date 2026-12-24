@@ -180,6 +180,30 @@ public sealed class MessagingOrderingKeyGeneratorTests
     }
 
     [TestMethod]
+    [DataRow("internal new string Id { get; set; } = \"hidden\";")]
+    [DataRow("internal new string Id = \"hidden\";")]
+    public void HiddenKeyIsReadFromItsOwnType(string member)
+    {
+        var registry = _registry(_ordered($$"""
+            public abstract class Order { [OrderingKey] public string Id { get; set; } = "key"; }
+            [Message] public sealed class PlaceOrder : Order, ICommand<PlaceOrder> { {{member}} }
+            """), out var assembly);
+
+        _orderingKey(registry, assembly, "PlaceOrder").Should().Be("key");
+    }
+
+    [TestMethod]
+    public void ConstructorParameterOfAnotherTypeDoesNotClassifyTheKey()
+    {
+        _run(_ordered("""
+            [Message] public sealed record PlaceOrder([property: OrderingKey] Guid Id) : ICommand<PlaceOrder>
+            {
+                public PlaceOrder([PersonalData] string Id) : this(Guid.Parse(Id)) { }
+            }
+            """)).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void MarkerOfAnInterfaceDoesNotApproveAComputedKey()
     {
         _run(_ordered("""
