@@ -27,6 +27,13 @@ public sealed class MessagingTransportCapabilityAnalyzerTests
             public static IMessagingContractRegistry Registry => throw new NotSupportedException();
         }
 
+        [MessagingNetwork(Requires = MessagingCapabilities.SendReceive)]
+        public sealed class QueueNetwork : IMessagingNetwork<QueueNetwork>
+        {
+            public static MessagingNetworkOptions CreateOptions() => throw new NotSupportedException();
+            public static IMessagingContractRegistry Registry => throw new NotSupportedException();
+        }
+
         public sealed class Publisher : IMessagingParticipant<Publisher>
         {
             public static MessagingParticipantDescriptor CreateDescriptor(
@@ -90,6 +97,18 @@ public sealed class MessagingTransportCapabilityAnalyzerTests
             + " p.UseInMemoryTransport(); }}));";
 
         (await _analyzeAsync(composition, ".UseStorageQueue(queues)").ConfigureAwait(false)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("QueueNetwork", "EventNetwork", 0)]
+    [DataRow("EventNetwork", "QueueNetwork", 1)]
+    public async Task CapturedBuilderSelectsForItsOwnNetwork(string outer, string inner, int expected)
+    {
+        var composition = $"services.ConfigureArkMessaging<{outer}>(m => m.Producer<Publisher>(captured => "
+            + $"services.ConfigureArkMessaging<{inner}>(n => n.Producer<Publisher>(p => {{{{ p.UseInMemoryTransport(); captured{{0}}; }}}}))));";
+
+        (await _analyzeAsync(composition, ".UseTransport(t => t.UseStorageQueue(queues))").ConfigureAwait(false))
+            .Should().HaveCount(expected);
     }
 
     [TestMethod]
