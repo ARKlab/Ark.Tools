@@ -239,7 +239,7 @@ contain an ordering key, the context rolls the peek back to a savepoint, takes a
 exclusive lock on the outbox table for the length of the transaction, and reads the
 rows again. If another processor has the lock, the poll returns no rows and the
 existing empty-poll wait applies. Several instances then give availability and no
-extra throughput. A peek without a key works as before.
+extra throughput. A peek that returns no key works as before.
 
 - Nothing in the public API, the table or the registration of the processor changes.
   `Ark.Tools.Outbox` only knows the name of the `amf1-ordering-key` header.
@@ -249,11 +249,14 @@ extra throughput. A peek without a key works as before.
   outbox. The resource name is made from a fixed prefix and the `OBJECT_ID` of the
   table, so two spellings of one table name give the same lock.
 - The peek under this lock does not use `READPAST`. It waits for locked rows, so the
-  rows leave in the order of their ID. A long application transaction then delays the
-  poll, up to the SQL command timeout.
-- The lock covers the whole table, so rows with different keys wait for each other. A
-  send that hangs holds the lock until the transport times out. Alert on the age of the
-  oldest outbox row.
+  rows leave in the order of their ID. A long application transaction, or another
+  processor that sends rows without a key, then delays the poll, up to the SQL command
+  timeout.
+- The lock covers the whole table, so rows with different keys wait for each other. Rows
+  without a key wait too when their batch contains a row with a key. A send
+  that hangs holds the lock until the transport times out. Alert on the age of the oldest
+  outbox row.
+- A batch with a key is read twice, because the first peek is rolled back.
 - The in-memory outbox follows the same rule. An outbox context that does not use one of
   these two gets no lock and no error, and so does a processor with an older
   `Ark.Tools.Outbox.SqlServer`. Such a table needs exactly one processor.

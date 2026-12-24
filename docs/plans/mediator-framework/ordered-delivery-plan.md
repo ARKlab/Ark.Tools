@@ -171,7 +171,7 @@ the Service Bus one.
   when another processor has the lock, so the existing empty-poll wait applies. Do not
   change the public API, the table or the registration.
 - [ ] **Result:** several instances run, one at a time sends the messages with a key, and
-  the others take over if it stops. Messages without a key are shared as before.
+  the others take over if it stops. Batches without a key are shared as before.
 - [ ] **Unit:** against SQL Server, several processors and rows of 5 keys: the sent
   order equals the row order. Write this test first, and see it fail with the lock
   disabled. Stop one processor and see the other drain the outbox. A busy lock sends
