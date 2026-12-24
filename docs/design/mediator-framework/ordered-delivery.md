@@ -234,38 +234,38 @@ Server, the first processor held rows 1 and 2 of a key while the second sent and
 committed rows 3 and 4. A row that its producer has not committed yet can be
 skipped in the same way.
 
-For a network that requires `OrderedDelivery`, a processor takes an exclusive
-lock on the outbox table for the length of its transaction, before it reads rows. If
-another processor has the lock, the poll returns no rows and the existing empty-poll
-wait applies. Several instances then give availability and no extra throughput.
+The SQL context therefore keeps the order inside its peek. When the rows of a peek
+contain an ordering key, the context rolls the peek back to a savepoint, takes an
+exclusive lock on the outbox table for the length of the transaction, and reads the
+rows again. If another processor has the lock, the poll returns no rows and the
+existing empty-poll wait applies. Several instances then give availability and no
+extra throughput. A peek without a key works as before.
 
+- Nothing in the public API, the table or the registration of the processor changes.
+  `Ark.Tools.Outbox` only knows the name of the `amf1-ordering-key` header.
 - The SQL Server lock is `sp_getapplock` with the transaction as owner and
   `@LockTimeout = 0`. Return code `-1` means that another processor has the lock.
-  Every other negative code, or a missing `OBJECT_ID`, throws, so that a wrong call
-  does not look like an empty outbox. The resource name is a parameter, made from a
-  fixed prefix and the `OBJECT_ID` of the table, so two spellings of one table name
-  give the same lock.
+  Every other negative code throws, so that a wrong call does not look like an empty
+  outbox. The resource name is made from a fixed prefix and the `OBJECT_ID` of the
+  table, so two spellings of one table name give the same lock.
 - The peek under this lock does not use `READPAST`. It waits for locked rows, so the
   rows leave in the order of their ID. A long application transaction then delays the
   poll, up to the SQL command timeout.
-- The lock covers the whole table, so queues that are not ordered wait too. A send
-  that hangs holds the lock until the transport times out. Alert on the age of the
+- The lock covers the whole table, so rows with different keys wait for each other. A
+  send that hangs holds the lock until the transport times out. Alert on the age of the
   oldest outbox row.
-- `UseOutbox` and `UseProcessor` read the need for the lock from the network. The
-  standalone `AddArkMessagingOutboxProcessor` gets a `<TNetwork>` overload.
-- Every processor of a table must use the lock if any network that writes to the
-  table is ordered. A host of another network then turns off its own processor and
-  leaves the sends to the `<TNetwork>` overload of the ordered network. A processor
-  that does not use the lock throws when a row has `amf1-ordering-key`, before it
-  sends anything. The ordered peek waits for the rows that this processor holds, so
-  the mistake is visible and does not change the order.
+- The in-memory outbox follows the same rule. An outbox context that does not use one of
+  these two gets no lock and no error, and so does a processor with an older
+  `Ark.Tools.Outbox.SqlServer`. Such a table needs exactly one processor.
+
+An optional context interface with an exclusive peek was rejected. Every wrapper of an
+outbox context had to implement it, and the registration had to name the network.
 
 Send all messages of a key through the outbox, or none of them. A direct send
 overtakes rows that still wait in the outbox.
 
-The processor also checks the capabilities of its transport at startup, because it sends
-without a participant. The in-memory transport, the outbox lock and the header must be in
-the same release: a processor without the lock throws on a row with a key.
+The in-memory transport, the outbox lock and the header must be in the same release: a
+processor without the lock can reorder the rows of a key.
 
 ### Receiving
 

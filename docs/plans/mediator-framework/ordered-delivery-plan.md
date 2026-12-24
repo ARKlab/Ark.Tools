@@ -15,7 +15,7 @@ the transport.
 | ORD-01 | Compile-time check of the capabilities of the selected transport | none | in review, #1369 |
 | ORD-02 | Ordering vocabulary, topology rules, and rejection on every host | none | in review, #1370 |
 | ORD-03 | Key header and in-memory ordered delivery | ORD-02 | in review, #1371 |
-| ORD-04 | One active outbox processor for ordered networks | ORD-02 | in review, #1372 |
+| ORD-04 | One active outbox processor for messages with a key | ORD-02 | in review, #1372 |
 | ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 | in review, #1373 |
 | ORD-06 | Azure Functions trigger | ORD-05 | in review, #1374 |
 | ORD-07 | Sample and migration guide | ORD-06 | in review, #1376 |
@@ -161,30 +161,22 @@ the Service Bus one.
   contract without a key. Fail on more than 5% lower throughput, or on any
   additional allocated byte for each send.
 
-## ORD-04 One active outbox processor for ordered networks
+## ORD-04 One active outbox processor for messages with a key
 
 - [ ] **Depends on:** ORD-02.
-- [ ] **Files:** `OutboxProcessorBase.cs` and a new optional context interface in
-  `Ark.Tools.Outbox`; `OutboxContextSqlCore.cs`, `AbstractSqlContextWithOutbox.cs`
-  and `AbstractSqlAsyncContextWithOutbox.cs`; `InMemoryOutboxContextFactory.cs`;
-  `MessagingOutboxProcessor.cs`; `MessagingServiceCollectionExtensions.cs`;
-  `FluentMessagingComposition.cs`.
-- [ ] **Change:** when the network requires ordered delivery, use one optional context
-  method that takes the exclusive lock and peeks without `READPAST`. It returns no
-  rows when another processor has the lock, so the existing empty-poll wait applies.
-  Add `AddArkMessagingOutboxProcessor<TNetwork>`. The first poll fails with a clear
-  error if the context has no such method. A processor without the lock throws when a
-  row has an ordering key.
-- [ ] **Result:** several instances run, one sends at a time, and the others take over
-  if it stops.
-- [ ] **Unit:** against SQL Server, two processors and 500 rows of 5 keys: the sent
+- [ ] **Files:** `OutboxMessage.cs` and `InMemoryOutboxContextFactory.cs` in
+  `Ark.Tools.Outbox`; `OutboxContextSqlCore.cs` in `Ark.Tools.Outbox.SqlServer`.
+- [ ] **Change:** when a peek returns a row with an ordering key, roll it back to a
+  savepoint, take the exclusive lock and peek again without `READPAST`. Return no rows
+  when another processor has the lock, so the existing empty-poll wait applies. Do not
+  change the public API, the table or the registration.
+- [ ] **Result:** several instances run, one at a time sends the messages with a key, and
+  the others take over if it stops. Messages without a key are shared as before.
+- [ ] **Unit:** against SQL Server, several processors and rows of 5 keys: the sent
   order equals the row order. Write this test first, and see it fail with the lock
   disabled. Stop one processor and see the other drain the outbox. A busy lock sends
-  nothing, and any other negative lock result is an error. A processor without the
-  lock throws on a keyed row and sends nothing, and a processor with the lock that
-  runs beside it keeps the order. An open transaction that holds the lowest row
-  delays the later rows of its key. Two processors of a network without the
-  capability still share the work.
+  nothing. An open transaction that holds the lowest row delays the later rows of its
+  key. Two processors still share rows without a key.
 - [ ] **Live:** start two `Web.OutboxProcessor` hosts of the sample on one database
   and send 200 messages. No two batches overlap in time, and each key is in order.
   Stop one host, send 200 more, and the other sends them.
@@ -296,8 +288,7 @@ the Service Bus one.
   `ArkApiSurface.txt`; a new guide in `docs/mediator-framework/`; the status of the
   design.
 - [ ] **Change:** a separate ordered network, participant and contract in the
-  sample, because the WebRebus hosts use the existing network. The outbox processor
-  that both networks share moves to the overload with the lock. Write the steps to
+  sample, because the WebRebus hosts use the existing network. Write the steps to
   move a running queue to ordered delivery, for the managed and the `External`
   lifecycle, and the replay of a dead-lettered message. The steps keep the rules in
   the design.
