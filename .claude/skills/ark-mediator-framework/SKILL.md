@@ -76,7 +76,8 @@ one. If the code or the request does not answer it, it is an `ASK` item with
 these alternatives:
 
 - A) No order (default): each message stands alone, the messages only add up, or
-  the handler reads the current state. Fastest, every transport.
+  the handler reads the current state. A handler that stores what it read also
+  compares its version in the same write, as in B. Fastest, every transport.
 - B) No order, with a version in the message: each message carries the full
   state. The handler skips an older one, and compares and writes in one step,
   for example `UPDATE ... WHERE Version < @Version`. Every transport.
@@ -85,24 +86,23 @@ these alternatives:
 
 Recommend A when nothing goes wrong or the handler can read the current state, B
 when the message can carry the full state (within the privacy rules, item 15),
-and C only when neither is possible. All of them still need a deduplication
-rule, because a message can arrive twice.
+and C only when neither is possible. A and C still need the deduplication key of
+item 7.
 
 C needs the `[OrderingKey]` attribute in the installed package. If it is not
-there, C needs an upgrade. Never skip older messages that are steps or changes.
-For C the brief also answers:
+there, C needs an upgrade. For C the brief also answers:
 
 - the participant: `[OrderingKey]` alone does nothing. The consumer participant
   sets `OrderedDelivery = true`, and the network lists
   `MessagingCapabilities.OrderedDelivery` in `Requires`
   ([setup](https://raw.githubusercontent.com/ARKlab/Ark.Tools/master/docs/mediator-framework/azure-functions.md#ordered-delivery-by-key)).
   Each contract of that participant then needs a key, so put the others in
-  another participant;
+  another participant, with its own host;
 - the key: the smallest entity whose messages depend on each other, never
   personal data or a secret;
-- the version: the sender increases it for each message of a key. A dead-letter
-  leaves a gap, and an old message can arrive again. State how the handler skips
-  an old message and what it does when a version is missing;
+- the version: it counts the messages of one key in one destination. The handler
+  skips a message that it already applied. A dead-letter leaves a gap: state how
+  the handler recovers, and never skip a step that it did not apply;
 - order between types: messages sent to one queue keep it. Two event types do
   not, even in the same queue. If you need it, send messages to one queue;
 - who serializes concurrent sends for one key;
