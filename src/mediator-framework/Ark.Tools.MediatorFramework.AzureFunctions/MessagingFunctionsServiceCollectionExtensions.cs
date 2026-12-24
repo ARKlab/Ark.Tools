@@ -155,6 +155,18 @@ internal static class MessagingFunctionsServiceCollectionExtensions
             }
         }
 
+        if (descriptor.OrderedDelivery)
+        {
+            var maximumDeliveryDuration = MessagingSettlement._getMaximumDeliveryDuration(descriptor.RetryPolicy);
+            services.AddSingleton(new ServiceBusOrderedFunctionsDispatcher(
+                maximumDeliveryDuration,
+                MessagingSettlement._getMaximumDeliveryCount(descriptor.RetryPolicy)));
+            services.AddSingleton<IHostedService>(serviceProvider => new OrderedFunctionsHostSettingsValidator(
+                manifest,
+                maximumDeliveryDuration,
+                serviceProvider.GetRequiredService<IConfiguration>()));
+        }
+
         services.AddSingleton(serviceProvider => new MessagingHeaderProcessor(
             serviceProvider.GetRequiredService<IMessagingCodecRegistry>(),
             descriptor.Network.NetworkIdentity));
@@ -232,7 +244,11 @@ internal static class MessagingFunctionsServiceCollectionExtensions
             manifest,
             transport,
             dataBus,
-            new ServiceBusTransportManagement(administration, serviceBusOptions),
+            new ServiceBusTransportManagement(administration, serviceBusOptions)
+            {
+                // The emulator accepts no more, and an ordered queue asks for more.
+                _deliveryCountLimit = _isEmulator(administrationConnection) ? 10 : int.MaxValue
+            },
             outbox: outbox);
         services.AddSingleton<IHostedService>(_ => new ServiceBusTransportLifetime(transport));
         return services;
@@ -422,6 +438,11 @@ internal static class MessagingFunctionsServiceCollectionExtensions
         return !string.IsNullOrWhiteSpace(connection) && _isConnectionString(connection)
             ? connection
             : null;
+    }
+
+    private static bool _isEmulator(string? connection)
+    {
+        return connection?.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private static bool _isConnectionString(string value)

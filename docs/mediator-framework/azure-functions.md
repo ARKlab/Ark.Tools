@@ -253,14 +253,15 @@ several destinations gets an informational message
 
 An ordering key does not change the delivery to participants without
 `OrderedDelivery`. In a network that requires the capability, `Send` and `Publish`
-still check the value of the key. The in-memory transport and Azure Service Bus in a
-processor host support the capability. Storage Queues do not
-([`ARKMSG030`](../analyzer-rules/ARKMSG030.md)). The outbox
+still check the value of the key. The in-memory transport and Azure Service Bus support
+the capability, Service Bus in a processor host and
+[in Azure Functions](#run-an-ordered-participant-in-functions). Storage Queues do not
+([`ARKMSG030`](../analyzer-rules/ARKMSG030.md),
+[`ARKMF061`](../analyzer-rules/ARKMF061.md)). The outbox
 [keeps the order too](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
 [Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)
-says what a handler can expect. At build time, Azure Functions hosts reject an
-ordered participant ([`ARKMF061`](../analyzer-rules/ARKMF061.md)), and Rebus hosts
-reject a network that requires it ([`ARKMF057`](../analyzer-rules/ARKMF057.md)).
+says what a handler can expect. Rebus hosts reject a network that requires the
+capability ([`ARKMF057`](../analyzer-rules/ARKMF057.md)).
 
 ### Accepting messaging API-surface changes
 
@@ -453,6 +454,82 @@ Service Bus transport conformance tests target the local emulator and create
 their fixed test queues during setup. The tests remove both queues during
 cleanup, matching the SQL Server and Azurite integration-test conventions.
 
+### Run an ordered participant in Functions
+
+A participant with [ordered delivery](#ordered-delivery-by-key) gets a Service Bus
+trigger with `IsSessionsEnabled = true`. The queue rules and the handler rules are the
+same as in a processor host
+([Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)).
+The Functions host owns the receive loop, so its settings must fit:
+
+```json
+{
+  "version": "2.0",
+  "functionTimeout": "00:30:00",
+  "extensions": {
+    "serviceBus": {
+      "maxConcurrentSessions": 16,
+      "maxAutoLockRenewalDuration": "00:30:00",
+      "sessionIdleTimeout": "00:00:05"
+    }
+  }
+}
+```
+
+```xml
+<ItemGroup>
+  <AdditionalFiles Include="host.json" />
+</ItemGroup>
+```
+
+- `AdditionalFiles` lets the build check the file
+  ([`ARKMF062`](../analyzer-rules/ARKMF062.md)). It rejects
+  `maxConcurrentCallsPerSession` above 1, `prefetchCount` above 0 and dynamic
+  concurrency ([`ARKMF063`](../analyzer-rules/ARKMF063.md)). Startup checks the
+  `AzureFunctionsJobHost__` environment settings, which override the file. It also
+  rejects `FUNCTIONS_WORKER_PROCESS_COUNT` above 1 and
+  `FUNCTIONS_WORKER_DYNAMIC_CONCURRENCY_ENABLED`, because the order needs one worker
+  process in each instance.
+- `functionTimeout` and `maxAutoLockRenewalDuration` must be at least two times the
+  longest delivery, or startup fails. The longest delivery is `MaximumHandlerDuration`
+  of the retry policy, or two times that with second-level retries, plus one minute. You
+  must set `functionTimeout`. The default of `maxAutoLockRenewalDuration` is 5 minutes.
+- `maxConcurrentSessions` is the number of keys that one instance handles at the same
+  time.
+- `sessionIdleTimeout` is how long the host holds a key without a message when the
+  framework could not release it. No other instance can handle that key during this
+  time. Set a short time. The default is 1 minute.
+
+The Functions host also uses native deliveries for messages that no handler gets, for
+example just after a worker process stopped. The framework therefore counts the handler
+starts in the session state, and dead-letters a message after `N` attempts, or `2N` with
+second-level retries, with the reason `MaxDeliveryCountExceeded`. The native limit of the
+queue and of its subscriptions is 1000. With `MessagingResourceLifecycle.External`, set
+`MaxDeliveryCount` to 1000 in the infrastructure code. With a lower value, Service Bus can
+dead-letter a message that has attempts left. The emulator accepts a limit of 10 at most,
+so startup uses 10 there, and a process that stops several times can cause such a
+dead-letter on the emulator.
+
+When a worker process stops, each message that had a handler in progress loses one
+attempt. The new process then handles each of these messages alone, so the bad message
+loses its next attempts without the others. The other keys of that instance wait during
+that time. The host stops after several worker stops in a short time, and the platform must start it
+again.
+
+When the queue is full, Service Bus refuses the session state. The queue still drains, but
+the native delivery count then limits the attempts, so a message can be dead-lettered with
+fewer than `N` handler starts, and its second-level handler possibly does not run.
+
+One case can break the order. If the framework cannot release a key and the worker process
+stops before the next call, a later message can come first. If each message carries the
+full state, compare a version and skip the older message. If messages carry changes, a
+skipped message is a lost change, so detect the missing version and recover, for example
+read the current state from the owner.
+
+A processor host counts native deliveries. Before you move an ordered participant between
+a processor host and Functions, stop the old host and wait until the queue is empty. Do
+not run both.
+
 ### Reconcile messaging resources
 
 `ArkGeneratedMessagingFunctions.Manifest.Resources` is the generated,
@@ -467,9 +544,10 @@ subscribed to by this participant, ensures forwarding subscriptions, and then
 removes obsolete subscriptions carrying this participant's framework ownership
 metadata. Subscription names equal the subscriber identity within each topic.
 The queue and subscriptions use the participant's native maximum delivery
-count (`N`, or `2N` with second-level retries). An existing queue with sessions,
-unless the participant has [ordered delivery](#ordered-delivery-by-key), and a disabled
-or otherwise incompatible entity fail startup with
+count (`N`, or `2N` with second-level retries). With
+[ordered delivery](#ordered-delivery-by-key) that count is 1000 and the framework counts
+the attempts. An existing queue with sessions, unless the participant has ordered
+delivery, and a disabled or otherwise incompatible entity fail startup with
 `MessagingResourceManagementException`, whose `Operation` and `Resource`
 properties identify the failed management call.
 

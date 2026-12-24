@@ -234,7 +234,7 @@ internal sealed class ServiceBusOrderedSource : IMessagingMessageSource, IAsyncD
             var state = await stateRead.ConfigureAwait(false);
             var message = await receive.ConfigureAwait(false);
             var record = StartRecord._read(state);
-            var suspect = message is not null && record?.SequenceNumber == message.SequenceNumber;
+            var suspect = message is not null && record is { _isRunning: true } last && last.SequenceNumber == message.SequenceNumber;
             if (suspect && record?.DeliveryCount == message!.DeliveryCount)
             {
                 // Service Bus did not count the last start. The abandon counts it, or dead-letters the message.
@@ -377,14 +377,31 @@ internal sealed class ServiceBusOrderedSource : IMessagingMessageSource, IAsyncD
     }
 }
 
-/// <summary>The start of a handler, stored in the session state until the message is settled.</summary>
+/// <summary>
+/// The last handler start of a key, stored in the session state until the message is settled. In Azure Functions it stays
+/// until the message leaves the queue.
+/// </summary>
 /// <param name="SequenceNumber">The sequence number of the message.</param>
-/// <param name="DeliveryCount">The delivery count of the message at the start.</param>
+/// <param name="DeliveryCount">
+/// The delivery count of the message at the start. In Azure Functions the number of attempts, negative after the handler ended.
+/// </param>
 [StructLayout(LayoutKind.Auto)]
 internal readonly record struct StartRecord(long SequenceNumber, int DeliveryCount)
 {
     private const byte _version = 1;
     private const int _length = 13;
+
+    /// <summary>Gets whether the handler started and did not end.</summary>
+    internal bool _isRunning => DeliveryCount > 0;
+
+    /// <summary>Gets the number of attempts that the message used in Azure Functions.</summary>
+    internal int _attempts => Math.Abs(DeliveryCount);
+
+    /// <summary>Creates the record of a message that stays in the queue after its handler ended.</summary>
+    internal static StartRecord _end(long sequenceNumber, int deliveryCount)
+    {
+        return new StartRecord(sequenceNumber, -deliveryCount);
+    }
 
     /// <summary>Reads a record, or returns <see langword="null"/> when there is none or this version cannot read it.</summary>
     internal static StartRecord? _read(BinaryData? state)

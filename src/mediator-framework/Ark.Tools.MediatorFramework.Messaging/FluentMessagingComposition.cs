@@ -769,11 +769,8 @@ public sealed class MessagingReceiverBuilder<TNetwork, TParticipant>
         if (!participant.OrderedDelivery)
             return (IMessagingMessageSource)transport;
 
-        // The last attempt runs both retry levels. The margin covers the payload download and the settlement.
-        var policy = participant.RetryPolicy;
-        var handlers = policy.MaximumHandlerDuration * (policy.SecondLevelRetriesEnabled ? 2 : 1);
         return ((IMessagingOrderedTransport)transport).CreateOrderedSource(
             participant.Identity,
-            handlers + TimeSpan.FromMinutes(1));
+            MessagingSettlement._getMaximumDeliveryDuration(participant.RetryPolicy));
     }
 }

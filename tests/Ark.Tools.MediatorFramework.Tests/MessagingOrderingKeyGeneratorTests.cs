@@ -307,19 +307,68 @@ public sealed class MessagingOrderingKeyGeneratorTests
     }
 
     [TestMethod]
-    [DataRow("ServiceBus")]
-    [DataRow("StorageQueue")]
-    public void FunctionsHostRejectsAnOrderedParticipant(string binding)
+    public void StorageQueueFunctionsHostRejectsAnOrderedParticipant()
     {
-        var source = "using Ark.Tools.MediatorFramework.AzureFunctions;\n" + _topology(_key).Replace(
-            "// host",
-            $"[assembly: MessagingFunctionsHost(typeof(OrdersParticipant), MessagingFunctionsTriggerBinding.{binding}, ConnectionConfigurationKey = \"Orders\")]",
-            StringComparison.Ordinal);
+        var source = _functionsHost("StorageQueue");
 
         _message(_run<MessagingFunctionsGenerator>(source).Should().ContainSingle(static diagnostic => diagnostic.Id == "ARKMF061").Subject)
-            .Should().Be("Participant 'OrdersParticipant' asks for ordered delivery, which the generated trigger does not support");
+            .Should().Be("Participant 'OrdersParticipant' asks for ordered delivery, which the Storage Queue trigger does not support");
         _run<MessagingFunctionsGenerator>(source.Replace("OrderedDelivery = true", "OrderedDelivery = false", StringComparison.Ordinal))
             .Should().NotContain(static diagnostic => diagnostic.Id == "ARKMF061");
+    }
+
+    [TestMethod]
+    public void OrderedFunctionsHostGetsASessionsTrigger()
+    {
+        var ordered = _functions(_functionsHost("ServiceBus"), """
+            {
+              // "functionTimeout": "00:01:00",
+              "functionTimeout": "01:00:00", /* "maxConcurrentCallsPerSession": 4 */
+              "extensions": {
+                "serviceBus": { "maxAutoLockRenewalDuration": "00:20:00", "maxConcurrentCallsPerSession": 1 },
+                "eventHubs": { "prefetchCount": 300 }
+              },
+              "concurrency": { "dynamicConcurrencyEnabled": false }
+            }
+            """);
+        var unordered = _functions(_functionsHost("ServiceBus").Replace("OrderedDelivery = true", "OrderedDelivery = false", StringComparison.Ordinal), null);
+
+        ordered.Diagnostics.Should().NotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var expected = _generated(unordered)
+            .Replace("            AutoCompleteMessages", "            IsSessionsEnabled = true,\n            AutoCompleteMessages", StringComparison.Ordinal)
+            .Replace(
+                "ServiceBusMessageActions messageActions,\n",
+                "ServiceBusMessageActions messageActions,\n        global::Microsoft.Azure.Functions.Worker.ServiceBusSessionMessageActions sessionActions,\n",
+                StringComparison.Ordinal)
+            .Replace("(message, messageActions, ", "(message, messageActions, sessionActions, ", StringComparison.Ordinal)
+            .Replace("MessagingResourceLifecycle)0),", "MessagingResourceLifecycle)0) { OrderedDelivery = true },", StringComparison.Ordinal)
+            .Replace(
+                "            null);\n",
+                "            null)\n        {\n            FunctionTimeout = global::System.TimeSpan.FromTicks(36000000000L),\n"
+                + "            MaximumAutoLockRenewalDuration = global::System.TimeSpan.FromTicks(12000000000L),\n        };\n",
+                StringComparison.Ordinal);
+        // The runtime counts the attempts, so the native limit is high.
+        const string count = "checked(new global::ThreeAttempts().MaximumDeliveryCount * (new global::ThreeAttempts().SecondLevelRetriesEnabled ? 2 : 1)),\n";
+        expected.Should().Contain(count);
+        expected = expected.Replace(count, "1000,\n", StringComparison.Ordinal);
+        _generated(ordered).Should().Be(expected);
+    }
+
+    [TestMethod]
+    [DataRow(null, "ARKMF062", "Add host.json to AdditionalFiles, because participant 'OrdersParticipant' asks for ordered delivery")]
+    [DataRow("""{"extensions":{"serviceBus":{"maxConcurrentCallsPerSession":2}}}""", "ARKMF063", "Set 'maxConcurrentCallsPerSession' in host.json to 1, because participant 'OrdersParticipant' asks for ordered delivery")]
+    [DataRow("""{"extensions":{"serviceBus":{"clientRetryOptions":{"maxRetries":3},"prefetchCount":10}}}""", "ARKMF063", "Set 'prefetchCount' in host.json to 0, because participant 'OrdersParticipant' asks for ordered delivery")]
+    [DataRow("""{"concurrency":{"DynamicConcurrencyEnabled":true}}""", "ARKMF063", "Set 'dynamicConcurrencyEnabled' in host.json to false, because participant 'OrdersParticipant' asks for ordered delivery")]
+    [DataRow("""{"functionTimeout":"soon"}""", "ARKMF063", "Set 'functionTimeout' in host.json to a time such as 00:30:00, because participant 'OrdersParticipant' asks for ordered delivery")]
+    public void OrderedFunctionsHostRejectsHostSettings(string? hostJson, string id, string message)
+    {
+        var diagnostic = _functions(_functionsHost("ServiceBus"), hostJson).Diagnostics
+            .Should().ContainSingle(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Subject;
+
+        diagnostic.Id.Should().Be(id);
+        _message(diagnostic).Should().Be(message);
+        _functions(_functionsHost("ServiceBus").Replace("OrderedDelivery = true", "OrderedDelivery = false", StringComparison.Ordinal), hostJson)
+            .Diagnostics.Should().NotContain(diagnostic => diagnostic.Id == id);
     }
 
     [TestMethod]
@@ -407,6 +456,28 @@ public sealed class MessagingOrderingKeyGeneratorTests
         var manifest = string.Join("\n", functions.GeneratedTrees.Select(static tree => tree.ToString())).Split("MessagingTopicResource(")[1..];
         manifest.Should().HaveCount(2);
         manifest.Select(static topic => topic.Contains("Ordered = true", StringComparison.Ordinal)).Should().Equal(required, false);
+    }
+
+    private static string _functionsHost(string binding)
+    {
+        return "using Ark.Tools.MediatorFramework.AzureFunctions;\n" + _topology(_key).Replace(
+            "// host",
+            $"[assembly: MessagingFunctionsHost(typeof(OrdersParticipant), MessagingFunctionsTriggerBinding.{binding}, ConnectionConfigurationKey = \"Orders\")]",
+            StringComparison.Ordinal);
+    }
+
+    private static GeneratorDriverRunResult _functions(string source, string? hostJson)
+    {
+        AdditionalText[] texts = hostJson is null ? [] : [new HostJson(hostJson)];
+        return CSharpGeneratorDriver.Create(new MessagingFunctionsGenerator())
+            .AddAdditionalTexts([.. texts])
+            .RunGenerators(_compile("Ordering", source))
+            .GetRunResult();
+    }
+
+    private static string _generated(GeneratorDriverRunResult result)
+    {
+        return result.GeneratedTrees.Should().ContainSingle().Subject.ToString().ReplaceLineEndings("\n");
     }
 
     private static string _topology(string member)
@@ -543,6 +614,16 @@ public sealed class MessagingOrderingKeyGeneratorTests
                 value = "true";
                 return key == "build_property.ArkApiSurfaceEnabled";
             }
+        }
+    }
+
+    private sealed class HostJson(string content) : AdditionalText
+    {
+        public override string Path => "host.json";
+
+        public override Microsoft.CodeAnalysis.Text.SourceText GetText(CancellationToken cancellationToken = default)
+        {
+            return Microsoft.CodeAnalysis.Text.SourceText.From(content);
         }
     }
 }

@@ -1,37 +1,38 @@
-# ARKMF061: Functions messaging trigger does not support ordered delivery
+# ARKMF061: Storage Queue trigger does not support ordered delivery
 
 - **Severity:** Error
 - **Component:** Mediator Framework
-- **Diagnostic message:** `Participant '{0}' asks for ordered delivery, which the generated trigger does not support`
+- **Diagnostic message:** `Participant '{0}' asks for ordered delivery, which the Storage Queue trigger does not support`
 
 ## What it checks
 
-A `[assembly: MessagingFunctionsHost]` names a participant with `OrderedDelivery = true`. The generated Azure Functions triggers do not keep the order of an ordering key, so the build fails instead of the order.
+A `[assembly: MessagingFunctionsHost]` binds a participant with `OrderedDelivery = true` to `MessagingFunctionsTriggerBinding.StorageQueue`. Storage Queues have no ordering key, so the trigger would handle messages of one key at the same time.
 
 ## How to fix it
 
-Run the participant in a processor host, or remove `OrderedDelivery` if its handlers do not need order.
+Use the Service Bus trigger, or remove `OrderedDelivery` if the handlers do not need order.
 
 ### Incorrect
 
 ```csharp
 [assembly: MessagingFunctionsHost(
     typeof(OrdersParticipant), // OrderedDelivery = true: ARKMF061
-    MessagingFunctionsTriggerBinding.ServiceBus,
+    MessagingFunctionsTriggerBinding.StorageQueue,
     ConnectionConfigurationKey = "Orders")]
 ```
 
 ### Correct
 
 ```csharp
-services.ConfigureArkMessaging<OrdersNetwork>(messaging => messaging
-    .Receiver<OrdersParticipant>(receiver => receiver
-        .UseTransport(transport => transport.Use(orderedTransport))));
+[assembly: MessagingFunctionsHost(
+    typeof(OrdersParticipant),
+    MessagingFunctionsTriggerBinding.ServiceBus,
+    ConnectionConfigurationKey = "Orders")]
 ```
 
 ## Suppression and configuration
 
-Do not suppress this rule: the trigger would handle messages of one key at the same time.
+Do not suppress this rule: the messages of one key would lose their order.
 
 ## Source
 

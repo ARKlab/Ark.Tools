@@ -20,11 +20,25 @@ internal sealed class ServiceBusMessagingLockedDelivery : IMessagingLockedDelive
     private readonly ServiceBusReceivedMessage _message;
     private readonly ServiceBusMessageActions _actions;
     private readonly IReadOnlyDictionary<string, string> _headers;
+    private readonly int _maximumAttempts;
 
+    /// <summary>Creates a delivery that Service Bus counts.</summary>
     public ServiceBusMessagingLockedDelivery(
         ServiceBusReceivedMessage message,
         ServiceBusMessageActions actions)
+        : this(message, actions, message.DeliveryCount, int.MaxValue)
     {
+    }
+
+    /// <summary>Creates a delivery that the framework counts. An abandon after the last attempt dead-letters the message.</summary>
+    internal ServiceBusMessagingLockedDelivery(
+        ServiceBusReceivedMessage message,
+        ServiceBusMessageActions actions,
+        int attempt,
+        int maximumAttempts)
+    {
+        DeliveryCount = attempt;
+        _maximumAttempts = maximumAttempts;
         _message = message ?? throw new ArgumentNullException(nameof(message));
         _actions = actions ?? throw new ArgumentNullException(nameof(actions));
         _headers = new ReadOnlyDictionary<string, string>(
@@ -38,7 +52,10 @@ internal sealed class ServiceBusMessagingLockedDelivery : IMessagingLockedDelive
 
     public ReadOnlySequence<byte> Payload => new(_message.Body.ToMemory());
 
-    public int DeliveryCount => _message.DeliveryCount;
+    public int DeliveryCount { get; }
+
+    /// <summary>Gets whether the settlement removed the message from the queue.</summary>
+    internal bool _isGone { get; private set; }
 
     public string DeliveryId => _message.MessageId;
 
@@ -52,10 +69,20 @@ internal sealed class ServiceBusMessagingLockedDelivery : IMessagingLockedDelive
     public async Task CompleteAsync(CancellationToken ctk)
     {
         await _actions.CompleteMessageAsync(_message, ctk).ConfigureAwait(false);
+        _isGone = true;
     }
 
     public async Task AbandonAsync(CancellationToken ctk)
     {
+        if (DeliveryCount >= _maximumAttempts)
+        {
+            await DeadLetterAsync(
+                "MaxDeliveryCountExceeded",
+                FormattableString.Invariant($"The message was not handled in {_maximumAttempts} attempts."),
+                ctk).ConfigureAwait(false);
+            return;
+        }
+
         await _actions.AbandonMessageAsync(
             _message,
             cancellationToken: ctk).ConfigureAwait(false);
@@ -71,6 +98,7 @@ internal sealed class ServiceBusMessagingLockedDelivery : IMessagingLockedDelive
             deadLetterReason: _bound(reason, _maximumDeadLetterReasonLength),
             deadLetterErrorDescription: _bound(description, _maximumDeadLetterDescriptionLength),
             cancellationToken: ctk).ConfigureAwait(false);
+        _isGone = true;
     }
 
     private static string _bound(string value, int maximumLength)

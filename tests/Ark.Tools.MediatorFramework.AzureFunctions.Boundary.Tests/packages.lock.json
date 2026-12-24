@@ -796,6 +796,15 @@
           "Microsoft.Azure.Functions.Worker.Extensions.Storage.Queues": "[5.5.6, )"
         }
       },
+      "ark.tools.mediatorframework.azurefunctions.boundary.orderedfunctions": {
+        "type": "Project",
+        "dependencies": {
+          "Ark.Tools.MediatorFramework": "[1.0.0, )",
+          "Ark.Tools.MediatorFramework.AzureFunctions": "[1.0.0, )",
+          "Ark.Tools.Solid": "[1.0.0, )",
+          "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus": "[5.24.0, )"
+        }
+      },
       "ark.tools.mediatorframework.azurefunctions.boundary.testhost": {
         "type": "Project",
         "dependencies": {

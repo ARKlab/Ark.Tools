@@ -225,6 +225,8 @@
     <Project Path="tests/Ark.Tools.Core.Interceptors.Tests/Ark.Tools.Core.Interceptors.Tests.csproj" />
     <Project Path="tests/Ark.Tools.Core.Reflection.Tests/Ark.Tools.Core.Reflection.Tests.csproj" />
     <Project Path="tests/Ark.Tools.MediatorFramework.Tests/Ark.Tools.MediatorFramework.Tests.csproj" />
+    <Project Path="tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedFunctions/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedFunctions.csproj" />
+    <Project Path="tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedTestHost/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.OrderedTestHost.csproj" />
     <Project Path="tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.TestHost/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.TestHost.csproj" />
     <Project Path="tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.Functions/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.Functions.csproj" />
     <Project Path="tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.Tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.Tests.csproj" />

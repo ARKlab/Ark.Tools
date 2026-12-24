@@ -483,6 +483,77 @@ public sealed class MessagingFunctionsCompositionTests
         act.Should().Throw<InvalidOperationException>().WithMessage("*outbox is already selected*");
     }
 
+    /// <summary>An ordered host starts only when the host settings keep the order.</summary>
+    /// <param name="setting">The environment setting under <c>AzureFunctionsJobHost</c>, or <see langword="null"/>.</param>
+    /// <param name="value">The value of the setting.</param>
+    /// <param name="secondLevelRetries">Whether one delivery can run the handler of one minute twice.</param>
+    /// <param name="error">A part of the expected error, or <see langword="null"/> when the host starts.</param>
+    [TestMethod]
+    [DataRow(null, null, false, null)]
+    [DataRow(null, null, true, "*Set 'maxAutoLockRenewalDuration' in host.json to at least 00:06:00*it is 00:05:00*")]
+    [DataRow("functionTimeout", "00:04:00", false, null)]
+    [DataRow("functionTimeout", "-1", false, null)]
+    [DataRow("functionTimeout", "00:03:59", false, "*Set 'functionTimeout'*it is 00:03:59*")]
+    [DataRow("functionTimeout", "soon", false, "*'AzureFunctionsJobHost:functionTimeout' is not a time: 'soon'*")]
+    [DataRow("extensions:serviceBus:maxAutoLockRenewalDuration", "00:03:59", false, "*Set 'maxAutoLockRenewalDuration' in host.json to at least 00:04:00*")]
+    [DataRow("extensions:serviceBus:maxAutoLockRenewalDuration", "00:06:00", true, "*Set 'functionTimeout' in host.json to at least 00:06:00*it is 00:05:00*")]
+    [DataRow("extensions:serviceBus:maxAutoLockRenewalDuration", "-00:00:00.0010000", false, null)]
+    [DataRow("extensions:serviceBus:maxConcurrentCallsPerSession", "2", false, "*Set 'AzureFunctionsJobHost:extensions:serviceBus:maxConcurrentCallsPerSession' to '1'*it is '2'*")]
+    [DataRow("extensions:serviceBus:maxConcurrentCallsPerSession", "1", false, null)]
+    [DataRow("extensions:serviceBus:prefetchCount", "10", false, "*Set 'AzureFunctionsJobHost:extensions:serviceBus:prefetchCount' to '0'*it is '10'*")]
+    [DataRow("FUNCTIONS_WORKER_PROCESS_COUNT", "2", false, "*Set 'FUNCTIONS_WORKER_PROCESS_COUNT' to '1'*it is '2'*")]
+    [DataRow("FUNCTIONS_WORKER_DYNAMIC_CONCURRENCY_ENABLED", "true", false, "*Set 'FUNCTIONS_WORKER_DYNAMIC_CONCURRENCY_ENABLED' to 'false'*it is 'true'*")]
+    [DataRow("concurrency:dynamicConcurrencyEnabled", "true", false, "*concurrency:dynamicConcurrencyEnabled' to 'false'*")]
+    public async Task OrderedFunctionsHostChecksTheHostSettings(string? setting, string? value, bool secondLevelRetries, string? error)
+    {
+        await using var provider = _composeOrdered(
+            new OrderedRetryPolicy(secondLevelRetries),
+            functionTimeout: TimeSpan.FromMinutes(5),
+            setting is null
+                ? []
+                : new() { [setting.StartsWith("FUNCTIONS_", StringComparison.Ordinal) ? setting : "AzureFunctionsJobHost:" + setting] = value });
+
+        var start = async () => await _startOrderedValidatorAsync(provider).ConfigureAwait(false);
+
+        if (error is null)
+            await start.Should().NotThrowAsync().ConfigureAwait(false);
+        else
+            await start.Should().ThrowAsync<InvalidOperationException>().WithMessage(error).ConfigureAwait(false);
+    }
+
+    /// <summary>Without a function timeout the platform default applies, which the framework does not know.</summary>
+    [TestMethod]
+    public async Task OrderedFunctionsHostNeedsAFunctionTimeout()
+    {
+        await using var provider = _composeOrdered(new OrderedRetryPolicy(false), functionTimeout: null, []);
+
+        var start = async () => await _startOrderedValidatorAsync(provider).ConfigureAwait(false);
+
+        await start.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("Participant 'composition' asks for ordered delivery*Set 'functionTimeout'*it is not set.")
+            .ConfigureAwait(false);
+    }
+
+    private static ServiceProvider _composeOrdered(
+        OrderedRetryPolicy policy,
+        TimeSpan? functionTimeout,
+        Dictionary<string, string?> settings)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(_configuration(settings));
+        services.AddArkMessagingFunctionsHost(
+            _manifest(MessagingFunctionsTriggerBinding.ServiceBus, _descriptor(receives: true, retryPolicy: policy, ordered: true), functionTimeout: functionTimeout),
+            _serviceBus(),
+            _dataBus());
+        return services.BuildServiceProvider();
+    }
+
+    private static async Task _startOrderedValidatorAsync(IServiceProvider provider)
+    {
+        await provider.GetServices<IHostedService>().OfType<OrderedFunctionsHostSettingsValidator>().Single()
+            .StartAsync(CancellationToken.None).ConfigureAwait(false);
+    }
+
     /// <summary>Composes a producer-only Functions participant over a Service Bus transport that is never contacted.</summary>
     private static ServiceProvider _composeFunctionsProducer(
         string? environment,
@@ -548,7 +619,8 @@ public sealed class MessagingFunctionsCompositionTests
     private static MessagingFunctionsManifest _manifest(
         MessagingFunctionsTriggerBinding binding,
         MessagingParticipantDescriptor? descriptor = null,
-        MessagingResourceManifest? resources = null)
+        MessagingResourceManifest? resources = null,
+        TimeSpan? functionTimeout = null)
     {
         descriptor ??= _descriptor(receives: true);
         return new MessagingFunctionsManifest(
@@ -570,13 +642,17 @@ public sealed class MessagingFunctionsCompositionTests
                 Array.Empty<MessagingTopicResource>(),
                 Array.Empty<MessagingSubscriptionResource>(),
                 Array.Empty<string>(),
-                MessagingResourceLifecycle.External));
+                MessagingResourceLifecycle.External))
+        {
+            FunctionTimeout = functionTimeout
+        };
     }
 
     private static MessagingParticipantDescriptor _descriptor(
         bool receives,
         IEnumerable<Type>? handlerServiceTypes = null,
-        IMessagingRetryPolicy? retryPolicy = null)
+        IMessagingRetryPolicy? retryPolicy = null,
+        bool ordered = false)
     {
         var network = new MessagingNetworkOptions(
             typeof(CompositionNetwork),
@@ -597,8 +673,11 @@ public sealed class MessagingFunctionsCompositionTests
             0,
             receives,
             receives ? _dispatchAsync : null,
-            dispatchFailed: null,
-            handlerServiceTypes);
+            dispatchFailed: ordered ? static async (_, _, _, _, _, _) => await Task.CompletedTask.ConfigureAwait(false) : null,
+            handlerServiceTypes)
+        {
+            OrderedDelivery = ordered
+        };
     }
 
     private static async Task _dispatchAsync(
@@ -618,6 +697,17 @@ public sealed class MessagingFunctionsCompositionTests
     private sealed record CompositionMessage;
 
     private sealed class CompositionConsumedMessage : ICommand<CompositionConsumedMessage>;
+
+    private sealed class OrderedRetryPolicy(bool secondLevelRetries) : IMessagingRetryPolicy
+    {
+        public int MaximumDeliveryCount => 3;
+
+        public bool SecondLevelRetriesEnabled => secondLevelRetries;
+
+        public TimeSpan MaximumHandlerDuration => TimeSpan.FromMinutes(1);
+
+        public TimeSpan RetryDelay => TimeSpan.Zero;
+    }
 
     private sealed class CompositionRetryPolicy : IMessagingRetryPolicy
     {

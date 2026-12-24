@@ -266,8 +266,7 @@ public static class MessagingServiceCollectionExtensions
     {
         var hasResources = participant.PublishedTopics.Count > 0 || participant.Receives;
         // Same count the Azure Functions generator emits: doubled when second-level retries are on.
-        var maximumDeliveryCount = checked(participant.RetryPolicy.MaximumDeliveryCount
-            * (participant.RetryPolicy.SecondLevelRetriesEnabled ? 2 : 1));
+        var maximumDeliveryCount = MessagingSettlement._getMaximumDeliveryCount(participant.RetryPolicy);
         // A participant may publish and subscribe to the same event: the manifest rejects duplicate topics.
         var topics = participant.PublishedTopics.Concat(participant.SubscribedTopics)
             .DistinctBy(static topic => topic.Name, StringComparer.Ordinal)

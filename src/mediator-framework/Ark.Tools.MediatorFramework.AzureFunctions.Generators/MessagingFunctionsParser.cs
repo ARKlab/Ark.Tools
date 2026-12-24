@@ -59,9 +59,12 @@ internal readonly record struct MessagingNetworkReference(
 /// <param name="Location">The host attribute location.</param>
 /// <param name="ParseDiagnostics">The diagnostics discovered before host.json validation.</param>
 /// <param name="TopologyDiagnostics">The diagnostics discovered after host.json validation.</param>
-/// <param name="ValidateHostJson">Whether Storage Queue host settings must be inspected.</param>
+/// <param name="ValidateHostJson">Whether the host settings must be inspected.</param>
 /// <param name="IsEmittable">Whether the host produces generated source.</param>
 /// <param name="SenderOnly">Whether the participant only publishes.</param>
+/// <param name="Ordered">Whether the trigger must keep the messages of one key in order.</param>
+/// <param name="FunctionTimeout">The timeout in <c>host.json</c> of an ordered host.</param>
+/// <param name="MaximumAutoLockRenewalDuration">The lock renewal limit in <c>host.json</c> of an ordered host.</param>
 internal readonly record struct MessagingHostSpec(
     string ParticipantTypeName,
     string ParticipantDisplayName,
@@ -85,7 +88,10 @@ internal readonly record struct MessagingHostSpec(
     EquatableArray<DiagnosticSpec> TopologyDiagnostics,
     bool ValidateHostJson,
     bool IsEmittable,
-    bool SenderOnly);
+    bool SenderOnly,
+    bool Ordered,
+    TimeSpan? FunctionTimeout = null,
+    TimeSpan? MaximumAutoLockRenewalDuration = null);
 
 /// <summary>Parses Azure Functions messaging hosts into symbol-free specifications.</summary>
 internal static class MessagingFunctionsParser
@@ -243,6 +249,7 @@ internal static class MessagingFunctionsParser
             EquatableArray<DiagnosticSpec>.Empty,
             false,
             false,
+            false,
             false);
 
         var participantAttribute = participant.GetAttributes().FirstOrDefault(static candidate =>
@@ -273,7 +280,8 @@ internal static class MessagingFunctionsParser
             return spec with { ParseDiagnostics = diagnostics.ToImmutable() };
         }
 
-        if (ContractSymbols.NamedBool(participantAttribute, "OrderedDelivery"))
+        var ordered = ContractSymbols.NamedBool(participantAttribute, "OrderedDelivery");
+        if (ordered && binding == _storageQueueBinding)
         {
             diagnostics.Add(_diagnostic(
                 MessagingFunctionsDiagnostics._orderedDeliveryNotSupported,
@@ -314,7 +322,7 @@ internal static class MessagingFunctionsParser
 
         var retryType = ContractSymbols.NamedType(participantAttribute, "Retry");
         var hasConsumers = !processes.IsDefaultOrEmpty || !subscribes.IsDefaultOrEmpty;
-        var validateHostJson = false;
+        var validateHostJson = ordered && hasConsumers;
         if (binding == _storageQueueBinding && hasConsumers)
         {
             if (retryType is null)
@@ -342,6 +350,7 @@ internal static class MessagingFunctionsParser
             ResourceLifecycleText = lifecycle.ToString(CultureInfo.InvariantCulture),
             ParseDiagnostics = diagnostics.ToImmutable(),
             ValidateHostJson = validateHostJson,
+            Ordered = ordered && hasConsumers,
         };
 
         var topology = ImmutableArray.CreateBuilder<DiagnosticSpec>();

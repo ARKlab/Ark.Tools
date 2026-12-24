@@ -202,6 +202,18 @@ public sealed class MessagingFunctionsManifest
     /// <summary>Gets the participant retry visibility delay.</summary>
     public TimeSpan RetryDelay { get; }
 
+    /// <summary>
+    /// Gets <c>functionTimeout</c> of <c>host.json</c>, or <see langword="null"/> when it is not set. The generator writes
+    /// it for a participant with ordered delivery only. A negative value means no limit.
+    /// </summary>
+    public TimeSpan? FunctionTimeout { get; init; }
+
+    /// <summary>
+    /// Gets <c>maxAutoLockRenewalDuration</c> of <c>host.json</c>, or <see langword="null"/> when it is not set. The
+    /// generator writes it for a participant with ordered delivery only. A negative value means no limit.
+    /// </summary>
+    public TimeSpan? MaximumAutoLockRenewalDuration { get; init; }
+
     /// <summary>Gets whether Storage Queue host-setting mismatches fail startup.</summary>
     public bool StrictStorageQueueHostSettings { get; }
 

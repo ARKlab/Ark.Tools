@@ -33,6 +33,9 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
     private const int _serviceBusBinding = 0;
     private const int _storageQueueBinding = 1;
 
+    /// <summary>The start of the Service Bus section, which has one level of sections of its own.</summary>
+    private const string _inServiceBus = "\"serviceBus\"\\s*:\\s*\\{(?:[^{}]|\\{[^{}]*\\})*?";
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -101,15 +104,19 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
                     .OrderBy(static content => content ?? string.Empty, StringComparer.Ordinal)
                     .ToImmutableArray()))
             .WithTrackingName(_specStage);
-        // The emitted source reads no locations, diagnostics or host.json, so an edit that only shifts lines leaves the
-        // emission input unchanged.
+        // The emitted source reads no locations or diagnostics, and only two settings of host.json for an ordered host,
+        // so an edit that only shifts lines leaves the emission input unchanged.
         var output = specs
             .Select(static (spec, _) => new MessagingFunctionsAggregateSpec(
-                spec.Hosts.Values.Select(static host => host with
+                spec.Hosts.Values.Select(host => host with
                 {
                     Location = null,
                     ParseDiagnostics = EquatableArray<DiagnosticSpec>.Empty,
                     TopologyDiagnostics = EquatableArray<DiagnosticSpec>.Empty,
+                    FunctionTimeout = host.Ordered ? _readDuration(spec.HostJson.Values, "functionTimeout") : null,
+                    MaximumAutoLockRenewalDuration = host.Ordered
+                        ? _readDuration(spec.HostJson.Values, "maxAutoLockRenewalDuration")
+                        : null,
                 }).ToImmutableArray(),
                 EquatableArray<string?>.Empty))
             .WithTrackingName(_outputStage);
@@ -180,7 +187,7 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
         _emitManifest(source, host);
 
         if (!host.SenderOnly)
-            _emitTrigger(source, host.Binding, host.Identity, host.Connection);
+            _emitTrigger(source, host.Binding, host.Identity, host.Connection, host.Ordered);
 
         source.AppendLine("}");
         context.AddSource("ArkGeneratedMessagingFunctions.g.cs", source._toGeneratedSource());
@@ -202,7 +209,7 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
             .Append("            \"").Append(_escape(_nativeName(host.Identity, host.Binding))).AppendLine("\",")
             .Append("            \"").Append(_escape(host.Connection)).AppendLine("\",");
 
-        _emitMaximumDeliveryCount(source, retryType, "            ", appendComma: true);
+        _emitMaximumDeliveryCount(source, retryType, host.Ordered, "            ", appendComma: true);
         source.AppendLine();
         source.Append(retryType is null
                 ? "            global::System.TimeSpan.FromMinutes(5),"
@@ -234,7 +241,7 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
             .Append("                \"").Append(_escape(host.Identity)).AppendLine("\",")
             .Append("                ").Append(host.HasIdentityQueue ? "\"" + _escape(host.Identity) + "\"" : "null")
             .AppendLine(",");
-        _emitMaximumDeliveryCount(source, retryType, "                ", appendComma: true);
+        _emitMaximumDeliveryCount(source, retryType, host.Ordered, "                ", appendComma: true);
         source.AppendLine()
             .AppendLine("                new global::Ark.Tools.MediatorFramework.Messaging.MessagingTopicResource[]")
             .AppendLine("                {");
@@ -253,7 +260,7 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
                 .Append("                        \"").Append(_escape(subscription.Topic)).AppendLine("\",")
                 .Append("                        \"").Append(_escape(subscription.Name)).AppendLine("\",")
                 .Append("                        \"").Append(_escape(subscription.ForwardToQueue)).AppendLine("\",");
-            _emitMaximumDeliveryCount(source, retryType, "                        ", appendComma: true);
+            _emitMaximumDeliveryCount(source, retryType, host.Ordered, "                        ", appendComma: true);
             source.AppendLine()
                 .Append("                        \"").Append(_escape(host.Identity)).AppendLine("\"),");
         }
@@ -264,23 +271,50 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
             source.Append("                    \"").Append(_escape(topic.Name)).AppendLine("\",");
         source.AppendLine("                },")
             .Append("                (global::Ark.Tools.MediatorFramework.MessagingResourceLifecycle)")
-            .Append(host.ResourceLifecycleText).AppendLine("),")
+            .Append(host.ResourceLifecycleText).AppendLine(host.Ordered ? ") { OrderedDelivery = true }," : "),")
             .Append("            ")
             .Append(host.ManagedIdentityConfigurationKey is null
                 ? "null"
-                : "\"" + _escape(host.ManagedIdentityConfigurationKey) + "\"")
-            .AppendLine(");")
-            .AppendLine();
+                : "\"" + _escape(host.ManagedIdentityConfigurationKey) + "\"");
+        if (host.Ordered)
+        {
+            source.AppendLine(")")
+                .AppendLine("        {");
+            _emitDuration(source, "FunctionTimeout", host.FunctionTimeout);
+            _emitDuration(source, "MaximumAutoLockRenewalDuration", host.MaximumAutoLockRenewalDuration);
+            source.AppendLine("        };");
+        }
+        else
+        {
+            source.AppendLine(");");
+        }
+
+        source.AppendLine();
+    }
+
+    private static void _emitDuration(StringBuilder source, string property, TimeSpan? value)
+    {
+        if (value is { } duration)
+        {
+            source.Append("            ").Append(property).Append(" = global::System.TimeSpan.FromTicks(")
+                .Append(duration.Ticks.ToString(CultureInfo.InvariantCulture)).AppendLine("L),");
+        }
     }
 
     private static void _emitMaximumDeliveryCount(
         StringBuilder source,
         string? retryTypeName,
+        bool ordered,
         string indentation,
         bool appendComma)
     {
         source.Append(indentation);
-        if (retryTypeName is null)
+        if (ordered)
+        {
+            // The Functions host also uses native deliveries without a handler run, so the runtime counts the attempts.
+            source.Append("1000");
+        }
+        else if (retryTypeName is null)
         {
             source.Append('1');
         }
@@ -307,7 +341,8 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
         StringBuilder source,
         int binding,
         string identity,
-        string connection)
+        string connection,
+        bool ordered)
     {
         var methodName = _functionName(identity);
         var nativeIdentity = _nativeName(identity, binding == _storageQueueBinding ? 63 : 260,
@@ -323,14 +358,19 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
             source.AppendLine("        [global::Microsoft.Azure.Functions.Worker.ServiceBusTrigger(")
                 .Append("            \"").Append(_escape(nativeIdentity)).AppendLine("\",")
                 .Append("            Connection = \"").Append(_escape(connection)).AppendLine("\",")
-                .AppendLine("            AutoCompleteMessages = false)]")
+                .AppendLine(ordered
+                    ? "            IsSessionsEnabled = true,\n            AutoCompleteMessages = false)]"
+                    : "            AutoCompleteMessages = false)]")
                 .AppendLine("        global::Azure.Messaging.ServiceBus.ServiceBusReceivedMessage message,")
-                .AppendLine("        global::Microsoft.Azure.Functions.Worker.ServiceBusMessageActions messageActions,")
-                .AppendLine("        global::Microsoft.Azure.Functions.Worker.FunctionContext functionContext,")
+                .AppendLine("        global::Microsoft.Azure.Functions.Worker.ServiceBusMessageActions messageActions,");
+            if (ordered)
+                source.AppendLine("        global::Microsoft.Azure.Functions.Worker.ServiceBusSessionMessageActions sessionActions,");
+            source.AppendLine("        global::Microsoft.Azure.Functions.Worker.FunctionContext functionContext,")
                 .AppendLine("        global::System.Threading.CancellationToken cancellationToken)")
                 .AppendLine("    {")
                 .AppendLine("        await global::Ark.Tools.MediatorFramework.AzureFunctions.MessagingFunctionsDispatcher")
-                .AppendLine("            .DispatchAsync(message, messageActions, functionContext, cancellationToken)")
+                .Append("            .DispatchAsync(message, messageActions, ").Append(ordered ? "sessionActions, " : string.Empty)
+                .AppendLine("functionContext, cancellationToken)")
                 .AppendLine("            .ConfigureAwait(false);")
                 .AppendLine("    }");
             return;
@@ -357,6 +397,12 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
     {
         var location = LocationSpec._toLocation(host.Location);
         var content = hostJson.FirstOrDefault(static value => value is not null);
+        if (host.Ordered)
+        {
+            _validateOrderedHostJson(context, host, content, location);
+            return;
+        }
+
         if (content is null)
         {
             context.ReportDiagnostic(Diagnostic.Create(MessagingFunctionsDiagnostics._hostJsonNotInspectable, location));
@@ -396,6 +442,83 @@ public sealed class MessagingFunctionsGenerator : IIncrementalGenerator
                 MessagingFunctionsDiagnostics._invalidVisibilityTimeout,
                 location));
         }
+    }
+
+    private static void _validateOrderedHostJson(
+        SourceProductionContext context,
+        in MessagingHostSpec host,
+        string? content,
+        Location location)
+    {
+        if (content is null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                MessagingFunctionsDiagnostics._orderedHostJsonMissing,
+                location,
+                host.ParticipantDisplayName));
+            return;
+        }
+
+        if (_readSetting(content, "maxConcurrentCallsPerSession") is { } calls && !string.Equals(calls, "1", StringComparison.Ordinal))
+            _reportOrderedSetting(context, host, location, "maxConcurrentCallsPerSession", "1");
+        if (_readSetting(content, "prefetchCount", _inServiceBus) is { } prefetch && !string.Equals(prefetch, "0", StringComparison.Ordinal))
+            _reportOrderedSetting(context, host, location, "prefetchCount", "0");
+        if (_readSetting(content, "dynamicConcurrencyEnabled") is { } dynamic && !string.Equals(dynamic, "false", StringComparison.OrdinalIgnoreCase))
+            _reportOrderedSetting(context, host, location, "dynamicConcurrencyEnabled", "false");
+        foreach (var name in new[] { "functionTimeout", "maxAutoLockRenewalDuration" })
+        {
+            if (_readSetting(content, name) is { } value && _parseDuration(value) is null)
+                _reportOrderedSetting(context, host, location, name, "a time such as 00:30:00");
+        }
+    }
+
+    private static void _reportOrderedSetting(
+        SourceProductionContext context,
+        in MessagingHostSpec host,
+        Location location,
+        string setting,
+        string required)
+    {
+        context.ReportDiagnostic(Diagnostic.Create(
+            MessagingFunctionsDiagnostics._orderedHostJsonSetting,
+            location,
+            setting,
+            required,
+            host.ParticipantDisplayName));
+    }
+
+    private static TimeSpan? _readDuration(ImmutableArray<string?> hostJson, string name)
+    {
+        return hostJson.FirstOrDefault(static value => value is not null) is { } content
+            && _readSetting(content, name) is { } value
+            ? _parseDuration(value)
+            : null;
+    }
+
+    private static TimeSpan? _parseDuration(string value)
+    {
+        return TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var duration) ? duration : null;
+    }
+
+    /// <summary>
+    /// Reads a scalar setting of <c>host.json</c>. A name that occurs in more than one place of that file needs the
+    /// pattern of the text before it.
+    /// </summary>
+    private static string? _readSetting(string content, string name, string before = "")
+    {
+        // The host accepts comments, and a setting in a comment is not set.
+        var active = Regex.Replace(
+            content,
+            "(?<text>\"(?:[^\"\\\\]|\\\\.)*\")|//[^\n]*|/\\*.*?\\*/",
+            "${text}",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
+        var match = Regex.Match(
+            active,
+            before + "\"" + name + "\"\\s*:\\s*(?:\"(?<value>[^\"]*)\"|(?<value>[^\\s,}]+))",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
+        return match.Success ? match.Groups["value"].Value : null;
     }
 
     private static bool _regexIsMatch(string value, string pattern)

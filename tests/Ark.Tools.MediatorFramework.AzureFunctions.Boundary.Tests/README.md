@@ -6,6 +6,10 @@ waits for the generated anonymous `/healthCheck` function, and stops the complet
 process tree after each test run. It is intentionally separate from the solution's
 in-process tests because it requires the pinned `func` executable.
 
+`OrderedFunctionsTests` also starts the ordered host. It needs the Service Bus
+emulator and Azurite of the repository `docker-compose.yml`, creates its queues
+and removes them.
+
 ```bash
 dotnet build Ark.Tools.slnx --configuration Debug
 dotnet test tests/Ark.Tools.MediatorFramework.AzureFunctions.Boundary.Tests \

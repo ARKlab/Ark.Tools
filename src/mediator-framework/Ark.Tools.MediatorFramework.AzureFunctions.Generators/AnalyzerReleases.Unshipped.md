@@ -5,4 +5,6 @@
 
 Rule ID | Category | Severity | Notes
 ---------|----------|----------|-------
-ARKMF061 | Ark.Tools.MediatorFramework | Error | Functions messaging trigger does not support ordered delivery
+ARKMF061 | Ark.Tools.MediatorFramework | Error | Storage Queue trigger does not support ordered delivery
+ARKMF062 | Ark.Tools.MediatorFramework | Error | Ordered Functions host needs an inspectable host.json
+ARKMF063 | Ark.Tools.MediatorFramework | Error | Functions host setting breaks ordered delivery
