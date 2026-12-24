@@ -99,6 +99,10 @@
                           OutputItemType="Analyzer"
                           ReferenceOutputAssembly="false"
                           Condition="'%(_ArkToolsToReplace.Identity)' == 'Ark.Tools.MediatorFramework.AzureFunctions'" />
+        <ProjectReference Include="$(ArkToolsSourceRoot)mediator-framework\Ark.Tools.MediatorFramework.Messaging.Analyzers\Ark.Tools.MediatorFramework.Messaging.Analyzers.csproj"
+                          OutputItemType="Analyzer"
+                          ReferenceOutputAssembly="false"
+                          Condition="'%(_ArkToolsToReplace.Identity)' == 'Ark.Tools.MediatorFramework.Messaging' Or '%(_ArkToolsToReplace.Identity)' == 'Ark.Tools.MediatorFramework.Messaging.Azure'" />
         <ProjectReference Include="$(ArkToolsSourceRoot)mediator-framework\Ark.Tools.MediatorFramework.ApiSurface.Generators\Ark.Tools.MediatorFramework.ApiSurface.Generators.csproj"
                           OutputItemType="Analyzer"
                           ReferenceOutputAssembly="false"

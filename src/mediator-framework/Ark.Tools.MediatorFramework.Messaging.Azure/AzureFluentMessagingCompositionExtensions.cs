@@ -20,6 +20,7 @@ public static class AzureFluentMessagingCompositionExtensions
     /// against, so declaring it here keeps provisioning and processing reading the same number.
     /// </param>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(ServiceBusMessagingTransport._statedCapabilities)]
     public static MessagingTransportBuilder UseServiceBus(
         this MessagingTransportBuilder builder,
         ServiceBusClient client,
@@ -40,6 +41,7 @@ public static class AzureFluentMessagingCompositionExtensions
     /// <param name="builder">The transport builder.</param>
     /// <param name="client">The configured Queue Storage service client.</param>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(StorageQueueMessagingTransport._statedCapabilities)]
     public static MessagingTransportBuilder UseStorageQueue(
         this MessagingTransportBuilder builder,
         QueueServiceClient client)
