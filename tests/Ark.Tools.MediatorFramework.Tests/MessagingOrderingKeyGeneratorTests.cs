@@ -252,7 +252,7 @@ public sealed class MessagingOrderingKeyGeneratorTests
     }
 
     [TestMethod]
-    public void OrderedParticipantWithSeveralDestinationsIsWarned()
+    public void OrderedParticipantWithSeveralDestinationsIsInformed()
     {
         var diagnostic = _run(_prologue + _retry + $$"""
             [Message] public sealed class PlaceOrder : ICommand<PlaceOrder> { {{_key}} }
@@ -272,7 +272,7 @@ public sealed class MessagingOrderingKeyGeneratorTests
             """).Should().ContainSingle().Subject;
 
         diagnostic.Id.Should().Be("ARKMSG033");
-        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
         _message(diagnostic).Should().Be(
             "Participant 'orders' asks for ordered delivery, but these destinations have no common order: queue orders, topic shop-order_paid, topic shop-order_shipped");
     }
