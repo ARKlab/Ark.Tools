@@ -306,7 +306,7 @@ public sealed class ServiceBusTransportManagement : IMessagingTransportManagemen
             throw new MessagingCompositionException(
                 MessagingCompositionDiagnostic.ImmutableEntitySettingMismatch,
                 FormattableString.Invariant(
-                    $"Queue '{existing.Name}' has RequiresSession={existing.RequiresSession} and RequiresDuplicateDetection={existing.RequiresDuplicateDetection}, but the participant {needed}. Service Bus fixes these settings when the entity is created: drain and recreate the queue, or declare a new participant identity."));
+                    $"Queue '{existing.Name}' has RequiresSession={existing.RequiresSession} and RequiresDuplicateDetection={existing.RequiresDuplicateDetection}, but the participant {needed}. Service Bus fixes these settings when the entity is created: declare a new participant next to the one that uses this queue."));
         }
 
         if (existing.Status != EntityStatus.Active)

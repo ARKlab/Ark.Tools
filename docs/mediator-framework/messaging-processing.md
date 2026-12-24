@@ -114,12 +114,10 @@ On Azure Service Bus, each key is a session of the queue:
 
 - With a managed lifecycle, startup creates the queue with sessions, duplicate detection
   (5 minutes) and dead-lettering of expired messages. Service Bus fixes the first two
-  when it creates the queue, so startup fails for an existing queue without them. Stop
-  the senders, drain the queue and recreate it, or give the participant a new identity
-  and remove the subscriptions of the old one.
+  when it creates the queue, so startup fails for an existing queue without them. Do not
+  change a participant that is in use. Add a new one with new contracts next to it.
 - The topic of an event with an ordering key gets `SupportOrdering`. Only the owner of the
-  topic turns it on for an existing topic. Start the owner before a new ordered
-  subscriber.
+  topic turns it on for an existing topic, so start the owner first there.
 - Do not set `EnablePartitioning`. An ordered queue refuses it.
 - With the `External` lifecycle, set all of this in your infrastructure code. This is the
   better choice in production, because the host then needs no `Manage` rights.
