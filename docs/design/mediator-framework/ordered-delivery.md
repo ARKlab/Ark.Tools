@@ -560,36 +560,23 @@ baselines do not change.
 
 ## Turning it on for a system that already runs
 
-A queue cannot be changed in place, and an ordered queue refuses a message
-without a key. Use a new participant identity, which creates a new queue.
+A queue cannot be changed in place, and an ordered queue refuses a message without a key.
+So nothing in use changes. New participants, contracts and topics come next to the old
+ones, in three releases:
 
-ORD-07 of the plan writes the step-by-step guide and runs it before it is published.
-The guide must keep these rules:
+- **Add.** The new contracts, the ordered participant and the new events exist, and nothing
+  sends them. All hosts, also the outbox processors, then know the ordering key, and every
+  subscription exists before the first event.
+- **Switch.** The code sends the new contracts. The old participant handles what is still in
+  its queue. Two queues have no common order, so the ordered participant waits until the
+  old queue is empty. Messages with the full state and a version do not need ordered
+  delivery and do not move.
+- **Remove.** When nothing uses the old queue and topics, a follow-up release removes the
+  old contracts, and the operator deletes the old queue and topics. The framework never
+  deletes them.
 
-- **Preparation is a release of its own.** Each `Defer` of a contract that moves is
-  replaced, and its last scheduled message is delivered, which can take up to
-  `MaximumSchedulingDelay`. Rebus hosts are on another network. The new queue, and
-  each topic that it subscribes to, is not partitioned.
-- **The move stops all traffic that sends or publishes a contract that moves.** Two
-  queues have no common order. A worker that publishes from a handler is such a
-  sender. A host that contains the outbox processor keeps running without traffic
-  until the outbox is empty.
-- **The previous release drains first.** Each outbox that can hold these contracts,
-  the subscriptions to the moved events and the old queue have no messages of the
-  moved contracts, and the dead-letter and transfer dead-letter queues are handled
-  or saved. Then every host of the previous release stops that uses such an outbox,
-  sends these contracts or receives from the old queue, also the outbox processors
-  of other networks. The old participant starts again only on the new release, and
-  only if it keeps other contracts. On the previous release, its startup would
-  create the old subscriptions again.
-- **No sender, publisher or outbox processor of the new release starts too early.**
-  First, `SupportOrdering` is on for the topics, set by the operator or the
-  infrastructure code, the new queue and its subscriptions exist, and the old
-  subscriptions to the moved events are gone. Before that, an event is lost or goes to
-  the old queue. Creating the new queue and subscriptions is the startup of the ordered
-  receiver, or the infrastructure code with the `External` lifecycle.
-- **The old queue is deleted last**, when it is empty and only if its participant has no
-  other contract. The framework never deletes queues.
+The way back from the second release is the first one, because its outbox processors know
+the key.
 
 If a publisher without the key publishes to an ordered subscriber, Service Bus
 dead-letters the message on the subscription. Alert on the dead-letter count and on
@@ -599,7 +586,7 @@ To replay a dead-lettered message, give it a new native `MessageId`. A replay wi
 the old one inside the duplicate detection window is accepted and dropped.
 
 The steps are in
-[Move contracts to an ordered queue](../../mediator-framework/ordered-delivery-migration.md).
+[Move contracts to ordered delivery](../../mediator-framework/ordered-delivery-migration.md).
 
 ## Evidence
 

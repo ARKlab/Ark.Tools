@@ -19,6 +19,7 @@ the transport.
 | ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 | in review, #1373 |
 | ORD-06 | Azure Functions trigger | ORD-05 | in review, #1374 |
 | ORD-07 | Sample and migration guide | ORD-06 | in review, #1376 |
+| ORD-08 | Strict order question in the agent skill and its checklist | ORD-07 | in review, #1378 |
 
 ```mermaid
 graph LR
@@ -29,11 +30,12 @@ graph LR
     ORD-04 --> ORD-05
     ORD-05 --> ORD-06
     ORD-06 --> ORD-07
+    ORD-07 --> ORD-08
 ```
 
-ORD-01 and ORD-02 can run in parallel, and so can ORD-03 and ORD-04. The pull requests
-are stacked: each one is based on the pull request it depends on, and ORD-05 also merges
-the branches of ORD-01 and ORD-04.
+The graph shows what each item needs. The pull requests are one linear stack in the order
+of the table: each one is based on the one before it, so its diff shows only its own
+changes.
 
 The feature is safe to release after any of them, with one exception: ORD-03 and ORD-04
 must be in the same release, because ORD-03 writes the key to outbox rows. Until a transport reports
@@ -289,19 +291,31 @@ the Service Bus one.
   design.
 - [ ] **Change:** a separate ordered network, participant and contract in the
   sample, because the WebRebus hosts use the existing network. Write the steps to
-  move a running queue to ordered delivery, for the managed and the `External`
-  lifecycle, and the replay of a dead-lettered message. The steps keep the rules in
-  the design.
+  move contracts of a running system to ordered delivery: add new participants, contracts
+  and topics next to the old ones, send the new ones, and remove the old ones later. The
+  steps keep the rules in the design.
 - [ ] **Result:** a consumer can turn ordering on by following the guide only.
 - [ ] **Unit:** a Reqnroll scenario proves the order of a key and the parallel
   handling of two keys.
 - [ ] **Live:** follow the guide on the emulator from a queue without order that
-  still holds messages, with a publisher that also processes messages and an old
-  participant that keeps one contract. No message is lost, and each key stays in
-  order. Restart the old participant afterwards: no subscription to a moved event
-  comes back.
+  still holds messages, with an old participant that keeps one contract, and go
+  back once. No message is lost, and each key stays in order.
 - [ ] **Perf:** skip. No framework code changes.
 - [ ] **Review gate:** the maintainer reads the guide before the merge.
+
+## ORD-08 Agent skill
+
+- [ ] **Depends on:** ORD-07. Merge it last, because a merge to `master` publishes the
+  skill and the checklist at once.
+- [ ] **Files:** the `ark-mediator-framework` skill in `agents-plugins/ark-csharp`,
+  `contract-design-checklist.md` and `contract-design-workflow.md`.
+- [ ] **Change:** the contract design gate asks for each new message or event if it needs
+  strict order: no order, a version in the message, or ordered delivery by key.
+- [ ] **Result:** a brief for a new message always states the order that it needs.
+- [ ] **Unit:** the APM checks pass, and the skill gives the right alternative for a delta
+  event and for a full-state event.
+- [ ] **Live:** skip. No code changes.
+- [ ] **Perf:** skip. No code changes.
 
 ## Unproven
 
