@@ -5,7 +5,7 @@ using System.Data.Common;
 
 namespace Ark.Tools.Outbox.SqlServer;
 
-public abstract class AbstractSqlContextWithOutbox<TTag> : AbstractSqlContext<TTag>, IOutboxContext, IOutboxExclusiveContext
+public abstract class AbstractSqlContextWithOutbox<TTag> : AbstractSqlContext<TTag>, IOutboxContext
 {
     private readonly OutboxContextSql<TTag> _outbox;
 
@@ -28,12 +28,6 @@ public abstract class AbstractSqlContextWithOutbox<TTag> : AbstractSqlContext<TT
     public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
     {
         return await _outbox.PeekLockMessagesAsync(messageCount, ctk).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesExclusiveAsync(int messageCount = 10, CancellationToken ctk = default)
-    {
-        return await _outbox.PeekLockMessagesExclusiveAsync(messageCount, ctk).ConfigureAwait(false);
     }
 
     public async Task SendAsync(IEnumerable<OutboxMessage> messages, CancellationToken ctk = default)
