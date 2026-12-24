@@ -133,25 +133,47 @@ public sealed class MessagingTransportCapabilityAnalyzer : DiagnosticAnalyzer
             : null;
     }
 
-    /// <summary>Finds the composition through the callbacks of its builders. Any other callback possibly does not run.</summary>
-    private static IInvocationOperation? _getComposition(IOperation operation, INamedTypeSymbol composition)
+    /// <summary>Follows each builder to the callback that received it, up to the composition. Any other use is unknown.</summary>
+    private static IInvocationOperation? _getComposition(IInvocationOperation selection, INamedTypeSymbol composition)
     {
-        for (var parent = operation.Parent; parent is not null; parent = parent.Parent)
+        var owner = selection;
+        while (owner is not null && !_isType(owner.TargetMethod.ContainingType, composition))
+            owner = _getBuilder(owner) is { } builder ? _getCallbackReceiver(builder, composition) : null;
+
+        return owner;
+    }
+
+    /// <summary>The parameter at the start of the fluent chain.</summary>
+    private static IParameterReferenceOperation? _getBuilder(IInvocationOperation invocation)
+    {
+        IOperation? start = invocation;
+        while (start is IInvocationOperation call)
         {
-            if (parent is not (IAnonymousFunctionOperation or ILocalFunctionOperation))
-                continue;
-
-            if (parent.Parent is not IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation owner } }
-                || !SymbolEqualityComparer.Default.Equals(
-                    owner.TargetMethod.ContainingAssembly,
-                    composition.ContainingAssembly))
-                return null;
-
-            if (_isType(owner.TargetMethod.ContainingType, composition))
-                return owner;
+            start = call.TargetMethod.IsExtensionMethod
+                ? call.Arguments.FirstOrDefault(static argument => argument.Parameter?.Ordinal == 0)?.Value
+                : call.Instance;
         }
 
-        return null;
+        return start as IParameterReferenceOperation;
+    }
+
+    /// <summary>The builder method that calls the lambda which declares the parameter.</summary>
+    private static IInvocationOperation? _getCallbackReceiver(
+        IParameterReferenceOperation builder,
+        INamedTypeSymbol composition)
+    {
+        IOperation? callback = builder;
+        while (callback is not null
+            && !(callback is IAnonymousFunctionOperation lambda
+                && SymbolEqualityComparer.Default.Equals(lambda.Symbol, builder.Parameter.ContainingSymbol)))
+            callback = callback.Parent;
+
+        return callback?.Parent is IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation receiver } }
+            && SymbolEqualityComparer.Default.Equals(
+                receiver.TargetMethod.ContainingAssembly,
+                composition.ContainingAssembly)
+            ? receiver
+            : null;
     }
 
     /// <summary>The network is the type argument, or the type whose <c>CreateOptions()</c> is passed.</summary>
