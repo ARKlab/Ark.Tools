@@ -28,6 +28,7 @@ lives in [`docs/plans/mediator-framework/`](../../plans/mediator-framework/READM
 | [`value-object-libraries.md`](value-object-libraries.md) | Vogen vs Meziantou.Framework.StronglyTypedId for value objects across JSON, binding, gRPC, FluentValidation, Dapper and OpenAPI. |
 | [`generator-shared-contract-model.md`](generator-shared-contract-model.md) | Decision to share contract parsing between the generators as linked source, and the steps to get there. |
 | [`outbox-batch-send.md`](outbox-batch-send.md) | Batch sends from the native messaging outbox when the transport supports them (Service Bus), with unchanged defaults and per-message telemetry. |
+| [`ordered-delivery.md`](ordered-delivery.md) | Proposed opt-in ordered delivery by key for a participant queue: neutral name, transport capability, compile-time checks, Service Bus mapping. |
 | [`research.md`](research.md) | Evaluation of open-source alternatives, comparison with gRPC JSON transcoding, capability/library mapping. |
 | [`migration-from-mvc.md`](../../mediator-framework/migration-from-mvc.md) | Incremental migration guidance, including the MVC compatibility escape hatch. |
 
