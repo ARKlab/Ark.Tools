@@ -497,7 +497,7 @@ public sealed class ApplicationTestContext : IAsyncDisposable
             services =>
             {
                 services.AddSingleton<IMessagingTransport>(_transport);
-                services.AddArkMessagingOutboxProcessor<SampleStockNetwork>(_dataContextFactory, batchSize: 10);
+                services.AddArkMessagingOutboxProcessor(_dataContextFactory, batchSize: 10);
             },
             bridgeBus: false,
             ctk: ctk).ConfigureAwait(false);

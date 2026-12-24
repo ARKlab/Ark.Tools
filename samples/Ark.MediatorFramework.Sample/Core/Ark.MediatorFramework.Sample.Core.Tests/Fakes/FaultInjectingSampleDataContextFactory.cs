@@ -57,8 +57,7 @@ public sealed class FaultInjectingSampleDataContextFactory : ISampleDataContextF
 
     async Task<IOutboxAsyncContext> IOutboxAsyncContextFactory.CreateAsync(CancellationToken ctk)
     {
-        // The outbox processor needs the inner context itself, which implements IOutboxExclusiveContext.
-        return await ((IOutboxAsyncContextFactory)_inner).CreateAsync(ctk).ConfigureAwait(false);
+        return await _inner.CreateAsync(ctk).ConfigureAwait(false);
     }
 
     private sealed class Context : ISampleDataContext

@@ -2,7 +2,6 @@
 // Licensed under the MIT License. See LICENSE file for license information.
 
 using Ark.MediatorFramework.Sample.Core.Application.Host;
-using Ark.MediatorFramework.Sample.Core.Application.Messages;
 using Ark.Tools.MediatorFramework;
 using Ark.Tools.MediatorFramework.Messaging;
 using Ark.Tools.Outbox;
@@ -100,8 +99,7 @@ public sealed class OutboxProcessorHost(
         ArgumentNullException.ThrowIfNull(transport);
         _transport = transport();
         services.AddSingleton(_transport);
-        // One processor sends for every network. The ordered network makes several instances take turns, which keeps its order.
-        services.AddArkMessagingOutboxProcessor<SampleStockNetwork>(contextFactory, batchSize);
+        services.AddArkMessagingOutboxProcessor(contextFactory, batchSize);
     }
 
     /// <inheritdoc />

@@ -57,10 +57,9 @@ Then build the release with the order:
 
 1. Add `[OrderingKey]` to the contracts, declare the new participant, and add
    `MessagingCapabilities.OrderedDelivery` to `Requires` of the network.
-2. Register the outbox processor with the network:
-   `AddArkMessagingOutboxProcessor<ShopNetwork>(...)`. Without the network, it stops at the
-   first message that has a key. If you wrap the outbox context, the wrapper must implement
-   `IOutboxExclusiveContext`
+2. Build the outbox processor with the new packages too, also if it is a separate
+   application. Several processors with older packages do not keep the order, and nothing
+   reports it
    ([details](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately)).
 3. Do not set `EnablePartitioning` in the transport of the new participant. Do not change it
    for the old one, because startup compares it with the existing queue.
