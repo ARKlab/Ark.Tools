@@ -117,8 +117,7 @@ On Azure Service Bus, each key is a session of the queue:
   when it creates the queue, so startup fails for an existing queue without them. Do not
   change a participant that is in use. Add a new one with new contracts next to it.
 - The topic of an event with an ordering key gets `SupportOrdering`. Only the owner of the
-  topic turns it on for an existing topic. Start the owner before a new ordered
-  subscriber.
+  topic turns it on for an existing topic, so start the owner first there.
 - Do not set `EnablePartitioning`. An ordered queue refuses it.
 - With the `External` lifecycle, set all of this in your infrastructure code. This is the
   better choice in production, because the host then needs no `Manage` rights.
