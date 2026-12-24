@@ -53,6 +53,9 @@ internal static class ContractSymbols
     /// <summary>The <c>EventAttribute</c> metadata name.</summary>
     public const string EventAttribute = "Ark.Tools.MediatorFramework.EventAttribute";
 
+    /// <summary>The <c>OrderingKeyAttribute</c> metadata name.</summary>
+    public const string OrderingKeyAttribute = "Ark.Tools.MediatorFramework.OrderingKeyAttribute";
+
     /// <summary>The <c>MessagingNetworkAttribute</c> metadata name.</summary>
     public const string MessagingNetworkAttribute = "Ark.Tools.MediatorFramework.MessagingNetworkAttribute";
 

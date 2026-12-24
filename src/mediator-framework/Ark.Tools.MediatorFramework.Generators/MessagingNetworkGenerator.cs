@@ -45,6 +45,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
     private const string _participantStage = "MessagingParticipantParser";
     private const int _sendReceive = 1;
     private const int _pubSub = 2;
+    private const int _orderedDelivery = 8;
 
     private static readonly DiagnosticDescriptor _duplicateMember = _rule(
         "ARKMSG001", "Duplicate messaging network member",
@@ -123,6 +124,15 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         "ARKMSG029", "Default messaging contract name is version-only",
         "Contract '{0}' has no explicit name and its default logical name '{1}' derives from a bare version type name; set an explicit name, for example [{2}(Name = \"...\")]",
         DiagnosticSeverity.Warning);
+    private static readonly DiagnosticDescriptor _missingOrderingKey = _rule(
+        "ARKMSG031", "Contract of an ordered participant has no ordering key",
+        "Participant '{0}' asks for ordered delivery, but contract '{1}' has no property marked with [OrderingKey]", DiagnosticSeverity.Error);
+    private static readonly DiagnosticDescriptor _invalidOrderingKey = _rule(
+        "ARKMSG032", "Invalid ordering key",
+        "The ordering key of contract '{0}' is invalid: {1}", DiagnosticSeverity.Error);
+    private static readonly DiagnosticDescriptor _severalOrderedDestinations = _rule(
+        "ARKMSG033", "Ordered participant receives from several destinations",
+        "Participant '{0}' asks for ordered delivery, but these destinations have no common order: {1}", DiagnosticSeverity.Info);
     private static DiagnosticDescriptor _rule(string id, string title, string message, DiagnosticSeverity severity)
     {
         return new DiagnosticDescriptor(id, title, message, "Ark.Tools.MediatorFramework", severity, true,
@@ -336,14 +346,18 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                 _report(context, _reservedIdentity, participant.Symbol, participant.Symbol.DisplayName, participant.Identity);
             if (participant.Contracts.Count > 0 && !participant.Serializers.Contains(participant.DefaultSerializer))
                 _report(context, _defaultSerializer, participant.Symbol, participant.Identity, participant.DefaultSerializer);
-            if (participant.Retry is not null
-                && participant.Retry.Value.MaximumDeliveryCount < (participant.Retry.Value.SecondLevelRetriesEnabled ? 2 : 1))
-                _report(context, _invalidRetry, participant.Symbol, participant.Identity, participant.Retry.Value.SecondLevelRetriesEnabled ? 2 : 1);
+            // An ordered participant without a policy gets the default one, which allows a single delivery.
+            var minimumDeliveryCount = participant.OrderedDelivery || participant.Retry?.SecondLevelRetriesEnabled == true ? 2 : 1;
+            if (participant.Retry?.MaximumDeliveryCount < minimumDeliveryCount
+                || (participant.OrderedDelivery && participant.RetryTypeName is null))
+                _report(context, _invalidRetry, participant.Symbol, participant.Identity, minimumDeliveryCount);
 
             if (participant.Processes.Count > 0 || participant.Subscribes.Count > 0)
                 _requireCapability(context, network, participant, "SendReceive", _sendReceive);
             if (participant.Publishes.Count > 0 || participant.Subscribes.Count > 0)
                 _requireCapability(context, network, participant, "PubSub", _pubSub);
+            if (participant.OrderedDelivery)
+                _requireCapability(context, network, participant, "OrderedDelivery", _orderedDelivery);
 
             _reportDuplicates(context, participant, participant.Processes, "Processes");
             _reportDuplicates(context, participant, participant.Publishes, "Publishes");
@@ -375,6 +389,9 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             if (publisher.Value.Count > 1)
                 _report(context, _multiplePublisher, publisher.Key, publisher.Key.ContractName, network.Name);
         }
+
+        foreach (var participant in participants.Where(static participant => participant.OrderedDelivery))
+            _validateOrderedDelivery(context, participant, publishers);
 
         foreach (var participant in participants)
         {
@@ -414,7 +431,32 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                 _report(context, _invalidEventShape, contract, contract.DisplayName);
             if (!hasProcessor && !hasPublisher)
                 _report(context, _unwiredContract, contract, contract.ContractName, network.Name);
+            if (contract.OrderingKey?.Problem is { } problem)
+                _report(context, _invalidOrderingKey, contract, contract.DisplayName, problem);
         }
+    }
+
+    private static void _validateOrderedDelivery(
+        GenerationSink context,
+        Participant participant,
+        Dictionary<ContractSpec, List<Participant>> publishers)
+    {
+        foreach (var contract in participant.Processes.Concat(participant.Subscribes).Distinct())
+        {
+            if (contract.OrderingKey is null)
+                _report(context, _missingOrderingKey, participant.Symbol, participant.Identity, contract.DisplayName);
+        }
+
+        // Each topic forwards on its own, so only messages of one destination have a common order.
+        var destinations = participant.Subscribes.Distinct()
+            .Where(publishers.ContainsKey)
+            .Select(contract => "topic " + publishers[contract][0].Identity + "-" + contract.ContractName)
+            .OrderBy(static destination => destination, StringComparer.Ordinal)
+            .ToList();
+        if (participant.Processes.Count > 0)
+            destinations.Insert(0, "queue " + participant.Identity);
+        if (destinations.Count > 1)
+            _report(context, _severalOrderedDestinations, participant.Symbol, participant.Identity, string.Join(", ", destinations));
     }
 
     private static void _validateTopology(
@@ -524,6 +566,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             compressionMinimumSizeBytes,
             retryType is null ? null : _typeName(retryType),
             retry,
+            ContractSymbols.NamedBool(attribute, "OrderedDelivery"),
             _readContracts(
                 processes.Concat(publishes).Concat(subscribes)
                     .Distinct(SymbolEqualityComparer.Default).Cast<INamedTypeSymbol>()));
@@ -565,7 +608,8 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                     _selfInterface(contract, _commandInterfaceName) is not null,
                     request?.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                     MessagingContractTopologyValidator._hasMessagePackAttribute(contract),
-                    MessagingContractTopologyValidator._hasGoogleProtobufShape(contract));
+                    MessagingContractTopologyValidator._hasGoogleProtobufShape(contract),
+                    OrderingKeyReader._read(contract));
             })
             .ToImmutableArray();
     }
@@ -587,6 +631,8 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             compressionNames,
             compilation.GetTypeByMetadataName(_networkOptions) is not null,
             compilation.GetTypeByMetadataName(_contractRegistry) is not null,
+            // The generator can be newer than the messaging package, whose interface then has no ordering members.
+            compilation.GetTypeByMetadataName(_contractRegistry)?.GetMembers("GetOrderingKey").IsEmpty == false,
             canEmitBinder,
             canEmitBinder
                 && compilation.GetTypeByMetadataName(_streamPayloadReader) is not null
@@ -923,7 +969,21 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         }
 
         source.AppendLine("        }.ToFrozenDictionary();")
-            .AppendLine()
+            .AppendLine();
+
+        source.AppendLine("    [global::Ark.Tools.MediatorFramework.MessagingGeneratedSurface]")
+            .AppendLine("    private static readonly FrozenDictionary<Type, Func<object, string>> _orderingKeys =")
+            .AppendLine("        new Dictionary<Type, Func<object, string>>")
+            .AppendLine("        {");
+        foreach (var contract in contracts.Where(static contract => contract.OrderingKey?.Expression is not null))
+        {
+            source.Append("            [typeof(").Append(contract.TypeName).Append(")] = static contract => { var message = (")
+                .Append(contract.TypeName).Append(")contract; return ").Append(contract.OrderingKey!.Expression).AppendLine("; },");
+        }
+        source.AppendLine("        }.ToFrozenDictionary();")
+            .AppendLine();
+
+        source
         .AppendLine("    /// <summary>Gets the destination for a declared contract.</summary>")
         .AppendLine("    /// <typeparam name=\"T\">The declared contract type.</typeparam>")
         .AppendLine("    /// <returns>The participant queue or event topic.</returns>")
@@ -1034,8 +1094,19 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
                 .Append("        string global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetProcessorIdentity<T>() where T : class => ").Append(name).AppendLine(".GetProcessorIdentityFor<T>();")
                 .Append("        string global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetPublisherIdentity<T>() where T : class => ").Append(name).AppendLine(".GetPublisherIdentityFor<T>();")
                 .Append("        global::Ark.Tools.MediatorFramework.SerializationProtocol global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetWireProtocol<T>() where T : class => ").Append(name).AppendLine(".GetWireProtocolFor<T>();")
-                .Append("        string global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetLogicalName<T>() where T : class => ").Append(name).AppendLine(".GetLogicalNameFor<T>();")
-                .AppendLine("    }")
+                .Append("        string global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetLogicalName<T>() where T : class => ").Append(name).AppendLine(".GetLogicalNameFor<T>();");
+            if (facts.HasOrderingRegistry)
+            {
+                source.AppendLine("        string global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.GetOrderingKey<T>(T message) where T : class => _orderingKeys.TryGetValue(typeof(T), out var read) ? read(message) : null;")
+                    .Append("        bool global::Ark.Tools.MediatorFramework.Messaging.IMessagingContractRegistry.HasOrderedDestination<T>() where T : class => ")
+                    .Append(string.Join(" || ", processors
+                        .Where(static processor => processor.Value.OrderedDelivery)
+                        .Select(static processor => "typeof(T) == typeof(" + processor.Key.TypeName + ")")
+                        .OrderBy(static test => test, StringComparer.Ordinal)
+                        .DefaultIfEmpty("false"))).AppendLine(";");
+            }
+
+            source.AppendLine("    }")
                 .AppendLine()
                 .AppendLine("    /// <summary>Gets the generated transport-neutral contract registry.</summary>")
                 .AppendLine("    [global::Ark.Tools.MediatorFramework.MessagingGeneratedSurface]")
@@ -1308,7 +1379,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             {
                 source.Append("                \"").Append(_escape(topic)).AppendLine("\",");
             }
-            source.AppendLine("            });");
+            source.AppendLine(participant.OrderedDelivery ? "            }) { OrderedDelivery = true };" : "            });");
             source.AppendLine("    }");
         }
 
@@ -1508,6 +1579,9 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
             "ARKMSG025" => MessagingContractTopologyValidator._missingMessagePackShape,
             "ARKMSG026" => MessagingContractTopologyValidator._missingProtobufShape,
             "ARKMSG029" => _versionOnlyDefaultName,
+            "ARKMSG031" => _missingOrderingKey,
+            "ARKMSG032" => _invalidOrderingKey,
+            "ARKMSG033" => _severalOrderedDestinations,
             _ => throw new InvalidOperationException("Unknown messaging diagnostic: " + id),
         };
     }
@@ -1622,7 +1696,8 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         bool IsSelfCommand,
         string? RequestResponseTypeName,
         bool HasMessagePackAttribute,
-        bool HasGoogleProtobufShape)
+        bool HasGoogleProtobufShape,
+        OrderingKeySpec? OrderingKey)
     {
         public string DisplayName => Symbol.DisplayName;
 
@@ -1636,6 +1711,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         EquatableArray<(int Value, string Name)> CompressionNames,
         bool HasNetworkOptions,
         bool HasContractRegistry,
+        bool HasOrderingRegistry,
         bool CanEmitBinder,
         bool CanEmitStreamBinder,
         bool CanEmitFailedBinder,
@@ -1666,6 +1742,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         int CompressionMinimumSizeBytes,
         string? RetryTypeName,
         RetryPolicy? Retry,
+        bool OrderedDelivery,
         EquatableArray<ContractSpec> Contracts);
 
     private readonly record struct RetryPolicy(int MaximumDeliveryCount, bool SecondLevelRetriesEnabled);

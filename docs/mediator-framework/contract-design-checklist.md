@@ -221,6 +221,7 @@ A deviation needs a reason.
 | --- | --- |
 | Event: who publishes, who subscribes? | Name every subscriber and what happens when one is unavailable. |
 | Message: who sends, who consumes, which queue or participant? | Named participant; see [Rebus](rebus.md) and [Messaging processing](messaging-processing.md). |
+| Do handlers need order for each entity? | No by default. If yes, name the ordering key; see [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
 | Logical names | Stable; keep `FormerNames` when renaming. |
 | Retry and dead-letter | State the retry policy and who handles dead-lettered messages. |
 | Outbox | A handler that changes state and sends or publishes enlists the outbox. |

@@ -110,6 +110,13 @@ internal static class MessagingFunctionsDiagnostics
         "Logical messaging names '{0}' and '{1}' map to the same {2} entity name '{3}'",
         DiagnosticSeverity.Error);
 
+    /// <summary>The trigger binding cannot keep the order of a participant.</summary>
+    public static readonly DiagnosticDescriptor _orderedDeliveryNotSupported = _rule(
+        "ARKMF061",
+        "Functions messaging trigger does not support ordered delivery",
+        "Participant '{0}' asks for ordered delivery, which the generated trigger does not support",
+        DiagnosticSeverity.Error);
+
     internal static DiagnosticDescriptor _descriptor(string id)
     {
         return id switch
@@ -128,6 +135,7 @@ internal static class MessagingFunctionsDiagnostics
             "ARKMF044" => _missingStorageQueueRetry,
             "ARKMF045" => _serializerMismatch,
             "ARKMF046" => _nativeNameCollision,
+            "ARKMF061" => _orderedDeliveryNotSupported,
             "ARKMSG025" => MessagingContractTopologyValidator._missingMessagePackShape,
             "ARKMSG026" => MessagingContractTopologyValidator._missingProtobufShape,
             _ => throw new InvalidOperationException("Unknown messaging functions diagnostic '" + id + "'."),

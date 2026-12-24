@@ -6,23 +6,36 @@
 
 ## What it checks
 
-This Ark.Tools diagnostic identifies the condition described above and reports it at the relevant declaration, contract, or generated-code input. The diagnostic message includes the contextual symbol and the required correction where applicable.
+`MaximumDeliveryCount` of the retry policy must be at least 1. It must be at least 2 in these cases:
+
+- The policy turns on second-level retries.
+- The participant sets `OrderedDelivery = true`. A crash or a lost lock uses a delivery, so with a single delivery the message is dead-lettered. The default policy allows one delivery, so an ordered participant must set `Retry`.
+
+The rule reads a policy in the same project only. The host checks a policy from another assembly at startup.
 
 ## How to fix it
 
-Apply the correction stated by the diagnostic. Do not suppress the rule when changing the declaration, contract, host configuration, or data flow is possible.
+Set `Retry` on the participant to a policy with enough deliveries.
 
 ### Incorrect
 
 ```csharp
-// Violates the rule
-// Generated contract or host declaration does not satisfy the diagnostic.
+[MessagingParticipant(
+    Processes = [typeof(ShipOrder)],
+    Serializers = [SerializationProtocol.Json],
+    OrderedDelivery = true)] // No Retry: one delivery
+public sealed partial class OrdersParticipant;
 ```
 
 ### Correct
 
 ```csharp
-// Correct the contract or host declaration as requested by the diagnostic.
+[MessagingParticipant(
+    Processes = [typeof(ShipOrder)],
+    Serializers = [SerializationProtocol.Json],
+    Retry = typeof(OrdersRetryPolicy),
+    OrderedDelivery = true)]
+public sealed partial class OrdersParticipant;
 ```
 
 ## Suppression and configuration

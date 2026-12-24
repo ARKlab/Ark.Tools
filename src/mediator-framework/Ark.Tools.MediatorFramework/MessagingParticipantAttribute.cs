@@ -28,6 +28,16 @@ public sealed class MessagingParticipantAttribute : Attribute
     /// <summary>Gets or sets the retry policy type.</summary>
     public Type? Retry { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the participant queue delivers messages with the same <see cref="OrderingKeyAttribute"/>
+    /// value one at a time, in the order they were sent.
+    /// </summary>
+    /// <remarks>
+    /// The network must require <see cref="MessagingCapabilities.OrderedDelivery"/>, every received contract needs an
+    /// ordering key, and <see cref="Retry"/> must allow at least two deliveries.
+    /// </remarks>
+    public bool OrderedDelivery { get; set; }
+
     /// <summary>Gets or sets the sender-side compression algorithm.</summary>
     public CompressionAlgorithm Compression { get; set; }
 

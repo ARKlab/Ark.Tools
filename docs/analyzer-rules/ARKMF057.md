@@ -8,6 +8,8 @@
 
 This Ark.Tools diagnostic identifies the condition described above and reports it at the relevant declaration, contract, or generated-code input. The diagnostic message includes the contextual symbol and the required correction where applicable.
 
+The rule also reports a participant whose network requires `MessagingCapabilities.OrderedDelivery`. Rebus does not support ordered delivery.
+
 ## How to fix it
 
 Apply the correction stated by the diagnostic. Do not suppress the rule when changing the declaration, contract, host configuration, or data flow is possible.

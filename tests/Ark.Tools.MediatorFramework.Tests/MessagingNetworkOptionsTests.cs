@@ -89,7 +89,9 @@ public sealed class MessagingNetworkOptionsTests
         ((int)MessagingCapabilities.SendReceive).Should().Be(1);
         ((int)MessagingCapabilities.PubSub).Should().Be(2);
         ((int)MessagingCapabilities.ScheduledSend).Should().Be(4);
-        Enum.GetNames<MessagingCapabilities>().Should().Equal("None", "SendReceive", "PubSub", "ScheduledSend");
+        ((int)MessagingCapabilities.OrderedDelivery).Should().Be(8);
+        Enum.GetNames<MessagingCapabilities>().Should().Equal("None", "SendReceive", "PubSub", "ScheduledSend",
+            "OrderedDelivery");
     }
 
     [TestMethod]

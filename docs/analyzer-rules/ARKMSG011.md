@@ -6,23 +6,28 @@
 
 ## What it checks
 
-This Ark.Tools diagnostic identifies the condition described above and reports it at the relevant declaration, contract, or generated-code input. The diagnostic message includes the contextual symbol and the required correction where applicable.
+A participant needs a capability that its network does not list in `Requires`: `Receive` for `Processes`, `PubSub` for `Publishes` and `Subscribes`, and `OrderedDelivery` for `OrderedDelivery = true`. The network states the capabilities, so that the host can check that its transport supports them.
 
 ## How to fix it
 
-Apply the correction stated by the diagnostic. Do not suppress the rule when changing the declaration, contract, host configuration, or data flow is possible.
+Add the capability to `Requires` of the network.
 
 ### Incorrect
 
 ```csharp
-// Violates the rule
-// Generated contract or host declaration does not satisfy the diagnostic.
+[MessagingNetwork(
+    Members = [typeof(OrdersParticipant)], // OrderedDelivery = true
+    Requires = MessagingCapabilities.SendReceive)]
+public sealed partial class OrdersNetwork;
 ```
 
 ### Correct
 
 ```csharp
-// Correct the contract or host declaration as requested by the diagnostic.
+[MessagingNetwork(
+    Members = [typeof(OrdersParticipant)],
+    Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery)]
+public sealed partial class OrdersNetwork;
 ```
 
 ## Suppression and configuration
