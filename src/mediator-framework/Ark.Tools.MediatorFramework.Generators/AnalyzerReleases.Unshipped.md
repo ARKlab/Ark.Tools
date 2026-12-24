@@ -7,4 +7,4 @@ Rule ID | Category | Severity | Notes
 ---------|----------|----------|-------
 ARKMSG031 | Ark.Tools.MediatorFramework | Error | Contract of an ordered participant has no ordering key
 ARKMSG032 | Ark.Tools.MediatorFramework | Error | Invalid ordering key
-ARKMSG033 | Ark.Tools.MediatorFramework | Warning | Ordered participant receives from several destinations
+ARKMSG033 | Ark.Tools.MediatorFramework | Info | Ordered participant receives from several destinations
