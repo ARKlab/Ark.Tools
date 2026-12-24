@@ -114,9 +114,8 @@ On Azure Service Bus, each key is a session of the queue:
 
 - With a managed lifecycle, startup creates the queue with sessions, duplicate detection
   (5 minutes) and dead-lettering of expired messages. Service Bus fixes the first two
-  when it creates the queue, so startup fails for an existing queue without them. Stop
-  the senders, drain the queue and recreate it, or give the participant a new identity
-  and remove the subscriptions of the old one.
+  when it creates the queue, so startup fails for an existing queue without them. Do not
+  change a participant that is in use. Add a new one with new contracts next to it.
 - The topic of an event with an ordering key gets `SupportOrdering`. Only the owner of the
   topic turns it on for an existing topic. Start the owner before a new ordered
   subscriber.
@@ -131,8 +130,8 @@ On Azure Service Bus, each key is a session of the queue:
 [Azure Functions](azure-functions.md#run-an-ordered-participant-in-functions) needs more
 host settings for an ordered participant.
 
-To move contracts of a running system, follow
-[Move contracts to an ordered queue](ordered-delivery-migration.md).
+To do this in a running system, follow
+[Move contracts to ordered delivery](ordered-delivery-migration.md).
 
 A handler can also stop its process, for example with a stack overflow. The Service Bus
 source counts each start of a handler as one attempt, also when the process stops. After
