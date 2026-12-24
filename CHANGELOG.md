@@ -8,8 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- `Ark.Tools.MediatorFramework`: declarations for ordered delivery by key. Mark a property of a message or event with `[OrderingKey]`, set `OrderedDelivery = true` on the participant that needs order, and add `MessagingCapabilities.OrderedDelivery` to the network. The build checks the declarations ([`ARKMSG031`](docs/analyzer-rules/ARKMSG031.md), [`ARKMSG032`](docs/analyzer-rules/ARKMSG032.md), [`ARKMSG033`](docs/analyzer-rules/ARKMSG033.md)) and rejects them on Azure Functions hosts ([`ARKMF061`](docs/analyzer-rules/ARKMF061.md)) and Rebus hosts. No transport supports the capability yet, so a host that uses it fails at startup.
-- `Ark.Tools.MediatorFramework`: a build error, [`ARKMSG030`](docs/analyzer-rules/ARKMSG030.md), when `ConfigureArkMessaging` selects a transport that lacks a capability in `Requires` of the network, for example `PubSub` on Azure Storage Queues. Before, only startup reported it. Put the new `[MessagingTransportCapabilities]` attribute on your own transports to include them.
+- `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
 
 ### Fixed
 
