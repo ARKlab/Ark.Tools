@@ -163,6 +163,11 @@ public sealed class MessagingOrderingKeyGeneratorTests
         public abstract record Order([property: OrderingKey] string Id);
         [Message] public sealed record PlaceOrder([PersonalData] string Id) : Order(Id), ICommand<PlaceOrder>;
         """)]
+    [DataRow("""
+        [PersonalData] public abstract record Contact;
+        [Vogen.ValueObject<string>] public sealed partial record Email : Contact { public string Value => ""; }
+        [Message] public sealed class PlaceOrder : ICommand<PlaceOrder> { [OrderingKey] public Email Id { get; set; } = null!; }
+        """)]
     public void ClassificationOutsideThePropertyIsRejected(string contract)
     {
         _run(_ordered(contract)).Should().ContainSingle(static diagnostic => diagnostic.Id == "ARKMSG032")
