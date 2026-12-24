@@ -33,7 +33,8 @@ public sealed class OrderedOutboxIntegrationTests
     public async Task ProcessorsSendKeyedMessagesInRowOrderAndTakeOver(bool stopFirst)
     {
         var factory = _factory();
-        await _seedAsync(factory, Enumerable.Range(0, 500).Select(static number => _message(number, "key-" + number % 5))).ConfigureAwait(false);
+        // Some messages have no key, so the batches are mixed.
+        await _seedAsync(factory, Enumerable.Range(0, 500).Select(static number => _message(number, number % 6 == 5 ? null : "key-" + number % 5))).ConfigureAwait(false);
         var transport = new RecordingTransport();
         await using var first = await _startAsync(factory, transport).ConfigureAwait(false);
         await using var second = await _startAsync(factory, transport).ConfigureAwait(false);
