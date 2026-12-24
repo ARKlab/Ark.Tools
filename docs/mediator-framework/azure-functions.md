@@ -255,8 +255,8 @@ An ordering key does not change the delivery to participants without
 `OrderedDelivery`. In a network that requires the capability, `Send` and `Publish`
 still check the value of the key. The in-memory transport and Azure Service Bus in a
 processor host support the capability. Storage Queues do not
-([`ARKMSG030`](../analyzer-rules/ARKMSG030.md)). When messages go through the outbox, use
-[the processor of the network](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
+([`ARKMSG030`](../analyzer-rules/ARKMSG030.md)). The outbox
+[keeps the order too](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately).
 [Keep the messages of one key in order](messaging-processing.md#keep-the-messages-of-one-key-in-order)
 says what a handler can expect. At build time, Azure Functions hosts reject an
 ordered participant ([`ARKMF061`](../analyzer-rules/ARKMF061.md)), and Rebus hosts
