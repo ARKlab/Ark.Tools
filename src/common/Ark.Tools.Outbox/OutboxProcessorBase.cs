@@ -34,7 +34,6 @@ public abstract class OutboxProcessorBase
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private readonly int _topMessagesToRetrieve;
-    private readonly bool _exclusive;
     private readonly BackoffStrategy _backoffStrategy = new();
 
     /// <summary>
@@ -45,18 +44,6 @@ public abstract class OutboxProcessorBase
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(topMessagesToRetrieve);
         _topMessagesToRetrieve = topMessagesToRetrieve;
-    }
-
-    /// <summary>Initializes a new outbox processor that can be the only active one of its outbox.</summary>
-    /// <param name="topMessagesToRetrieve">The maximum number of messages to process in one batch.</param>
-    /// <param name="exclusive">
-    /// <see langword="true"/> to send only while no other processor of the outbox is active. The context must implement
-    /// <see cref="IOutboxExclusiveContext"/>.
-    /// </param>
-    protected OutboxProcessorBase(int topMessagesToRetrieve, bool exclusive)
-        : this(topMessagesToRetrieve)
-    {
-        _exclusive = exclusive;
     }
 
     /// <summary>
@@ -186,9 +173,8 @@ public abstract class OutboxProcessorBase
         var context = await CreateContextAsync(ctk).ConfigureAwait(false);
         try
         {
-            var peeked = _exclusive
-                ? await _asExclusive(context).PeekLockMessagesExclusiveAsync(_topMessagesToRetrieve, ctk).ConfigureAwait(false)
-                : await context.PeekLockMessagesAsync(_topMessagesToRetrieve, ctk).ConfigureAwait(false);
+            var peeked = await context.PeekLockMessagesAsync(_topMessagesToRetrieve, ctk)
+                .ConfigureAwait(false);
             var messages = peeked as IReadOnlyList<OutboxMessage> ?? peeked.ToList();
             if (messages.Count == 0)
             {
@@ -222,13 +208,6 @@ public abstract class OutboxProcessorBase
         {
             await DisposeContextAsync(context).ConfigureAwait(false);
         }
-    }
-
-    private static IOutboxExclusiveContext _asExclusive(IOutboxContextCore context)
-    {
-        return context as IOutboxExclusiveContext
-            ?? throw new InvalidOperationException(
-                $"The outbox processor must be the only active one, and outbox context '{context.GetType()}' does not implement {nameof(IOutboxExclusiveContext)}.");
     }
 
     private sealed class BackoffStrategy

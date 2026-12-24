@@ -90,6 +90,8 @@ public sealed class MessagingTransportCapabilityAnalyzerTests
     [DataRow("Action<MessagingTransportBuilder> unused = t => t{0};")]
     [DataRow("void Unused(MessagingTransportBuilder t) => t{0};")]
     [DataRow("Ignore(t => t{0});")]
+    [DataRow("Action unused = () => p.UseTransport(t => t{0});")]
+    [DataRow("void Unused() => p.UseTransport(t => t{0});")]
     public async Task CallbackThatNoBuilderReceivesIsNotASelection(string callback)
     {
         var composition = "services.ConfigureArkMessaging<EventNetwork>(m => m.Producer<Publisher>(p => {{ "

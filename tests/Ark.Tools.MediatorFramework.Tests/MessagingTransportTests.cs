@@ -28,7 +28,6 @@ public sealed class MessagingTransportTests : MessagingTransportConformanceTests
         var publicMethods = typeof(MessagingServiceCollectionExtensions)
             .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Select(static method => method.Name)
-            .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         publicMethods.Should().ContainSingle().Which.Should().Be("AddArkMessagingOutboxProcessor");

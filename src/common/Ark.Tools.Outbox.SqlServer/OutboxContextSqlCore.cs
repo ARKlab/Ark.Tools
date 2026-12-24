@@ -70,15 +70,16 @@ internal abstract class OutboxContextSqlCore
             }
 
             PeekLock = (int messageCount) => $@"
-                -- otel-query-label: outbox.peek-lock{peekLock(messageCount, "READPAST, ROWLOCK, READCOMMITTEDLOCK")}";
-
-            // The lock lasts as long as the transaction. Without READPAST the statement waits for a locked row, so no row
-            // overtakes it. -1 means that another processor has the lock: the outbox then looks empty.
-            PeekLockExclusive = (int messageCount) => $@"
                 -- otel-query-label: outbox.peek-lock
+                SAVE TRANSACTION ark_outbox_peek;{peekLock(messageCount, "READPAST, ROWLOCK, READCOMMITTEDLOCK")}";
+
+            // READPAST skips the rows of another processor or of an open transaction, so it can break the order. This
+            // statement gives the rows back and reads again as the only processor, without READPAST. The lock lasts as long
+            // as the transaction. -1 means that another processor has it: the outbox then looks empty.
+            PeekLockInOrder = (int messageCount) => $@"
+                -- otel-query-label: outbox.peek-lock
+                ROLLBACK TRANSACTION ark_outbox_peek;
                 DECLARE @resource nvarchar(255) = N'ark-tools-outbox:' + CONVERT(nvarchar(11), OBJECT_ID(@table)), @result int;
-                IF @resource IS NULL
-                    THROW 50000, 'The outbox table does not exist, or the login cannot see it.', 1;
                 EXEC @result = sys.sp_getapplock
                       @Resource = @resource
                     , @LockMode = 'Exclusive'
@@ -125,7 +126,7 @@ internal abstract class OutboxContextSqlCore
 
         public Func<int, string> Insert { get; }
         public Func<int, string> PeekLock { get; }
-        public Func<int, string> PeekLockExclusive { get; }
+        public Func<int, string> PeekLockInOrder { get; }
         public string Table { get; }
         public string Count { get; }
         public string Clear { get; }
@@ -152,15 +153,13 @@ internal abstract class OutboxContextSqlCore
 
     public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
     {
-        return await _peekLockAsync(_statements.PeekLock(messageCount), null, ctk).ConfigureAwait(false);
+        var messages = await _peekLockAsync(_statements.PeekLock(messageCount), null, ctk).ConfigureAwait(false);
+        return messages.Exists(static message => message._hasOrderingKey)
+            ? await _peekLockAsync(_statements.PeekLockInOrder(messageCount), new { table = _statements.Table }, ctk).ConfigureAwait(false)
+            : messages;
     }
 
-    public async Task<IEnumerable<OutboxMessage>> PeekLockMessagesExclusiveAsync(int messageCount = 10, CancellationToken ctk = default)
-    {
-        return await _peekLockAsync(_statements.PeekLockExclusive(messageCount), new { table = _statements.Table }, ctk).ConfigureAwait(false);
-    }
-
-    private async Task<IEnumerable<OutboxMessage>> _peekLockAsync(string statement, object? parameters, CancellationToken ctk)
+    private async Task<List<OutboxMessage>> _peekLockAsync(string statement, object? parameters, CancellationToken ctk)
     {
         var cmd = new CommandDefinition(statement, parameters, transaction: _transaction, cancellationToken: ctk);
 

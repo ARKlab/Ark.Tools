@@ -37,13 +37,14 @@ CREATE TABLE dbo.Outbox (
 )
 ```
 
-### Keep the order with several processors
+### Order with several processors
 
 `PeekLockMessagesAsync` skips the messages that another processor has locked, so several processors share the work and
-can send messages in a different order. To keep the order of the table, derive the processor from `OutboxProcessorBase`
-with `exclusive: true`. It then uses `IOutboxExclusiveContext.PeekLockMessagesExclusiveAsync`: one processor is active at
-a time, and another one takes over when it stops. The SQL Server contexts use the application lock
-`ark-tools-outbox:<object id of the table>`, which SQL Server releases at the end of the transaction.
+can send messages in a different order. Messages with the ordering key of the Mediator Framework (header
+`amf1-ordering-key`) keep the order of the table: while one processor sends such messages, `PeekLockMessagesAsync` returns
+no messages to a processor that finds other ones. The SQL Server contexts use the application lock
+`ark-tools-outbox:<object id of the table>`, which SQL Server releases at the end of the transaction. A context that does
+not use `Ark.Tools.Outbox.SqlServer` or the in-memory outbox must do this itself.
 
 ### Ambient OutboxScope (any bus)
 
