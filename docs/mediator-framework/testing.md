@@ -276,6 +276,13 @@ To wait for in-memory messaging to drain, poll
 `InMemoryMessagingTransport.GetPendingCount(queue)`, which returns the number of
 unsettled deliveries for a queue, until it reaches zero instead of sleeping.
 
+The in-memory transport supports
+[ordered delivery by key](messaging-processing.md#keep-the-messages-of-one-key-in-order),
+so an application test can prove the order of an ordered participant without a broker.
+With the `External` resource lifecycle, call `InMemoryMessagingTransport.ConfigureRetry`
+with the retry policy of the participant. Otherwise a message that always fails is
+retried without a limit, and it holds its key.
+
 This prevents an application scenario from duplicating framework tests. The
 sample's `CompositionRootTests`, gRPC client tests, and Functions boundary tests
 own those transport concerns.

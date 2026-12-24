@@ -149,6 +149,67 @@ public sealed partial class MessagingBusTests
         await delivery.CompleteAsync(default).ConfigureAwait(false);
     }
 
+    [TestMethod]
+    public async Task OrderingKeyIsWrittenOnlyWhenTheNetworkRequiresOrder()
+    {
+        var transport = new InMemoryMessagingTransport();
+        using var ordered = _createBus(transport, MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery);
+        await ordered.Send(new TestMessage { Key = "order-1" }).ConfigureAwait(false);
+        var delivery = await _receiveOnce(transport, "processor").ConfigureAwait(false);
+        delivery.Headers[MessagingHeaders.OrderingKey].Should().Be("order-1");
+        await delivery.CompleteAsync(default).ConfigureAwait(false);
+
+        await ordered.Send(new TestMessage()).ConfigureAwait(false);
+        delivery = await _receiveOnce(transport, "processor").ConfigureAwait(false);
+        delivery.Headers.Should().NotContainKey(MessagingHeaders.OrderingKey, "the contract has no key");
+        await delivery.CompleteAsync(default).ConfigureAwait(false);
+
+        using var unordered = _createBus(transport, MessagingCapabilities.SendReceive);
+        await unordered.Send(new TestMessage { Key = "order-1" }).ConfigureAwait(false);
+        delivery = await _receiveOnce(transport, "processor").ConfigureAwait(false);
+        delivery.Headers.Should().NotContainKey(MessagingHeaders.OrderingKey);
+        await delivery.CompleteAsync(default).ConfigureAwait(false);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("customer one")]
+    [DataRow("customer\n")]
+    [DataRow("città")]
+    [DataRow("too-long")]
+    public async Task InvalidOrderingKeyThrowsAtTheCallWithoutTheKey(string key)
+    {
+        if (key == "too-long")
+            key = new string('x', 129);
+        var transport = new InMemoryMessagingTransport();
+        using var bus = _createBus(transport, MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery);
+
+        var act = () => bus.Send(new TestMessage { Key = key });
+
+        var exception = (await act.Should().ThrowAsync<ArgumentException>().ConfigureAwait(false)).Which;
+        exception.Message.Should().StartWith("The ordering key of contract 'test_message' must have 1 to 128 printable ASCII characters without spaces.");
+        if (key.Length > 0)
+            exception.ToString().Should().NotContain(key);
+        transport.GetPendingCount("processor").Should().Be(0);
+        await bus.Send(new TestMessage { Key = new string('~', 128) }).ConfigureAwait(false);
+    }
+
+    [TestMethod]
+    public async Task DeferToAnOrderedQueueThrows()
+    {
+        var transport = new InMemoryMessagingTransport();
+        using var ordered = _createBus(
+            transport,
+            MessagingCapabilities.SendReceive | MessagingCapabilities.ScheduledSend | MessagingCapabilities.OrderedDelivery);
+
+        var delay = () => ordered.Defer(new TestMessage { Key = "a" }, TimeSpan.FromSeconds(1));
+        var due = () => ordered.Defer(new TestMessage { Key = "a" }, new DateTimeOffset(2024, 1, 1, 1, 0, 0, TimeSpan.Zero));
+
+        await delay.Should().ThrowAsync<NotSupportedException>().WithMessage("*'test_message'*'processor'*").ConfigureAwait(false);
+        await due.Should().ThrowAsync<NotSupportedException>().ConfigureAwait(false);
+        transport.GetPendingCount("processor").Should().Be(0);
+    }
+
     private static MessagingBus _createBus(
         IMessagingTransport transport,
         MessagingCapabilities capabilities,
@@ -239,6 +300,16 @@ public sealed partial class MessagingBusTests
                     ? "test_event"
                     : throw new MessagingContractNotInNetworkException(typeof(T), NetworkIdentity);
         }
+
+        public string? GetOrderingKey<T>(T message) where T : class
+        {
+            return (message as TestMessage)?.Key;
+        }
+
+        public bool HasOrderedDestination<T>() where T : class
+        {
+            return typeof(T) == typeof(TestMessage);
+        }
     }
 
     private static async Task<IMessagingLockedDelivery> _receiveOnce(
@@ -250,6 +321,9 @@ public sealed partial class MessagingBusTests
 
     private sealed class TestMessage
     {
+        [JsonIgnore]
+        public string? Key { get; init; }
+
         public string Value { get; init; } = string.Empty;
     }
 

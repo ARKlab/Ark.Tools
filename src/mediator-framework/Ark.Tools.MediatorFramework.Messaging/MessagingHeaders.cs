@@ -41,6 +41,9 @@ public static class MessagingHeaders
     /// <summary>Message identifier.</summary>
     public const string MessageId = "amf1-msg-id";
 
+    /// <summary>Key of the messages that an ordered queue delivers one at a time. Brokers and operators can read it.</summary>
+    public const string OrderingKey = "amf1-ordering-key";
+
     /// <summary>Correlation identifier.</summary>
     public const string CorrelationId = "amf1-corr-id";
 

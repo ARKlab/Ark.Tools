@@ -13,12 +13,15 @@ public sealed class MessagingBus : IBus, IDisposable
     private const int _maximumHeaderCount = 32;
     private const int _maximumHeaderKeyBytes = 128;
     private const int _maximumHeaderValueBytes = 4096;
+    // The limit of the Service Bus session id, the smallest of the supported transports.
+    private const int _maximumOrderingKeyLength = 128;
 
     private readonly IMessagingTransport _transport;
     private readonly MessagingNetworkOptions _network;
     private readonly IMessagingContractRegistry _registry;
     private readonly IMessagingCodecRegistry _codecs;
     private readonly MessagingPayloadSender _payloadSender;
+    private readonly bool _ordersMessages;
     private readonly string _participantIdentity;
     private readonly IMessagingPipelineProcessor? _pipelineProcessor;
     private readonly IReadOnlyList<Type> _outgoingStepTypes;
@@ -94,6 +97,7 @@ public sealed class MessagingBus : IBus, IDisposable
             throw new ArgumentException("The registry and network identities must match.", nameof(registry));
 
         _network.Validate(transport.Capabilities);
+        _ordersMessages = network.Requires.HasFlag(MessagingCapabilities.OrderedDelivery);
         _participantIdentity = participantIdentity;
         _outboxMode = outboxMode;
         _pipelineProcessor = pipelineProcessor;
@@ -125,7 +129,7 @@ public sealed class MessagingBus : IBus, IDisposable
         CancellationToken cancellationToken = default)
         where T : class
     {
-        _requireScheduledSend();
+        _requireScheduledSend<T>();
         if (delay < TimeSpan.Zero || delay > _network.MaximumSchedulingDelay)
             throw new ArgumentOutOfRangeException(nameof(delay));
 
@@ -141,7 +145,7 @@ public sealed class MessagingBus : IBus, IDisposable
         CancellationToken cancellationToken = default)
         where T : class
     {
-        _requireScheduledSend();
+        _requireScheduledSend<T>();
         var now = _utcNow();
         if (dueTime < now)
             throw new ArgumentOutOfRangeException(nameof(dueTime), "The due time cannot be in the past.");
@@ -224,6 +228,8 @@ public sealed class MessagingBus : IBus, IDisposable
     {
         _throwIfDisposed();
         var headers = _createHeaders<T>(additionalHeaders);
+        if (_ordersMessages)
+            _addOrderingKey(message, headers);
         var context = new MessagingOutgoingContext(headers, destination);
         var stopwatch = Stopwatch.StartNew();
         try
@@ -325,10 +331,38 @@ public sealed class MessagingBus : IBus, IDisposable
             throw new ArgumentException("The messaging header count exceeds its size limit.", nameof(headers));
     }
 
-    private void _requireScheduledSend()
+    private void _requireScheduledSend<T>()
+        where T : class
     {
         _throwIfDisposed();
         _requireNetworkCapability(MessagingCapabilities.ScheduledSend);
+        // A delayed message is accepted now and delivered later, so it has no clear place in the order.
+        if (_ordersMessages && _registry.HasOrderedDestination<T>())
+            throw new NotSupportedException(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Contract '{0}' cannot be deferred: participant '{1}' asks for ordered delivery.",
+                    _registry.GetLogicalName<T>(),
+                    _registry.GetProcessorIdentity<T>()));
+    }
+
+    private void _addOrderingKey<T>(T message, Dictionary<string, string> headers)
+        where T : class
+    {
+        if (_registry.GetOrderingKey(message) is not { } key)
+            return;
+
+        // The message must not contain the key: it can identify an entity, and exceptions are logged.
+        if (key.Length is 0 or > _maximumOrderingKeyLength || key.AsSpan().ContainsAnyExceptInRange('!', '~'))
+            throw new ArgumentException(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "The ordering key of contract '{0}' must have 1 to {1} printable ASCII characters without spaces.",
+                    _registry.GetLogicalName<T>(),
+                    _maximumOrderingKeyLength),
+                nameof(message));
+
+        headers[MessagingHeaders.OrderingKey] = key;
     }
 
     private void _requireNetworkCapability(MessagingCapabilities capability)

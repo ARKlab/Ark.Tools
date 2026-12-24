@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Ark.Tools.MediatorFramework`: messages and events that share a key can be handled in order, with the in-memory transport ([guide](docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order)).
 - `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
 
 ### Fixed
