@@ -1,6 +1,6 @@
 # ARKMSG033: Ordered participant receives from several destinations
 
-- **Severity:** Warning
+- **Severity:** Info
 - **Component:** Mediator Framework
 - **Diagnostic message:** `Participant '{0}' asks for ordered delivery, but these destinations have no common order: {1}`
 
@@ -12,7 +12,7 @@ The rule reports a participant with `OrderedDelivery = true` that receives from 
 
 ## How to fix it
 
-If handlers need an order between these messages, send them all as messages to the queue of the participant. If the order inside each destination is enough, suppress the rule on the participant.
+If handlers need an order between these messages, send them all as messages to the queue of the participant. If the order inside each destination is enough, no change is necessary.
 
 ### Incorrect
 
@@ -38,7 +38,7 @@ public sealed partial class OrdersParticipant;
 
 ## Suppression and configuration
 
-When the handlers do not depend on the order between different destinations, set `dotnet_diagnostic.ARKMSG033.severity = none` in a `.globalconfig` file, or add the rule to `NoWarn`, and write the reason next to it. The setting applies to the whole project. A `#pragma` does not suppress this rule.
+The rule is informational and does not fail a build that treats warnings as errors. To hide it, set `dotnet_diagnostic.ARKMSG033.severity = none` in a `.globalconfig` file. The setting applies to the whole project. A `#pragma` does not suppress this rule.
 
 ## Source
 
