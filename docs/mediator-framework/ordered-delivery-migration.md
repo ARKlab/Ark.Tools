@@ -2,8 +2,8 @@
 
 This guide moves contracts of a running system to a participant with
 [ordered delivery](messaging-processing.md#keep-the-messages-of-one-key-in-order) on Azure
-Service Bus. First make sure that you need it. A version in the message is often sufficient
-([alternatives](contract-design-checklist.md#order-of-messages)).
+Service Bus. First make sure that you need it. If each message carries the full state and a
+version, do not move it, because it does not need ordered delivery.
 
 Do not change the queue, the topic or the contracts that are in use. Add new ones next to
 them, and remove the old ones later:
@@ -15,7 +15,8 @@ them, and remove the old ones later:
 3. [Remove the old contracts](#3-remove-the-old-contracts) in a follow-up release, when
    nothing uses the old queue and topics.
 
-There is no maintenance window, and you can [go back](#go-back) until step 3.
+Step 2 needs a short stop of the hosts that send the contracts. The new messages then wait
+until the old queue is empty. You can [go back](#go-back) until step 3.
 
 A new participant is necessary because Service Bus fixes sessions and duplicate detection
 when it creates a queue, and a queue has the name of its participant. New contracts are
@@ -73,7 +74,8 @@ Change the code:
    and with a version. The version counts the messages of one key in one destination, which
    is the queue or one event type. The handler uses it to skip a message that it already
    applied, and to see a gap
-   ([the cases](messaging-processing.md#keep-the-messages-of-one-key-in-order)). Copy the
+   ([the cases](messaging-processing.md#keep-the-messages-of-one-key-in-order)). Do not
+   compare it with the version of an old contract, because the count starts again. Copy the
    authorization and data classification attributes of the old contracts.
 2. Add the ordered participant and its handlers, and add
    `MessagingCapabilities.OrderedDelivery` to `Requires` of the network. Give the
@@ -109,23 +111,20 @@ messages of its subscriptions, on the age of its oldest message and on process r
 
 ## 2. Send the new contracts
 
-Change the code so that it sends and publishes the new contracts and not the old ones.
+Change the code so that it sends and publishes the new contracts and not the old ones. Do
+not change the events that the handlers of the old participant publish, because a
+participant can publish only its own events.
 
 The old queue and the new queue have no order between them. For some time, the old queue
-still has messages of a key that also has messages in the new queue. Your messages decide
-how you deploy:
+still has messages of a key that also has messages in the new queue. Thus the ordered
+participant waits until the old queue is empty:
 
-- **Each old and each new message carries the full state and a version, and both handlers
-  skip an older version.** Use a rolling update. An older message changes nothing.
-- **All other messages**, for example steps or changes that need the one before them. The
-  ordered participant waits until the old queue is empty:
-
-  1. Stop the host of the ordered participant. Its queue and subscriptions stay, and collect
-     the new messages. The TTL of the queue must be longer than this wait.
-  2. Stop the hosts that send the old contracts, and then start them with the new release. Do
-     not use a rolling update, because old and new messages of one key can then mix.
-  3. Wait until [nothing uses the old queue and topics](#when-the-old-queue-and-topics-are-not-used).
-  4. Start the host of the ordered participant.
+1. Stop the host of the ordered participant. Its queue and subscriptions stay, and collect
+   the new messages. The TTL of the queue must be longer than this wait.
+2. Stop the hosts that send the old contracts, and then start them with the new release. Do
+   not use a rolling update, because old and new messages of one key can then mix.
+3. Wait until [nothing uses the old queue and topics](#when-the-old-queue-and-topics-are-not-used).
+4. Start the host of the ordered participant.
 
 ### When the old queue and topics are not used
 
@@ -137,6 +136,7 @@ Nothing uses them when all of these are true at the same time:
   dead-letter messages.
 - The old queue has no active, scheduled, transfer or dead-letter messages of the old
   contracts. A deferred message can wait for `MaximumSchedulingDelaySeconds` of the network.
+- Before step 3, the same is true for the queue of each other subscriber of the old events.
 
 ```bash
 az servicebus queue show --name shop-billing --query countDetails \
@@ -177,12 +177,13 @@ After step 1, nothing sends the new contracts, so you can deploy the previous re
 
 After step 2, go back to the release of step 1 and not to an earlier one. It sends the old
 contracts, and it still has the ordered participant and an outbox processor that knows the
-key. If each message carries the full state and a version, use a rolling update. For all
-other messages:
+key:
 
 1. If the ordered participant still waits, finish step 2 first.
 2. Stop the hosts that send the new contracts, and the host of the old participant.
-3. Start the senders with the release of step 1. The old queue collects the old messages.
+3. Start the senders with the release of step 1. The old queue collects the old messages. Its
+   TTL must be longer than this wait.
 4. Wait until the outbox table has no message of the new contracts, and the ordered queue
-   and its subscriptions are empty.
+   and its subscriptions have no messages, also no dead-letter and no transfer dead-letter
+   messages.
 5. Start the host of the old participant.
