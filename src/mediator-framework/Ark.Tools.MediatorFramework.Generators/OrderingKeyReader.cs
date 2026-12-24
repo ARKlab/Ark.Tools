@@ -56,7 +56,11 @@ internal static class OrderingKeyReader
         }
 
         var primitive = ValueObjectSymbols.GetPrimitive(property.Type);
-        var value = "message.@" + property.Name + (primitive is null ? string.Empty : property.Type.IsReferenceType ? "?.Value" : ".Value");
+        // A member that is not public can hide the key of a base type.
+        var message = SymbolEqualityComparer.Default.Equals(property.ContainingType, contract)
+            ? "message"
+            : "((" + property.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")message)";
+        var value = message + ".@" + property.Name + (primitive is null ? string.Empty : property.Type.IsReferenceType ? "?.Value" : ".Value");
         var orEmpty = property.Type.IsReferenceType ? " ?? string.Empty" : string.Empty;
         var expression = property.NullableAnnotation == NullableAnnotation.Annotated
             ? null
@@ -94,7 +98,8 @@ internal static class OrderingKeyReader
             {
                 symbols.AddRange(type.InstanceConstructors
                     .SelectMany(static constructor => constructor.Parameters)
-                    .Where(parameter => parameter.Name == property.Name));
+                    .Where(parameter => parameter.Name == property.Name
+                        && SymbolEqualityComparer.Default.Equals(parameter.Type, property.Type)));
             }
         }
 
