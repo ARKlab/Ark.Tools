@@ -237,26 +237,30 @@ newer one. Then choose:
 
 | Alternative | Choose it when | Consequence |
 | --- | --- | --- |
-| A) No order | Each message stands alone, or the handler reads the current state itself. | Default. Fastest, and works on every transport. |
-| B) No order, with a version in the message | Each message carries the full state, and only the newest one counts. | The handler skips a message that is older than the stored version. Works on every transport, also when a message is sent again later. |
+| A) No order | Each message stands alone, the messages only add up, or the handler reads the current state itself. | Default. Fastest, and works on every transport. |
+| B) No order, with a version in the message | Each message carries the full state, and only the newest one counts. | The handler skips a message that is older than the stored version. It compares and writes in one step, for example `UPDATE ... WHERE Version < @Version`. Works on every transport, also when a message is sent again later. |
 | C) Ordered delivery by key | Each message is a step or a change that needs the one before it. | One message of a key at a time. Slower, and with the limits below. |
 
-Recommendation: A when nothing goes wrong, B when the message can carry the full state,
-and C only when it cannot. C does not replace the version: a message that is sent again,
-or a handler that lost its lock, can still write old data.
+Recommendation: A when nothing goes wrong or the handler can read the current state, B when
+the message can carry the full state, and C only when neither is possible. The full state
+must respect [§15](#15-privacy-gdpr). If personal data must not travel in the message, send
+the id and use A. All of them still need a deduplication rule, because a message can arrive
+twice.
 
 C needs a package version that has the `[OrderingKey]` attribute. It also needs these
 answers:
 
 | Question | Default / rule |
 | --- | --- |
-| Which key? | The smallest entity whose messages depend on each other, for example the order and not the customer. Many keys run in parallel, and one key for everything makes the queue sequential. The key is not personal data and not a secret. See [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
-| Is the order needed between different types? | Order holds inside one queue, or inside the topic of one event type. If the order must hold between types, send them as messages to one queue. |
+| Which participant? | `[OrderingKey]` alone does nothing. The consumer participant sets `OrderedDelivery = true`, and the network requires `MessagingCapabilities.OrderedDelivery`. Each contract of that participant then needs a key, so put the others in another participant. See [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
+| Which key? | The smallest entity whose messages depend on each other, for example the order and not the customer. Many keys run in parallel, and one key for everything makes the queue sequential. The key is not personal data and not a secret. |
+| Which version? | A number that the sender increases for each message of a key. Order does not replace it: a message that is sent again, or a handler that lost its lock, can still write old data. State how the handler skips an older message. |
+| Is the order needed between different types? | Order holds between the messages sent to one queue, or between the events of one type. Two event types have no order, even in the same queue. If the order must hold between types, send them as messages to one queue. |
 | Who sets the order? | The sender. Two concurrent sends for one key have no order, so serialize them, for example with a lock on the row of the entity. |
-| What happens after a failure? | A message that is retried holds the later messages of its key. After its dead-letter, the next one is delivered. State how the handler sees the gap and what it does. |
+| What happens after a failure? | A message that is retried holds the later messages of its key. After its dead-letter, the next one is delivered, and the version shows the gap. State what the handler does then. On Azure Functions, a later message can also come first [in a rare case](azure-functions.md#run-an-ordered-participant-in-functions). |
 | Does the load fit? | Concurrency is at most the number of keys that have messages. The outbox sends messages with a key from one processor at a time. State the expected rate for the busiest key. |
-| Does the host support it? | Azure Service Bus, in a processor host or in Azure Functions, and the in-memory transport. Storage Queues and Rebus do not. `Defer` throws. |
-| Does the queue exist already? | Service Bus cannot turn order on for an existing queue. Plan the [move to an ordered queue](ordered-delivery-migration.md). |
+| Does the host support it? | Azure Service Bus, in a processor host or in Azure Functions, the in-memory transport, and your own transport that implements `IMessagingOrderedTransport`. Storage Queues and Rebus do not. `Defer` throws. |
+| Is the message in use already? | Do not change a queue, topic or contract in use. Add a new participant and new contracts next to the old ones, and remove the old ones in a later release ([guide](ordered-delivery-migration.md)). |
 
 ## 14. Versioning and compatibility
 

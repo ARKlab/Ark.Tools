@@ -75,29 +75,44 @@ the same entity are handled at the same time, or the older one after the newer
 one. If the code or the request does not answer it, it is an `ASK` item with
 these alternatives:
 
-- A) No order (default): each message stands alone, or the handler reads the
-  current state. Fastest, every transport.
+- A) No order (default): each message stands alone, the messages only add up, or
+  the handler reads the current state. Fastest, every transport.
 - B) No order, with a version in the message: each message carries the full
-  state and the handler skips an older one. Every transport.
+  state. The handler skips an older one, and compares and writes in one step,
+  for example `UPDATE ... WHERE Version < @Version`. Every transport.
 - C) Ordered delivery with `[OrderingKey]`: each message is a step or a change
   that needs the one before it. One message of a key at a time.
 
-Recommend A when nothing goes wrong, B when the message can carry the full
-state, and C only when it cannot. C does not replace the version check.
+Recommend A when nothing goes wrong or the handler can read the current state, B
+when the message can carry the full state (within the privacy rules, item 15),
+and C only when neither is possible. All of them still need a deduplication
+rule, because a message can arrive twice.
 
-For C, first check that the installed package has the `[OrderingKey]` attribute.
-If not, choose B or upgrade. Then the brief also answers:
+C needs the `[OrderingKey]` attribute in the installed package. If it is not
+there, C needs an upgrade. Never skip older messages that are steps or changes.
+For C the brief also answers:
 
+- the participant: `[OrderingKey]` alone does nothing. The consumer participant
+  sets `OrderedDelivery = true`, and the network lists
+  `MessagingCapabilities.OrderedDelivery` in `Requires`
+  ([setup](https://raw.githubusercontent.com/ARKlab/Ark.Tools/master/docs/mediator-framework/azure-functions.md#ordered-delivery-by-key)).
+  Each contract of that participant then needs a key, so put the others in
+  another participant;
 - the key: the smallest entity whose messages depend on each other, never
   personal data or a secret;
-- order between types: it holds only inside one queue or one event type;
+- the version: the sender increases it for each message of a key. A dead-letter
+  leaves a gap, and an old message can arrive again. State how the handler skips
+  an old message and what it does when a version is missing;
+- order between types: messages sent to one queue keep it. Two event types do
+  not, even in the same queue. If you need it, send messages to one queue;
 - who serializes concurrent sends for one key;
-- the gap: a failing message holds its key until it is dead-lettered, then the
-  next one is delivered;
-- load: the busiest key is handled one message at a time;
-- transport: Azure Service Bus and in-memory only, not Storage Queues or Rebus,
-  and no `Defer`;
-- an existing Service Bus queue must be replaced
+- load: the busiest key is handled one message at a time, and a failing message
+  holds its key until it is dead-lettered;
+- transport: Azure Service Bus, in-memory, or your own
+  `IMessagingOrderedTransport`. Not Storage Queues or Rebus, and no `Defer`;
+- an existing system: do not change a queue, topic or contract in use. Add a new
+  participant and new contracts next to the old ones, and remove the old ones in
+  a later release
   ([migration guide](https://raw.githubusercontent.com/ARKlab/Ark.Tools/master/docs/mediator-framework/ordered-delivery-migration.md)).
 
 ## Implementation workflow
@@ -167,9 +182,8 @@ handler code. A send outside a scope goes straight to the transport.
 - An input model carries a computed or output-only property.
 - You added an event without naming its publisher and every subscriber, or a
   message without its consumer, retry, TTL and outbox behavior.
-- You added a message or event and the brief does not say if it needs strict order.
-- You chose ordered delivery without naming the key, or without saying what the
-  handler does with a gap.
+- You added a message or event and the brief does not say if it needs strict order
+  or, if it does, the key and what the handler does with a gap.
 - A handler sends or publishes next to a state change without `_bus.Enlist`
   completed before the commit, or casts `IBus` to reach the outbox.
 - You are writing an endpoint method, generated wrapper, or routing switch.
@@ -183,6 +197,5 @@ handler code. A send outside a scope goes straight to the transport.
 | "We control all the clients, so a plain enum is fine." | Clients you don't know about yet, and old deployments, break on a new value; use `EvolvableEnum<T>`. |
 | "It's an internal queue, retention doesn't matter." | Queues, dead-letter queues and outboxes hold copies of the data; queues need a TTL, and dead-letter queues and outboxes need explicit cleanup with a retention period. |
 | "The queue is first in, first out, so the order is safe." | Handlers run in parallel, and retries and several instances change the order; decide it in the brief. |
-| "Ordered delivery is the safe default." | It slows every key to one message at a time and limits the transports; use a version when the message can carry the full state. |
 | "The generated code is small, so I can copy it." | Generated code belongs to the package version and will drift; declare metadata and inspect output instead. |
 | "A background message can reuse the HTTP response contract." | Separate immediate caller semantics from retryable, durable work. |
