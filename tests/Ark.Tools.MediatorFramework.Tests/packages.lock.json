@@ -883,6 +883,9 @@
           "NodaTime": "[3.3.7, )"
         }
       },
+      "ark.tools.mediatorframework.messaging.analyzers": {
+        "type": "Project"
+      },
       "ark.tools.mediatorframework.messaging.azure": {
         "type": "Project",
         "dependencies": {

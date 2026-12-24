@@ -77,6 +77,39 @@ if (pool.Exhausted)
 The delivery is abandoned for retry rather than counted as a failure, and the
 host halves its concurrency limit immediately.
 
+### Keep the messages of one key in order
+
+Declare the ordering key and `OrderedDelivery` as in
+[Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). The host then
+hands out one message of a key at a time, and hands out the next one after the previous
+one was completed or dead-lettered. Different keys run in parallel. A retry, also with a
+retry delay, holds only its key.
+
+A send fails at the call when the key is empty, longer than 128 characters, or contains
+a space or a character that is not printable ASCII. `Defer` to an ordered queue throws,
+because a delayed message has no clear place in the order.
+
+A handler must still expect these cases:
+
+- **A stale handler.** A handler that lost its lock can write old data after the next
+  message was handled. Compare a version and skip an older message. Idempotency alone
+  does not prevent this.
+- **A gap after a dead-letter.** The next message of the key is delivered. The version
+  shows the gap.
+- **A late duplicate.** An outbox that fails before its commit sends its messages again,
+  so a handler can receive 1, 2, 3, 1, 2, 3. The version comparison also covers this.
+- **A late replay.** A dead-lettered message that is sent again joins the end of its key.
+- **No order before the send.** Two concurrent sends for one key have no defined order.
+  Serialize them, for example with a lock on the row of the entity.
+
+Concurrency is the lower of the worker count and the number of keys that have messages.
+The host does not prefetch for an ordered participant, because each start uses a
+delivery attempt. `PrefetchMultiplier` and `MaximumPrefetch` have no effect there.
+
+A custom transport supports order when it reports
+`MessagingCapabilities.OrderedDelivery` and implements `IMessagingOrderedTransport`. If
+a wrapper hides that interface, composition fails with `TransportHasNoOrderedSource`.
+
 ### Pin the concurrency limit
 
 Set `AdaptiveConcurrency = false` when the correct concurrency is dictated from

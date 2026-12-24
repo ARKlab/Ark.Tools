@@ -15,12 +15,16 @@ using Azure.Storage.Queues.Models;
 namespace Ark.Tools.MediatorFramework.Messaging;
 
 /// <summary>Azure Storage Queue implementation of the messaging transport contract.</summary>
+[MessagingTransportCapabilities(_statedCapabilities)]
 public sealed class StorageQueueMessagingTransport :
     IMessagingTransport,
     IMessagingMessageSource,
     IMessagingTransportManagement,
     IMessagingTransport<StorageQueueMessagingTransport>
 {
+    internal const MessagingCapabilities _statedCapabilities =
+        MessagingCapabilities.SendReceive | MessagingCapabilities.ScheduledSend;
+
     /// <summary>Gets the conservative post-Base64 UTF-8 byte limit for the queue message.</summary>
     public const long MaximumPayloadSizeBytes = 48 * 1024;
     static long IMessagingTransport<StorageQueueMessagingTransport>.MaximumPayloadLimitBytes =>
@@ -100,8 +104,7 @@ public sealed class StorageQueueMessagingTransport :
     }
 
     /// <inheritdoc />
-    public MessagingCapabilities Capabilities =>
-        MessagingCapabilities.SendReceive | MessagingCapabilities.ScheduledSend;
+    public MessagingCapabilities Capabilities => _statedCapabilities;
 
     /// <inheritdoc />
     public long MaximumPayloadBytes => MaximumPayloadSizeBytes;

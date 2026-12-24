@@ -190,6 +190,7 @@ public sealed class MessagingTransportBuilder
 
     /// <summary>Uses an in-memory transport.</summary>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(InMemoryMessagingTransport._statedCapabilities)]
     public MessagingTransportBuilder UseInMemory()
     {
         _select(new InMemoryMessagingTransport());
@@ -403,6 +404,7 @@ public abstract class MessagingModeBuilder<TNetwork, TParticipant>
 
     /// <summary>Uses the in-memory transport.</summary>
     /// <returns>This builder.</returns>
+    [MessagingTransportCapabilities(InMemoryMessagingTransport._statedCapabilities)]
     public MessagingModeBuilder<TNetwork, TParticipant> UseInMemoryTransport()
     {
         return UseTransport(new InMemoryMessagingTransport());
@@ -710,6 +712,15 @@ public sealed class MessagingReceiverBuilder<TNetwork, TParticipant>
         }
 
         _registerCommon(participant);
+        // Never fall back to the unordered source: the handlers would lose the order without a failure.
+        if (participant.OrderedDelivery && _transportValue is not IMessagingOrderedTransport)
+        {
+            throw new MessagingCompositionException(
+                MessagingCompositionDiagnostic.TransportHasNoOrderedSource,
+                FormattableString.Invariant(
+                    $"Participant '{participant.Identity}' asks for ordered delivery, and transport '{_transportValue.GetType().Name}' does not implement {nameof(IMessagingOrderedTransport)}."));
+        }
+
         _servicesValue.AddSingleton(serviceProvider => new MessagingHeaderProcessor(
             serviceProvider.GetRequiredService<IMessagingCodecRegistry>(),
             participant.Network.NetworkIdentity));
@@ -739,13 +750,30 @@ public sealed class MessagingReceiverBuilder<TNetwork, TParticipant>
             clock: null,
             serviceProvider.GetRequiredService<IMessagingConcurrencyController>()));
         _servicesValue.AddSingleton<IHostedService>(serviceProvider => new MessagingProcessorHost(
-            (IMessagingMessageSource)serviceProvider.GetRequiredService<IMessagingTransport>(),
+            _getSource(serviceProvider.GetRequiredService<IMessagingTransport>(), participant),
             participant.Identity,
             serviceProvider.GetRequiredService<MessagingDispatcher>().OnDeliveryAsync,
             serviceProvider.GetService<MessagingProcessingOptions>(),
             participant.RetryPolicy.MaximumHandlerDuration,
             serviceProvider.GetRequiredService<IMessagingConcurrencyController>(),
-            participant.Identity));
+            jitter: null,
+            clock: null,
+            participant.Identity,
+            participant.OrderedDelivery));
     }
 
+    private static IMessagingMessageSource _getSource(
+        IMessagingTransport transport,
+        MessagingParticipantDescriptor participant)
+    {
+        if (!participant.OrderedDelivery)
+            return (IMessagingMessageSource)transport;
+
+        // The last attempt runs both retry levels. The margin covers the payload download and the settlement.
+        var policy = participant.RetryPolicy;
+        var handlers = policy.MaximumHandlerDuration * (policy.SecondLevelRetriesEnabled ? 2 : 1);
+        return ((IMessagingOrderedTransport)transport).CreateOrderedSource(
+            participant.Identity,
+            handlers + TimeSpan.FromMinutes(1));
+    }
 }
