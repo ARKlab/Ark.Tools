@@ -7,16 +7,14 @@ using System.Collections.Concurrent;
 using Ark.MediatorFramework.Sample.Core.Tests.Hooks;
 using Ark.Tools.MediatorFramework.Messaging;
 using Ark.Tools.Outbox;
-using Ark.Tools.Outbox.SqlServer;
 
 using AwesomeAssertions;
 
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ark.MediatorFramework.Sample.Core.Tests;
 
-/// <summary>Verifies on SQL Server that one outbox processor of an ordered network sends at a time.</summary>
+/// <summary>Verifies on SQL Server that one outbox processor at a time sends the messages with an ordering key.</summary>
 [TestClass]
 [TestCategory("integration")]
 public sealed class OrderedOutboxIntegrationTests
@@ -32,13 +30,13 @@ public sealed class OrderedOutboxIntegrationTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task OrderedProcessorsSendInRowOrderAndTakeOver(bool stopFirst)
+    public async Task ProcessorsSendKeyedMessagesInRowOrderAndTakeOver(bool stopFirst)
     {
         var factory = _factory();
         await _seedAsync(factory, Enumerable.Range(0, 500).Select(static number => _message(number, "key-" + number % 5))).ConfigureAwait(false);
         var transport = new RecordingTransport();
-        await using var first = await _startAsync<OrderedNetwork>(factory, transport).ConfigureAwait(false);
-        await using var second = await _startAsync<OrderedNetwork>(factory, transport).ConfigureAwait(false);
+        await using var first = await _startAsync(factory, transport).ConfigureAwait(false);
+        await using var second = await _startAsync(factory, transport).ConfigureAwait(false);
 
         if (stopFirst)
         {
@@ -55,7 +53,7 @@ public sealed class OrderedOutboxIntegrationTests
     }
 
     [TestMethod]
-    public async Task ExclusivePeekReturnsNothingWhileAnotherProcessorHasTheLock()
+    public async Task PeekOfKeyedMessagesReturnsNothingWhileAnotherProcessorSendsSome()
     {
         var factory = _factory();
         await _seedAsync(factory, [_message(0, "a"), _message(1, "b")]).ConfigureAwait(false);
@@ -74,34 +72,17 @@ public sealed class OrderedOutboxIntegrationTests
     }
 
     [TestMethod]
-    public async Task ExclusivePeekFailsWhenTheOutboxTableDoesNotExist()
-    {
-        var connection = new SqlConnection(DatabaseHooks.ConnectionString);
-        await using var __connection = connection.ConfigureAwait(false);
-        await connection.OpenAsync().ConfigureAwait(false);
-        var transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
-        var context = new MissingTableContext(transaction);
-        await using var __context = context.ConfigureAwait(false);
-
-        var act = async () => await context.PeekLockMessagesExclusiveAsync().ConfigureAwait(false);
-
-        await act.Should().ThrowAsync<SqlException>().WithMessage("*outbox table does not exist*").ConfigureAwait(false);
-    }
-
-    [TestMethod]
-    public async Task ProcessorWithoutTheLockSendsNoKeyedMessageAndDoesNotBreakTheOrder()
+    public async Task MessagesWithoutAKeyDoNotWaitForKeyedOnes()
     {
         var factory = _factory();
-        await _seedAsync(factory, Enumerable.Range(0, 50).Select(static number => _message(number, number == 0 ? null : "key"))).ConfigureAwait(false);
-        var unorderedTransport = new RecordingTransport();
-        var orderedTransport = new RecordingTransport();
-        await using var unordered = await _startAsync<UnorderedNetwork>(factory, unorderedTransport).ConfigureAwait(false);
-        await using var ordered = await _startAsync<OrderedNetwork>(factory, orderedTransport).ConfigureAwait(false);
+        await _seedAsync(factory, [_message(0, "key"), _message(1, null)]).ConfigureAwait(false);
+        var active = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __active = active.ConfigureAwait(false);
+        var other = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __other = other.ConfigureAwait(false);
 
-        await _untilAsync(() => orderedTransport._sent.Count == 50).ConfigureAwait(false);
-
-        orderedTransport._sent.Should().Equal(Enumerable.Range(0, 50));
-        unorderedTransport._sent.Should().BeEmpty();
+        (await _peekAsync(active).ConfigureAwait(false)).Should().Equal(0);
+        (await _peekAsync(other).ConfigureAwait(false)).Should().Equal(1);
     }
 
     [TestMethod]
@@ -113,7 +94,7 @@ public sealed class OrderedOutboxIntegrationTests
         await open.SendAsync([_message(0, "key")]).ConfigureAwait(false);
         await _seedAsync(factory, [_message(1, "key")]).ConfigureAwait(false);
         var transport = new RecordingTransport();
-        await using var processor = await _startAsync<OrderedNetwork>(factory, transport).ConfigureAwait(false);
+        await using var processor = await _startAsync(factory, transport).ConfigureAwait(false);
 
         await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
         transport._sent.Should().BeEmpty();
@@ -124,15 +105,15 @@ public sealed class OrderedOutboxIntegrationTests
     }
 
     [TestMethod]
-    public async Task ProcessorsOfANetworkWithoutOrderShareTheWork()
+    public async Task ProcessorsShareTheMessagesWithoutAKey()
     {
         var factory = _factory();
         await _seedAsync(factory, Enumerable.Range(0, 100).Select(static number => _message(number, null))).ConfigureAwait(false);
         using var bothSend = new CountdownEvent(2);
         var firstTransport = new RecordingTransport(bothSend);
         var secondTransport = new RecordingTransport(bothSend);
-        await using var first = await _startAsync<UnorderedNetwork>(factory, firstTransport).ConfigureAwait(false);
-        await using var second = await _startAsync<UnorderedNetwork>(factory, secondTransport).ConfigureAwait(false);
+        await using var first = await _startAsync(factory, firstTransport).ConfigureAwait(false);
+        await using var second = await _startAsync(factory, secondTransport).ConfigureAwait(false);
 
         await _untilAsync(() => firstTransport._sent.Count + secondTransport._sent.Count == 100).ConfigureAwait(false);
 
@@ -148,12 +129,11 @@ public sealed class OrderedOutboxIntegrationTests
             new SampleDataContextConfig(DatabaseHooks.ConnectionString));
     }
 
-    private static async Task<ServiceProvider> _startAsync<TNetwork>(ISampleDataContextFactory factory, RecordingTransport transport)
-        where TNetwork : class, IMessagingNetwork<TNetwork>
+    private static async Task<ServiceProvider> _startAsync(ISampleDataContextFactory factory, RecordingTransport transport)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IMessagingTransport>(transport);
-        services.AddArkMessagingOutboxProcessor<TNetwork>(factory);
+        services.AddArkMessagingOutboxProcessor(factory);
         var provider = services.BuildServiceProvider();
         await provider.GetRequiredService<MessagingOutboxProcessor>().StartAsync(CancellationToken.None).ConfigureAwait(false);
         return provider;
@@ -181,7 +161,7 @@ public sealed class OrderedOutboxIntegrationTests
 
     private static async Task<IEnumerable<int>> _peekAsync(ISampleDataContext context)
     {
-        var messages = await ((IOutboxExclusiveContext)context).PeekLockMessagesExclusiveAsync(1).ConfigureAwait(false);
+        var messages = await context.PeekLockMessagesAsync(1).ConfigureAwait(false);
         return messages.Select(static message => BitConverter.ToInt32(message.Body));
     }
 
@@ -190,40 +170,6 @@ public sealed class OrderedOutboxIntegrationTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         while (!condition())
             await Task.Delay(10, timeout.Token).ConfigureAwait(false);
-    }
-
-    private sealed class OrderedNetwork : IMessagingNetwork<OrderedNetwork>
-    {
-        public static IMessagingContractRegistry Registry => throw new NotSupportedException();
-
-        public static MessagingNetworkOptions CreateOptions()
-        {
-            return new MessagingNetworkOptions(
-                typeof(OrderedNetwork),
-                new MessagingNetworkAttribute { Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery });
-        }
-    }
-
-    private sealed class UnorderedNetwork : IMessagingNetwork<UnorderedNetwork>
-    {
-        public static IMessagingContractRegistry Registry => throw new NotSupportedException();
-
-        public static MessagingNetworkOptions CreateOptions()
-        {
-            return new MessagingNetworkOptions(
-                typeof(UnorderedNetwork),
-                new MessagingNetworkAttribute { Requires = MessagingCapabilities.SendReceive });
-        }
-    }
-
-    private sealed class MissingTableContext(System.Data.Common.DbTransaction transaction)
-        : AbstractSqlAsyncContextWithOutbox<MissingTableContext>(transaction, new MissingTableConfig());
-
-    private sealed class MissingTableConfig : IOutboxContextSqlConfig
-    {
-        public string TableName => "MissingOutbox";
-
-        public string SchemaName => "dbo";
     }
 
     /// <summary>Records the number of each sent message.</summary>

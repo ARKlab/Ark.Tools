@@ -95,55 +95,6 @@ public sealed class FluentMessagingResourceManagementTests
         provider.GetRequiredService<MessagingBus>()._outboxMode.Should().Be(expected);
     }
 
-    /// <summary>The outbox processor of the fluent builder keeps the order when the network requires it.</summary>
-    [TestMethod]
-    public async Task OutboxProcessorOfAnOrderedNetworkSendsKeyedMessages()
-    {
-        var network = new MessagingNetworkOptions(
-            typeof(TestNetwork),
-            new MessagingNetworkAttribute
-            {
-                Members = new[] { typeof(TestPublisher) },
-                Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.PubSub | MessagingCapabilities.OrderedDelivery,
-                MaximumSchedulingDelay = TimeSpan.Zero,
-                ResourceLifecycle = MessagingResourceLifecycle.External,
-            });
-        var factory = new Ark.Tools.Outbox.InMemoryOutboxContextFactory();
-        var context = await factory.CreateAsync().ConfigureAwait(false);
-        await using (context.ConfigureAwait(false))
-        {
-            await context.SendAsync([new Ark.Tools.Outbox.OutboxMessage
-            {
-                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    [MessagingHeaders.OutboxDestinationKind] = "queue",
-                    [MessagingHeaders.OutboxDestination] = "orders",
-                    [MessagingHeaders.OrderingKey] = "key",
-                },
-                Body = [],
-            }]).ConfigureAwait(false);
-            await context.CommitAsync().ConfigureAwait(false);
-        }
-
-        var transport = new NonManagingTransport();
-        var services = new ServiceCollection();
-        services.ConfigureArkMessaging(
-            network,
-            new TestRegistry(network.NetworkIdentity),
-            b => b.Producer<TestPublisher>(p => p
-                .UseTransport(transport)
-                .UseInMemoryDataBus()
-                .UseOutbox(factory)));
-        var provider = services.BuildServiceProvider();
-        await using var __provider = provider.ConfigureAwait(false);
-        var processor = provider.GetRequiredService<MessagingOutboxProcessor>();
-        await processor.StartAsync(CancellationToken.None).ConfigureAwait(false);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        while (transport.GetPendingCount("orders") == 0)
-            await Task.Delay(10, timeout.Token).ConfigureAwait(false);
-        await processor.StopAsync(CancellationToken.None).ConfigureAwait(false);
-    }
-
     /// <summary>The pass-through is one outbox choice, so a second one is rejected.</summary>
     [TestMethod]
     public void PassthroughCannotFollowAnotherOutbox()
@@ -506,7 +457,7 @@ public sealed class FluentMessagingResourceManagementTests
     {
         private readonly InMemoryMessagingTransport _inner = new();
 
-        public MessagingCapabilities Capabilities => _inner.Capabilities | MessagingCapabilities.OrderedDelivery;
+        public MessagingCapabilities Capabilities => _inner.Capabilities;
 
         public long MaximumPayloadBytes => _inner.MaximumPayloadBytes;
 
@@ -543,11 +494,6 @@ public sealed class FluentMessagingResourceManagementTests
             CancellationToken ctk)
         {
             return await _inner.ReceiveBatchAsync(queue, maxMessages, maxWait, ctk).ConfigureAwait(false);
-        }
-
-        public int GetPendingCount(string queue)
-        {
-            return _inner.GetPendingCount(queue);
         }
     }
 

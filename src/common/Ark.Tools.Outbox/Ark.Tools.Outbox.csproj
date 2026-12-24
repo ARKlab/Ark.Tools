@@ -25,6 +25,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Ark.Tools.Outbox.SqlServer" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="NLog" />
     <ProjectReference Include="..\Ark.Tools.Core\Ark.Tools.Core.csproj" />
   </ItemGroup>
