@@ -141,61 +141,37 @@ public sealed partial class MessagingOutboxTests
     }
 
     [TestMethod]
-    public async Task ExclusivePeekWaitsForTheOlderMessagesOfAnotherContext()
+    public async Task KeyedMessagesWaitForTheKeyedMessagesOfAnotherContext()
     {
         var factory = new InMemoryOutboxContextFactory();
         foreach (var id in new[] { "first", "second", "third" })
-            await _seedAsync(factory, _outboxHeaders(id), []).ConfigureAwait(false);
+            await _seedAsync(factory, _keyedHeaders(id), []).ConfigureAwait(false);
         var active = await factory.CreateAsync().ConfigureAwait(false);
         var waiting = await factory.CreateAsync().ConfigureAwait(false);
         await using var __waiting = waiting.ConfigureAwait(false);
         await using (active.ConfigureAwait(false))
         {
-            (await _peekExclusiveAsync(active, 2).ConfigureAwait(false)).Should().Equal("first", "second");
-            (await _peekExclusiveAsync(waiting, 2).ConfigureAwait(false)).Should().BeEmpty();
-            (await _peekExclusiveAsync(active, 2).ConfigureAwait(false)).Should().Equal("third");
+            (await _peekAsync(active, 2).ConfigureAwait(false)).Should().Equal("first", "second");
+            (await _peekAsync(waiting, 2).ConfigureAwait(false)).Should().BeEmpty();
+            (await _peekAsync(active, 2).ConfigureAwait(false)).Should().Equal("third");
         }
 
-        (await _peekExclusiveAsync(waiting, 2).ConfigureAwait(false)).Should().Equal("first", "second");
+        (await _peekAsync(waiting, 2).ConfigureAwait(false)).Should().Equal("first", "second");
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task ProcessorSendsAKeyedMessageOnlyWhenItKeepsTheOrder(bool ordered)
+    public async Task MessagesWithoutAKeyDoNotWait()
     {
         var factory = new InMemoryOutboxContextFactory();
-        await _seedAsync(factory, _outboxHeaders("without-key"), []).ConfigureAwait(false);
-        var headers = _outboxHeaders("with-key");
-        headers[MessagingHeaders.OrderingKey] = "key";
-        await _seedAsync(factory, headers, []).ConfigureAwait(false);
-        var transport = new RecordingTransport();
-        var processor = new MessagingOutboxProcessor(factory, transport, batchSize: 10, ordered);
-        await using var __processor = processor.ConfigureAwait(false);
+        await _seedAsync(factory, _keyedHeaders("keyed"), []).ConfigureAwait(false);
+        await _seedAsync(factory, _outboxHeaders("plain"), []).ConfigureAwait(false);
+        var active = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __active = active.ConfigureAwait(false);
+        var other = await factory.CreateAsync().ConfigureAwait(false);
+        await using var __other = other.ConfigureAwait(false);
 
-        await processor.StartAsync(default).ConfigureAwait(false);
-        await Task.Delay(200).ConfigureAwait(false);
-        await processor.StopAsync(default).ConfigureAwait(false);
-
-        transport.Sends.Should().HaveCount(ordered ? 2 : 0);
-        (await _countAsync(factory).ConfigureAwait(false)).Should().Be(ordered ? 0 : 2);
-    }
-
-    [TestMethod]
-    public async Task OrderedProcessorSendsNothingFromAContextThatCannotKeepTheOrder()
-    {
-        var inner = new InMemoryOutboxContextFactory();
-        await _seedAsync(inner, _outboxHeaders("message"), []).ConfigureAwait(false);
-        var transport = new RecordingTransport();
-        var processor = new MessagingOutboxProcessor(new BasicContextFactory(inner), transport, batchSize: 10, ordered: true);
-        await using var __processor = processor.ConfigureAwait(false);
-
-        await processor.StartAsync(default).ConfigureAwait(false);
-        await Task.Delay(200).ConfigureAwait(false);
-        await processor.StopAsync(default).ConfigureAwait(false);
-
-        transport.Sends.Should().BeEmpty();
-        (await _countAsync(inner).ConfigureAwait(false)).Should().Be(1);
+        (await _peekAsync(active, 1).ConfigureAwait(false)).Should().Equal("keyed");
+        (await _peekAsync(other, 1).ConfigureAwait(false)).Should().Equal("plain");
     }
 
     [TestMethod]
@@ -372,19 +348,6 @@ public sealed partial class MessagingOutboxTests
     }
 
     [TestMethod]
-    public async Task ProcessorOfANetworkRejectsATransportWithoutItsCapabilities()
-    {
-        var services = new ServiceCollection();
-        services.AddSingleton<IMessagingTransport>(new RecordingTransport());
-        services.AddArkMessagingOutboxProcessor<OrderedNetwork>(new InMemoryOutboxContextFactory());
-        await using var provider = services.BuildServiceProvider();
-
-        var resolve = () => provider.GetServices<IHostedService>().ToArray();
-
-        resolve.Should().Throw<InvalidOperationException>().WithMessage("*OrderedDelivery*");
-    }
-
-    [TestMethod]
     public async Task StartedProcessorSurvivesServiceProviderDisposal()
     {
         var services = new ServiceCollection();
@@ -518,9 +481,16 @@ public sealed partial class MessagingOutboxTests
         await context.CommitAsync().ConfigureAwait(false);
     }
 
-    private static async Task<IEnumerable<string>> _peekExclusiveAsync(IOutboxAsyncContext context, int messageCount)
+    private static Dictionary<string, string> _keyedHeaders(string id)
     {
-        var messages = await ((IOutboxExclusiveContext)context).PeekLockMessagesExclusiveAsync(messageCount).ConfigureAwait(false);
+        var headers = _outboxHeaders(id);
+        headers[MessagingHeaders.OrderingKey] = "key";
+        return headers;
+    }
+
+    private static async Task<IEnumerable<string>> _peekAsync(IOutboxAsyncContext context, int messageCount)
+    {
+        var messages = await context.PeekLockMessagesAsync(messageCount).ConfigureAwait(false);
         return messages.Select(static message => message.Headers![MessagingHeaders.MessageId]);
     }
 
@@ -529,68 +499,6 @@ public sealed partial class MessagingOutboxTests
         var context = await factory.CreateAsync().ConfigureAwait(false);
         await using var __context = context.ConfigureAwait(false);
         return await context.CountAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>Creates contexts that implement only the members every outbox context has.</summary>
-    private sealed class BasicContextFactory(IOutboxAsyncContextFactory inner) : IOutboxAsyncContextFactory
-    {
-        public async Task<IOutboxAsyncContext> CreateAsync(CancellationToken ctk = default)
-        {
-            return new BasicContext(await inner.CreateAsync(ctk).ConfigureAwait(false));
-        }
-    }
-
-    private sealed class BasicContext(IOutboxAsyncContext inner) : IOutboxAsyncContext
-    {
-        public Task SendAsync(IEnumerable<OutboxMessage> messages, CancellationToken ctk = default)
-        {
-            return inner.SendAsync(messages, ctk);
-        }
-
-        public Task<IEnumerable<OutboxMessage>> PeekLockMessagesAsync(int messageCount = 10, CancellationToken ctk = default)
-        {
-            return inner.PeekLockMessagesAsync(messageCount, ctk);
-        }
-
-        public Task<int> CountAsync(CancellationToken ctk = default)
-        {
-            return inner.CountAsync(ctk);
-        }
-
-        public Task ClearAsync(CancellationToken ctk = default)
-        {
-            return inner.ClearAsync(ctk);
-        }
-
-        public Task CommitAsync(CancellationToken ctk = default)
-        {
-            return inner.CommitAsync(ctk);
-        }
-
-        public Task CommitAsync(bool reuse, CancellationToken ctk = default)
-        {
-            return inner.CommitAsync(reuse, ctk);
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            return inner.DisposeAsync();
-        }
-    }
-
-    private sealed class OrderedNetwork : IMessagingNetwork<OrderedNetwork>
-    {
-        public static IMessagingContractRegistry Registry => throw new NotSupportedException();
-
-        public static MessagingNetworkOptions CreateOptions()
-        {
-            return new MessagingNetworkOptions(
-                typeof(OrderedNetwork),
-                new MessagingNetworkAttribute
-                {
-                    Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery
-                });
-        }
     }
 
     private sealed class RecordingTransport : IMessagingTransport

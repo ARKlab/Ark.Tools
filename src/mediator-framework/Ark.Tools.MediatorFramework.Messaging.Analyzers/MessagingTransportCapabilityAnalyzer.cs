@@ -157,23 +157,33 @@ public sealed class MessagingTransportCapabilityAnalyzer : DiagnosticAnalyzer
         return start as IParameterReferenceOperation;
     }
 
-    /// <summary>The builder method that calls the lambda which declares the parameter.</summary>
+    /// <summary>
+    /// The builder method that calls the lambda which declares the parameter. A builder method must also call each
+    /// function in between, because any other function possibly does not run.
+    /// </summary>
     private static IInvocationOperation? _getCallbackReceiver(
         IParameterReferenceOperation builder,
         INamedTypeSymbol composition)
     {
-        IOperation? callback = builder;
-        while (callback is not null
-            && !(callback is IAnonymousFunctionOperation lambda
-                && SymbolEqualityComparer.Default.Equals(lambda.Symbol, builder.Parameter.ContainingSymbol)))
-            callback = callback.Parent;
+        for (var parent = builder.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is not (IAnonymousFunctionOperation or ILocalFunctionOperation))
+                continue;
 
-        return callback?.Parent is IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation receiver } }
-            && SymbolEqualityComparer.Default.Equals(
-                receiver.TargetMethod.ContainingAssembly,
-                composition.ContainingAssembly)
-            ? receiver
-            : null;
+            if (parent is not IAnonymousFunctionOperation
+                {
+                    Parent: IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation receiver } }
+                } callback
+                || !SymbolEqualityComparer.Default.Equals(
+                    receiver.TargetMethod.ContainingAssembly,
+                    composition.ContainingAssembly))
+                return null;
+
+            if (SymbolEqualityComparer.Default.Equals(callback.Symbol, builder.Parameter.ContainingSymbol))
+                return receiver;
+        }
+
+        return null;
     }
 
     /// <summary>The network is the type argument, or the type whose <c>CreateOptions()</c> is passed.</summary>
