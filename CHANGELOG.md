@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- `Ark.Tools.MediatorFramework`: a build error, [`ARKMSG030`](docs/analyzer-rules/ARKMSG030.md), when `ConfigureArkMessaging` selects a transport that lacks a capability in `Requires` of the network, for example `PubSub` on Azure Storage Queues. Before, only startup reported it. Put the new `[MessagingTransportCapabilities]` attribute on your own transports to include them.
+- `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
 
 ### Fixed
 
