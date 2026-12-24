@@ -10,7 +10,7 @@
 
 It reads the transport from a `Use...` method, such as `UseStorageQueue`, or from the static type of the transport that you pass to `Use` or `UseTransport`. It reads the network from the type argument, or from the type whose `CreateOptions()` you pass.
 
-The rule reports nothing if it cannot see the network or the transport, for example when the transport is a variable of type `IMessagingTransport`, or when another method passes in the callback that selects it. The host then fails at startup, as before.
+The rule reports nothing if it cannot see the network or the transport, for example when the transport is a variable of type `IMessagingTransport`, when another method passes in the callback that selects it, or when the callback is not passed directly to a builder. The host then fails at startup, as before.
 
 The rule runs in projects that reference `Ark.Tools.MediatorFramework.Messaging` or `Ark.Tools.MediatorFramework.Messaging.Azure` directly. Only startup checks an Azure Functions host (`ConfigureArkMessagingFunctions`).
 
