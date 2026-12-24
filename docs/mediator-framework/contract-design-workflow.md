@@ -43,12 +43,13 @@ Need a new or changed contract?
 |-- Must work happen after the caller returns, be retried, delayed, or run elsewhere?
 |     |-- yes -> separate the immediate request from an internal Message/Command;
 |     |          name the sender, consumer participant, queue, retry, idempotency,
-|     |          outbox, and completion event
+|     |          outbox, completion event, and whether messages of one entity need strict order
 |     `-- no -> keep one synchronous application operation
 |
 |-- Is an event emitted?
 |     |-- yes -> identify the publisher and every subscriber; define payload ownership,
-|     |          logical name, serializer agreement, delivery failure, and replay behavior
+|     |          logical name, serializer agreement, delivery failure, replay behavior,
+|     |          and whether subscribers need strict order
 |     `-- no -> continue
 |
 |-- Is HTTP exposure required?

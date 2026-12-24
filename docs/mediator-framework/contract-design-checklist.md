@@ -221,12 +221,42 @@ A deviation needs a reason.
 | --- | --- |
 | Event: who publishes, who subscribes? | Name every subscriber and what happens when one is unavailable. |
 | Message: who sends, who consumes, which queue or participant? | Named participant; see [Rebus](rebus.md) and [Messaging processing](messaging-processing.md). |
-| Do handlers need order for each entity? | No by default. If yes, name the ordering key; see [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
+| Must messages about the same entity be handled in strict order? | No by default. Answer it for every new message and event with [the alternatives below](#order-of-messages). |
 | Logical names | Stable; keep `FormerNames` when renaming. |
 | Retry and dead-letter | State the retry policy and who handles dead-lettered messages. |
 | Outbox | A handler that changes state and sends or publishes enlists the outbox. |
 | Retention | Queues have a TTL where the broker supports it; every dead-letter queue and outbox has an explicit retention and cleanup mechanism (drain job, scheduled purge) with a stated retention period. State each value. |
 | Audience | Cross-service, or internal to one service? A service is the boundary, not the process: the web host, workers and Functions of the same service (for example its Core) are internal to each other. This decides what personal data the message may carry ([§15](#15-privacy-gdpr)). |
+
+### Order of messages
+
+Messages are handled in parallel and in no fixed order. Retries and several instances
+also change the order. For each new message or event, ask what goes wrong when two
+messages about the same entity are handled at the same time, or the older one after the
+newer one. Then choose:
+
+| Alternative | Choose it when | Consequence |
+| --- | --- | --- |
+| A) No order | Each message stands alone, or the handler reads the current state itself. | Default. Fastest, and works on every transport. |
+| B) No order, with a version in the message | Each message carries the full state, and only the newest one counts. | The handler skips a message that is older than the stored version. Works on every transport, also when a message is sent again later. |
+| C) Ordered delivery by key | Each message is a step or a change that needs the one before it. | One message of a key at a time. Slower, and with the limits below. |
+
+Recommendation: A when nothing goes wrong, B when the message can carry the full state,
+and C only when it cannot. C does not replace the version: a message that is sent again,
+or a handler that lost its lock, can still write old data.
+
+C needs a package version that has the `[OrderingKey]` attribute. It also needs these
+answers:
+
+| Question | Default / rule |
+| --- | --- |
+| Which key? | The smallest entity whose messages depend on each other, for example the order and not the customer. Many keys run in parallel, and one key for everything makes the queue sequential. The key is not personal data and not a secret. See [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
+| Is the order needed between different types? | Order holds inside one queue, or inside the topic of one event type. If the order must hold between types, send them as messages to one queue. |
+| Who sets the order? | The sender. Two concurrent sends for one key have no order, so serialize them, for example with a lock on the row of the entity. |
+| What happens after a failure? | A message that is retried holds the later messages of its key. After its dead-letter, the next one is delivered. State how the handler sees the gap and what it does. |
+| Does the load fit? | Concurrency is at most the number of keys that have messages. The outbox sends messages with a key from one processor at a time. State the expected rate for the busiest key. |
+| Does the host support it? | Azure Service Bus, in a processor host or in Azure Functions, and the in-memory transport. Storage Queues and Rebus do not. `Defer` throws. |
+| Does the queue exist already? | Service Bus cannot turn order on for an existing queue. Plan the [move to an ordered queue](ordered-delivery-migration.md). |
 
 ## 14. Versioning and compatibility
 
@@ -307,7 +337,7 @@ See [Testing](testing.md).
 | --- | --- |
 | Application behaviour | Direct dispatch tests for the handler, validation, authorization, business rules and effects. |
 | Transport boundary | HTTP route, status, binding and authorization; gRPC status and schema; OpenAPI. |
-| Messaging | Routing, retries, outbox delivery, subscribers and eventual effects. |
+| Messaging | Routing, retries, outbox delivery, subscribers and eventual effects. For ordered delivery, also the order of one key and the gap after a dead-letter. |
 | Compatibility | Old and new clients when a version is added. |
 
 ## Brief template
