@@ -29,9 +29,8 @@ public sealed partial class OrderedBillingParticipant;
 ```
 
 The order holds inside each destination. `BookPayment` and `OrderChanged` have no order
-between them, and the build reports this as
-[`ARKMSG033`](../analyzer-rules/ARKMSG033.md). Suppress it if your handlers do not need
-that order.
+between them. The informational rule [`ARKMSG033`](../analyzer-rules/ARKMSG033.md) reports
+this. If your handlers need that order, send both as messages to the queue.
 
 The two releases cannot run at the same time. A sender of the old release sends to the old
 queue without a key, and a sender of the new release sends to the new queue. The two queues
