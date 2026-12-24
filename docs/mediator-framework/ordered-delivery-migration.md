@@ -1,145 +1,177 @@
-# Move contracts to an ordered queue
+# Move contracts to ordered delivery
 
-This guide moves contracts of a running system from a queue without order to a
-participant with [ordered delivery](messaging-processing.md#keep-the-messages-of-one-key-in-order)
-on Azure Service Bus. Use it when the system is in production and must lose no message.
-In a development environment, delete the queue and start again.
+This guide moves contracts of a running system to a participant with
+[ordered delivery](messaging-processing.md#keep-the-messages-of-one-key-in-order) on Azure
+Service Bus.
 
-Service Bus fixes sessions and duplicate detection when it creates a queue, so the ordered
-contracts need a new queue. A queue has the name of its participant. The move therefore
-adds a participant, and the old one keeps the other contracts.
+Do not change the queue, the topic or the contracts that are in use. Add new ones next to
+them, let the code send the new contracts, and remove the old ones in a later release:
 
-The example moves `BookPayment` and the event `OrderChanged` from `shop-billing` to the new
-participant `shop-billing-ordered`. `PrintInvoice` stays.
+1. [Release the new contracts](#1-release-the-new-contracts) with their own participant,
+   queue and topics. The old participant continues to work.
+2. [Wait until the old queue and topics are not used](#2-wait-until-the-old-path-is-not-used).
+3. [Remove the old contracts](#3-remove-the-old-contracts) in a follow-up release.
+
+The system does not stop, and you can [go back](#go-back) until step 3.
+
+A new participant is necessary because Service Bus fixes sessions and duplicate detection
+when it creates a queue. A queue has the name of its participant. New contracts are
+necessary because an ordered queue refuses a message without a key, and because each
+message must have one owner. A new event also gets a new topic, so the old topic and its
+subscribers do not change.
+
+## Example
+
+`shop-billing` handles `BookPayment` and the event `OrderChanged`. Both move. `PrintInvoice`
+stays.
 
 ```csharp
+[Message]
+public sealed record BookPaymentV2([property: OrderingKey] Guid OrderId, long Revision, decimal Amount)
+    : ICommand<BookPaymentV2>;
+
+[Event]
+public sealed record OrderChangedV2([property: OrderingKey] Guid OrderId, long Revision, decimal Total)
+    : ICommand<OrderChangedV2>;
+
+[MessagingParticipant(
+    Identity = "shop-orders",
+    Publishes = new[] { typeof(OrderChanged), typeof(OrderChangedV2) })]
+public sealed partial class OrdersParticipant;
+
+// Not changed. It handles what is still in the old queue.
 [MessagingParticipant(
     Identity = "shop-billing",
-    Processes = new[] { typeof(PrintInvoice) },
+    Processes = new[] { typeof(PrintInvoice), typeof(BookPayment) },
+    Subscribes = new[] { typeof(OrderChanged) },
     Retry = typeof(BillingRetryPolicy))]
 public sealed partial class BillingParticipant;
 
 [MessagingParticipant(
     Identity = "shop-billing-ordered",
-    Processes = new[] { typeof(BookPayment) },
-    Subscribes = new[] { typeof(OrderChanged) },
+    Processes = new[] { typeof(BookPaymentV2) },
+    Subscribes = new[] { typeof(OrderChangedV2) },
     Retry = typeof(BillingRetryPolicy),
     OrderedDelivery = true)]
 public sealed partial class OrderedBillingParticipant;
 ```
 
-The order holds inside each destination. `BookPayment` and `OrderChanged` have no order
+The order holds inside each destination. `BookPaymentV2` and `OrderChangedV2` have no order
 between them. The informational rule [`ARKMSG033`](../analyzer-rules/ARKMSG033.md) reports
 this. If your handlers need that order, send both as messages to the queue.
 
-The two releases cannot run at the same time. A sender of the old release sends to the old
-queue without a key, and a sender of the new release sends to the new queue. The two queues
-have no order between them. Plan a maintenance window for the time that the old queue needs
-to become empty.
+## 1. Release the new contracts
 
-## 1. Prepare the system
+### Change the code
 
-Do this in an earlier release, while the old queue is still in use:
+1. Add the new contracts with an `[OrderingKey]` and a version. The sender increases the
+   version for each change of the key. The handler uses it to skip an older message and to
+   see a gap ([the cases](messaging-processing.md#keep-the-messages-of-one-key-in-order)).
+2. Add the ordered participant and its handlers, and add
+   `MessagingCapabilities.OrderedDelivery` to `Requires` of the network. Keep the old
+   contracts, their handlers and the old participant as they are.
+3. Add the new event to `Publishes` of its publisher. Keep the old event there while a
+   participant subscribes to it.
+4. Send and publish the new contracts in place of the old ones. If a subscriber of the old
+   event cannot move in this release, publish both events until it can. Each subscriber
+   subscribes to only one of them. A subscriber that needs no order can subscribe to the
+   new event too.
+5. Do not use `Defer` for the new contracts. It throws for an ordered queue.
 
-1. Make the handlers compare a version, and skip an older message. Order does not replace
-   this check ([the cases](messaging-processing.md#keep-the-messages-of-one-key-in-order)).
-2. Replace `Defer` for the contracts that move. It throws for an ordered queue.
-3. Wait until the last deferred message was delivered. This takes
-   `MaximumSchedulingDelaySeconds` of the network at most.
-4. Look at the topics of the events that move. A partitioned topic cannot forward in order,
-   and Service Bus fixes this when it creates the topic. Plan to recreate such a topic
-   after step 2, with all its subscriptions.
-5. Find each host that sends a contract that moves or publishes an event that moves. A
-   handler or a scheduled job can send too. Hosts that use Rebus belong to a different
-   network and cannot send to an ordered queue.
+Hosts that use Rebus belong to a different network and cannot send to an ordered queue.
 
-Then build the release with the order:
+### Decide what happens while both queues have messages
 
-1. Add `[OrderingKey]` to the contracts, declare the new participant, and add
-   `MessagingCapabilities.OrderedDelivery` to `Requires` of the network.
-2. Build the outbox processor with the new packages too, also if it is a separate
-   application. Several processors with older packages do not keep the order, and nothing
-   reports it
+The old queue and the new queue have no order between them. For some time, the old queue
+still has messages of a key that also has messages in the new queue.
+
+| Your messages | What to do |
+| --- | --- |
+| Each old and each new message carries the full state and the version | Run both participants at the same time. Both handlers use the same version check, so an older message changes nothing. |
+| A message is a step or a change that needs the one before it, or the old contract has no version | Let the ordered participant wait until the old queue is empty. New messages wait in the new queue, and no sender stops. |
+
+### Deploy
+
+Use this order:
+
+1. The outbox processors, also if they are a separate application. Several processors with
+   older packages do not keep the order, and nothing reports it
    ([details](host-setup-and-composition.md#host-the-native-sql-outbox-processor-separately)).
-3. Do not set `EnablePartitioning` in the transport of the new participant. Do not change it
-   for the old one, because startup compares it with the existing queue.
+2. The receivers. With a managed lifecycle, the start of the ordered participant creates
+   its queue, the new topics and its subscriptions. With the `External` lifecycle, create
+   them first ([settings](#settings-for-the-external-lifecycle)). An event that is
+   published before its subscription exists is lost for this participant.
+3. If the ordered participant must wait, stop its host again after this first start. The
+   queue and the subscriptions stay, and collect the new messages.
+4. The senders and the publishers. If the ordered participant must wait, stop the old
+   instances before you start the new ones. If not, a rolling update is correct.
+5. If the ordered participant waits, start it when the old queue is empty and no old
+   sender runs. Use the checks of
+   [step 2](#2-wait-until-the-old-path-is-not-used) for the contracts that move. The TTL of
+   the new queue must be longer than this wait.
 
-## 2. Stop the traffic
+Set alerts on the dead-letter messages of the new queue, on the transfer dead-letter
+messages of its subscriptions, on the age of its oldest message and on process restarts.
 
-1. Stop the senders and the scheduled jobs. Keep the receivers of the old release in
-   operation, and also its outbox processors.
-2. Wait until the outbox table is empty.
-3. Wait until the queues are empty, in the order of the flow. In the example, first the
-   queue of the publisher of `OrderChanged`, then `shop-billing`. Look at these counts:
-   - active, scheduled and transfer messages of each queue
-   - messages of each subscription of the events that move
-   - dead-letter and transfer dead-letter messages of these queues and subscriptions
+### Settings for the `External` lifecycle
 
-   Look more than once, because a forward from a subscription to a queue takes time. The
-   Service Bus emulator always reports 0. Peek the messages there.
+Set these in your infrastructure code. Do not enable partitioning on the queue or the
+topics.
 
-   Replay or delete each dead-letter message now, while the old hosts run. It has no
-   ordering key, so an ordered queue refuses it after the move.
+| Resource | Settings |
+| --- | --- |
+| New topic | `SupportOrdering` |
+| New queue | `RequiresSession`, `RequiresDuplicateDetection`, `DeadLetteringOnMessageExpiration` |
+| New queue and its subscriptions | `MaxDeliveryCount`: `MaximumDeliveryCount` of the retry policy for a processor host, or two times that with second-level retries. For Azure Functions, use [1000](azure-functions.md#run-an-ordered-participant-in-functions). |
 
-   Then look at the outbox table again, because a handler can write new rows. Continue only
-   when the outbox table, the queues and the subscriptions are empty at the same time.
-4. Stop all hosts of the old release, also the outbox processors of the network.
+## 2. Wait until the old path is not used
+
+The old path is not used when all of these are true at the same time:
+
+- No host of the previous release runs, and no code sends or publishes the old contracts.
+- The outbox table has no message of the old contracts.
+- The subscriptions of the old events have no messages, also no dead-letter and no transfer
+  dead-letter messages.
+- The old queue has no active, scheduled, transfer or dead-letter messages of the old
+  contracts. A deferred message can wait for `MaximumSchedulingDelaySeconds` of the network.
 
 ```bash
 az servicebus queue show --name shop-billing --query countDetails \
   --namespace-name <namespace> --resource-group <group>
 ```
 
-You can still go back at this point. Start the hosts of the old release again.
+Look more than once, because a forward from a subscription to a queue takes time. The counts
+of the queue include the other contracts of the participant, such as `PrintInvoice`. Peek the
+messages of the queue to see the difference. You cannot peek a subscription that forwards, so
+use its counts. The Service Bus emulator always reports 0.
 
-## 3. Change the topology
+You can replay a dead-letter message of an old contract while the old participant runs. If
+the ordered participant waited and is now in operation, treat such a replay as an old
+message that comes late.
 
-1. Turn on `SupportOrdering` on each topic whose event has an ordering key. The first
-   start of the publisher also does this with a managed lifecycle, but the publisher starts
-   later than the ordered subscriber here.
+## 3. Remove the old contracts
 
-   ```bash
-   az servicebus topic update --name <topic> --enable-ordering true \
-     --namespace-name <namespace> --resource-group <group>
-   ```
+1. In a follow-up release, remove the old contracts, their handlers and their entries in
+   `Processes`, `Publishes` and `Subscribes`. Remove the old participant too, if it has no
+   other contract.
+2. Deploy it to all hosts. A host of the previous release with a managed lifecycle creates
+   its resources again when it starts.
+3. Delete the old topics, and the old queue if its participant is gone. The framework never
+   deletes queues and topics. A deleted topic takes its subscriptions with it.
 
-2. Remove the subscription of the old participant to each event that moves. If it stays, the
-   old queue gets each event too, and its host has no handler for it. With a managed
-   lifecycle, the start of the old participant on the new release also removes it.
-3. With the `External` lifecycle, create the new queue and its subscriptions in your
-   infrastructure code. Set `RequiresSession`, `RequiresDuplicateDetection` and
-   `DeadLetteringOnMessageExpiration` on the queue, and no partitioning. Set
-   `MaxDeliveryCount` on the queue and on its subscriptions. For a processor host, use
-   `MaximumDeliveryCount` of the retry policy, or two times that with second-level retries.
-   For Azure Functions, use
-   [1000](azure-functions.md#run-an-ordered-participant-in-functions).
-
-## 4. Start the new release
-
-1. Start the ordered participant. With a managed lifecycle, this creates its queue and its
-   subscriptions. An event that is published before that is lost for this participant.
-2. Start the other receivers, also the old participant.
-3. Make sure that the new queue has sessions, and that each topic has the new subscription
-   and not the old one.
-4. Start the outbox processors, and then the senders and the scheduled jobs.
-5. Set alerts on the dead-letter messages of the new queue, on the transfer dead-letter
-   messages of its subscriptions, on the age of its oldest message and on process restarts.
-
-Delete a queue that nothing uses any more last, after the new release was in operation for
-some time.
+```bash
+az servicebus topic delete --name <old-topic> \
+  --namespace-name <namespace> --resource-group <group>
+az servicebus queue delete --name <old-queue> \
+  --namespace-name <namespace> --resource-group <group>
+```
 
 ## Go back
 
-Before step 4.4, no message was sent to the new queue yet. Stop the new hosts and continue
-with step 3 of this list. After step 4.4, the new queue has messages that the old release
-does not read:
+Until step 3 of this guide, the old participant, its queue and the old topics are still
+there:
 
-1. Stop the senders and the scheduled jobs. Keep the receivers and the outbox processors
-   of the new release in operation.
-2. Wait until the outbox table, the queues and the subscriptions are empty, as in
-   [Stop the traffic](#2-stop-the-traffic). Then stop all hosts of the new release.
-3. Delete the subscriptions of the ordered participant. If they stay, its queue gets each
-   event and nothing reads it.
-4. Start the receivers of the old release first. With a managed lifecycle, this creates the
-   old subscriptions again. With the `External` lifecycle, create them before the start.
-5. Start the outbox processors, the senders and the scheduled jobs of the old release.
+1. Deploy the previous release of the senders and the publishers.
+2. Keep the ordered participant in operation until its queue and its subscriptions are
+   empty. If a message is a step or a change that needs the one before it, stop the old
+   participant during that time.

@@ -126,7 +126,7 @@ The baseline covers:
 | Change a `RebusMessage` owner queue | Yes | Plan routing and consumer deployment together. |
 | Change a logical message/event name or alias | Yes | Drain old native messages; changing an event name also requires an explicit topic/subscription migration. |
 | Change a participant identity, owner, subscriber, serializer, or network member | Yes | Review the selected topology mode, resources, wire compatibility, and deployment order. |
-| Change an ordering key, or `OrderedDelivery` of a participant | Yes | Order is lost for messages in flight; drain the queue before the change. |
+| Change an ordering key, or `OrderedDelivery` of a participant | Yes | Do not change them for a queue in use. [Move the contracts](ordered-delivery-migration.md) to a new participant. |
 | Change handler implementation only | No | No public generated surface has changed. |
 
 ## Respond to diagnostics
