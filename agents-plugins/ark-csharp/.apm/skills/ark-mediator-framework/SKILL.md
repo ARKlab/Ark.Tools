@@ -61,12 +61,44 @@ A documentation-only change needs only Documentation. "N/A" needs a reason.
 10. Limits and abuse — body, page, attachment and stream limits; rate limiting in the host; bounded expensive queries.
 11. Transport exposure and serialization — only transports with a named consumer; source-generated JSON; stable protobuf numbers; MCP description and destructiveness.
 12. Authorization — `Ark.Tools.Authorization` policy on the contract; instance checks; 403 by default, 404 when 403 discloses an unguessable id (GUID); list scoping; separate output models for restricted fields.
-13. Messaging — publisher and every subscriber; sender, consumer, queue; retry, dead-letter, outbox; stable logical names; queues have a TTL where the broker supports it; every dead-letter queue and outbox has an explicit retention and cleanup mechanism.
+13. Messaging — publisher and every subscriber; sender, consumer, queue; retry, dead-letter, outbox; stable logical names; queues have a TTL where the broker supports it; every dead-letter queue and outbox has an explicit retention and cleanup mechanism. Strict order: always answer it for a new message or event, see [Strict ordering](#strict-ordering).
 14. Versioning and compatibility — additive first, new version only with a reason; `EvolvableEnum<T>` with `NOT_SET = 0` on public contracts except externally controlled or `[Flags]` enums; reserved wire ids.
 15. Privacy (GDPR) — personal-data class per field; purpose, lawful basis, retention, DPIA always `ASK` when personal data changes; messages crossing a service boundary carry only `[Pseudonymous]` identifiers, no direct identifiers or other personal attributes; messages between processes of the same service may carry classified personal data; special-category (Art. 9) and criminal-offence (Art. 10) data never in any message; Ark.Tools.Compliance or manual checks.
 16. Audit and observability — audited changes persist who, when, what; telemetry and log tags never carry personal data.
 17. Documentation — XML docs on contract and every property; remarks for decisions code cannot show.
 18. Tests — application, transport-boundary, messaging and compatibility tests that prove each decision.
+
+## Strict ordering
+
+For every new message or event, find out what goes wrong when two messages about
+the same entity are handled at the same time, or the older one after the newer
+one. If the code or the request does not answer it, it is an `ASK` item with
+these alternatives:
+
+- A) No order (default): each message stands alone, or the handler reads the
+  current state. Fastest, every transport.
+- B) No order, with a version in the message: each message carries the full
+  state and the handler skips an older one. Every transport.
+- C) Ordered delivery with `[OrderingKey]`: each message is a step or a change
+  that needs the one before it. One message of a key at a time.
+
+Recommend A when nothing goes wrong, B when the message can carry the full
+state, and C only when it cannot. C does not replace the version check.
+
+For C, first check that the installed package has the `[OrderingKey]` attribute.
+If not, choose B or upgrade. Then the brief also answers:
+
+- the key: the smallest entity whose messages depend on each other, never
+  personal data or a secret;
+- order between types: it holds only inside one queue or one event type;
+- who serializes concurrent sends for one key;
+- the gap: a failing message holds its key until it is dead-lettered, then the
+  next one is delivered;
+- load: the busiest key is handled one message at a time;
+- transport: Azure Service Bus and in-memory only, not Storage Queues or Rebus,
+  and no `Defer`;
+- an existing Service Bus queue must be replaced
+  ([migration guide](https://raw.githubusercontent.com/ARKlab/Ark.Tools/master/docs/mediator-framework/ordered-delivery-migration.md)).
 
 ## Implementation workflow
 
@@ -135,6 +167,9 @@ handler code. A send outside a scope goes straight to the transport.
 - An input model carries a computed or output-only property.
 - You added an event without naming its publisher and every subscriber, or a
   message without its consumer, retry, TTL and outbox behavior.
+- You added a message or event and the brief does not say if it needs strict order.
+- You chose ordered delivery without naming the key, or without saying what the
+  handler does with a gap.
 - A handler sends or publishes next to a state change without `_bus.Enlist`
   completed before the commit, or casts `IBus` to reach the outbox.
 - You are writing an endpoint method, generated wrapper, or routing switch.
@@ -147,5 +182,7 @@ handler code. A send outside a scope goes straight to the transport.
 | "I can infer the lawful basis from the code." | Lawful basis, purpose and retention are legal decisions; ask and record who decided. |
 | "We control all the clients, so a plain enum is fine." | Clients you don't know about yet, and old deployments, break on a new value; use `EvolvableEnum<T>`. |
 | "It's an internal queue, retention doesn't matter." | Queues, dead-letter queues and outboxes hold copies of the data; queues need a TTL, and dead-letter queues and outboxes need explicit cleanup with a retention period. |
+| "The queue is first in, first out, so the order is safe." | Handlers run in parallel, and retries and several instances change the order; decide it in the brief. |
+| "Ordered delivery is the safe default." | It slows every key to one message at a time and limits the transports; use a version when the message can carry the full state. |
 | "The generated code is small, so I can copy it." | Generated code belongs to the package version and will drift; declare metadata and inspect output instead. |
 | "A background message can reuse the HTTP response contract." | Separate immediate caller semantics from retryable, durable work. |
