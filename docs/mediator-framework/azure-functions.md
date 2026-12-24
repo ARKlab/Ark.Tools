@@ -248,7 +248,7 @@ The build checks these rules:
 
 Order holds between messages of one key that go to the same destination: the queue
 of the participant, or the topic of one event. A participant that receives from
-several destinations gets a warning
+several destinations gets an informational message
 ([`ARKMSG033`](../analyzer-rules/ARKMSG033.md)).
 
 An ordering key on a contract has no effect on participants without

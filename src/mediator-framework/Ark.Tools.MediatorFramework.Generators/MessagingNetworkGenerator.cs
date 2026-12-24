@@ -132,7 +132,7 @@ public sealed class MessagingNetworkGenerator : IIncrementalGenerator
         "The ordering key of contract '{0}' is invalid: {1}", DiagnosticSeverity.Error);
     private static readonly DiagnosticDescriptor _severalOrderedDestinations = _rule(
         "ARKMSG033", "Ordered participant receives from several destinations",
-        "Participant '{0}' asks for ordered delivery, but these destinations have no common order: {1}", DiagnosticSeverity.Warning);
+        "Participant '{0}' asks for ordered delivery, but these destinations have no common order: {1}", DiagnosticSeverity.Info);
     private static DiagnosticDescriptor _rule(string id, string title, string message, DiagnosticSeverity severity)
     {
         return new DiagnosticDescriptor(id, title, message, "Ark.Tools.MediatorFramework", severity, true,
