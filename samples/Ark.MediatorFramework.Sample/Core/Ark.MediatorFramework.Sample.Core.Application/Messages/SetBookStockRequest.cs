@@ -6,7 +6,10 @@ using Ark.Tools.Solid;
 namespace Ark.MediatorFramework.Sample.Core.Application.Messages;
 
 /// <summary>Sets the number of copies of a book in the warehouse.</summary>
-/// <remarks>Each message replaces the previous quantity, so the messages of one book must be handled in order.</remarks>
+/// <remarks>
+/// This message shows ordered delivery. It carries the full quantity and a revision, so the revision check of the
+/// handler alone would also be sufficient.
+/// </remarks>
 [Message(Name = "books/book-stock.set")]
 public sealed record SetBookStockRequest : ICommand<SetBookStockRequest>
 {
