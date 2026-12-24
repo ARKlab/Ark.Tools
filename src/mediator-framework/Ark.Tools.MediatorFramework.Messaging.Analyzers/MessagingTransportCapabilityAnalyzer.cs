@@ -133,13 +133,22 @@ public sealed class MessagingTransportCapabilityAnalyzer : DiagnosticAnalyzer
             : null;
     }
 
+    /// <summary>Finds the composition through the callbacks of its builders. Any other callback possibly does not run.</summary>
     private static IInvocationOperation? _getComposition(IOperation operation, INamedTypeSymbol composition)
     {
         for (var parent = operation.Parent; parent is not null; parent = parent.Parent)
         {
-            if (parent is IInvocationOperation candidate
-                && _isType(candidate.TargetMethod.ContainingType, composition))
-                return candidate;
+            if (parent is not (IAnonymousFunctionOperation or ILocalFunctionOperation))
+                continue;
+
+            if (parent.Parent is not IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation owner } }
+                || !SymbolEqualityComparer.Default.Equals(
+                    owner.TargetMethod.ContainingAssembly,
+                    composition.ContainingAssembly))
+                return null;
+
+            if (_isType(owner.TargetMethod.ContainingType, composition))
+                return owner;
         }
 
         return null;
