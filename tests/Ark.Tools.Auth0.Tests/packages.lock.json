@@ -401,7 +401,7 @@
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
           "Auth0.AuthenticationApi": "[7.50.1, )",
           "Auth0.ManagementApi": "[10.8.0, )",
-          "JWT": "[12.2.0, )",
+          "JWT": "[13.0.0, )",
           "Microsoft.Extensions.Caching.Memory": "[10.0.16, )"
         }
       },
@@ -446,9 +446,9 @@
       },
       "JWT": {
         "type": "CentralTransitive",
-        "requested": "[12.2.0, )",
-        "resolved": "12.2.0",
-        "contentHash": "nK7dRzM22ZjnhGoV5lF1MgP6fnMl9kv+SHdlpTOV/AtqmCp611JMiPJIGwiGBK1GqXQVEe1JkEphO1BI8G5naQ==",
+        "requested": "[13.0.0, )",
+        "resolved": "13.0.0",
+        "contentHash": "qdzCdWDFodwpQ1bOac73gXjJilWQp7tlgPr/kDcjtUOYXeCffx1b6+0/4ZLNFb89z32aR99vsBorJXrJ4siHGw==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.4"
         }
