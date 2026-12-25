@@ -48,6 +48,9 @@ Native AOT hosts build the chain on `MessagePackFormatterFactory.DefaultAot` ins
 The call is required: a host with MessagePack endpoints that does not make it fails
 with an `InvalidOperationException`, at startup when it maps endpoints that read
 MessagePack bodies, otherwise on the first MessagePack response.
+A MessagePack request of more than 64 MB gets a 400. To change this limit, pass
+`maxMessageSize`, in bytes, to `AddArkMessagePack`. The server has its own limit on the
+body size, 30 MB by default on Kestrel, which answers 413.
 `AddMessagePackFormatter` from `Ark.Tools.AspNetCore.MessagePack` configures MVC
 formatters only, so a Minimal API host does not need it.
 Source: [`SampleStartup.cs`](../../samples/Ark.MediatorFramework.Sample/Core/Hosts/Web/Ark.MediatorFramework.Sample.Core.Web.WebInterface/SampleStartup.cs)

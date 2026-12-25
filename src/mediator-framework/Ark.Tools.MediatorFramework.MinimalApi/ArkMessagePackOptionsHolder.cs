@@ -8,11 +8,11 @@ namespace Ark.Tools.MediatorFramework.MinimalApi;
 /// <summary>Holds the MessagePack options built once from the host factory chain.</summary>
 internal sealed class ArkMessagePackOptionsHolder
 {
-    public ArkMessagePackOptionsHolder(MessagePackFormatterFactory factory)
+    public ArkMessagePackOptionsHolder(MessagePackFormatterFactory factory, long maxMessageSize)
     {
         Factory = factory;
         // MessagePack 4 reads untrusted data safely by default, so one instance serves both directions.
-        Options = new MessagePackSerializerOptions(factory);
+        Options = new MessagePackSerializerOptions(factory) { MaxBufferedMessageSize = maxMessageSize };
     }
 
     public MessagePackFormatterFactory Factory { get; }

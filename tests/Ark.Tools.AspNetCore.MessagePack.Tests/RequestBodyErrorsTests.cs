@@ -29,7 +29,7 @@ public sealed class RequestBodyErrorsTests
     private const int _defaultLimit = 64 * 1024 * 1024;
 
     private static readonly MessagePackFormatterFactory _factory =
-        MessagePackFormatterFactory.Combine(new RejectedValueFactory(), MessagePackFormatterFactory.Default);
+        MessagePackFormatterFactory.Combine(new RejectedValueFactory(), new GenericEnumAsStringFormatterFactory(), MessagePackFormatterFactory.Default);
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -57,6 +57,20 @@ public sealed class RequestBodyErrorsTests
 
         status.Should().Be(HttpStatusCode.BadRequest, body);
         body.Should().NotContain(RejectedValueFactory.Message);
+    }
+
+    [TestMethod]
+    [DataRow(_plain)]
+    [DataRow(_lz4)]
+    public async Task ErrorDoesNotRepeatALargeBody(string contentType)
+    {
+        await using var app = await _startAsync().ConfigureAwait(false);
+
+        // The error for an unknown enum name contains the name.
+        var (status, body) = await _postAsync(app, "day", contentType, _message(100_000, contentType)).ConfigureAwait(false);
+
+        status.Should().Be(HttpStatusCode.BadRequest);
+        body.Length.Should().BeLessThan(1_000);
     }
 
     [TestMethod]
@@ -105,6 +119,42 @@ public sealed class RequestBodyErrorsTests
         var (status, _) = await _postAsync(app, "text", _lz4, _message(_defaultLimit, _lz4)).ConfigureAwait(false);
 
         status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [TestMethod]
+    [DataRow(_plain)]
+    [DataRow(_lz4)]
+    public async Task ConfiguredLimitIsUsed(string contentType)
+    {
+        const int limit = 100_000;
+        await using var app = await _startAsync(static services => services.AddMessagePackFormatter(_factory, limit)).ConfigureAwait(false);
+
+        var above = await _postAsync(app, "text", contentType, _message(limit + 1, contentType)).ConfigureAwait(false);
+        var atLimit = await _postAsync(app, "text", contentType, _message(limit, contentType)).ConfigureAwait(false);
+
+        above.Status.Should().Be(HttpStatusCode.BadRequest, above.Body);
+        above.Body.Should().Contain("100000");
+        atLimit.Status.Should().Be(HttpStatusCode.OK, atLimit.Body);
+    }
+
+    [TestMethod]
+    public async Task ConfiguredLimitCanBeAboveTheDefault()
+    {
+        await using var app = await _startAsync(static services => services.AddMessagePackFormatter(_factory, _defaultLimit + 1)).ConfigureAwait(false);
+
+        var (status, _) = await _postAsync(app, "text", _lz4, _message(_defaultLimit + 1, _lz4)).ConfigureAwait(false);
+
+        status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void LimitMustBePositive(int limit)
+    {
+        var register = () => new ServiceCollection().AddMessagePackFormatter(_factory, limit);
+
+        register.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     /// <summary>A string message of exactly <paramref name="size"/> bytes before compression.</summary>
@@ -163,6 +213,10 @@ public sealed class BodyController : ControllerBase
     /// <summary>Reads a string and returns its length.</summary>
     [HttpPost("text")]
     public ActionResult<int> Text([FromBody] string value) => value.Length;
+
+    /// <summary>Reads an enum, which has its name on the wire.</summary>
+    [HttpPost("day")]
+    public ActionResult<int> Day([FromBody] DayOfWeek value) => (int)value;
 
     /// <summary>Reads a value that its formatter always rejects.</summary>
     [HttpPost("rejected")]
