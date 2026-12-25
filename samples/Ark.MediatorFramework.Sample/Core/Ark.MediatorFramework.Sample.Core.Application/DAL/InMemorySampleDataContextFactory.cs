@@ -18,6 +18,7 @@ public sealed class InMemorySampleDataContextFactory : ISampleDataContextFactory
     private readonly ConcurrentDictionary<BookReviewId, BookReview> _bookReviews = new();
     private readonly ConcurrentDictionary<ReadingActivityId, ReadingActivity> _readingActivities = new();
     private readonly ConcurrentDictionary<BookPrintProcessId, BookPrintProcessResponse> _printProcesses = new();
+    private readonly ConcurrentDictionary<BookId, BookStock> _bookStocks = new();
     private readonly Lock _sync = new();
     private readonly IOutboxAsyncContextFactory _outboxFactory;
 
@@ -39,6 +40,7 @@ public sealed class InMemorySampleDataContextFactory : ISampleDataContextFactory
             _bookReviews.Clear();
             _readingActivities.Clear();
             _printProcesses.Clear();
+            _bookStocks.Clear();
         }
     }
 
@@ -317,6 +319,23 @@ public sealed class InMemorySampleDataContextFactory : ISampleDataContextFactory
             }
 
             return await Task.FromResult(cancelled).ConfigureAwait(false);
+        }
+
+        public async Task SaveBookStockAsync(BookStock stock, CancellationToken ctk = default)
+        {
+            ArgumentNullException.ThrowIfNull(stock);
+            _owner._bookStocks.AddOrUpdate(
+                stock.BookId,
+                static (_, sent) => sent,
+                static (_, current, sent) => current.Revision < sent.Revision ? sent : current,
+                stock);
+            await Task.CompletedTask.ConfigureAwait(false);
+        }
+
+        public async Task<BookStock?> ReadBookStockAsync(BookId bookId, CancellationToken ctk = default)
+        {
+            _owner._bookStocks.TryGetValue(bookId, out var stock);
+            return await Task.FromResult(stock).ConfigureAwait(false);
         }
 
         public async Task CommitAsync(bool reuse, CancellationToken ctk = default)

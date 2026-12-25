@@ -92,7 +92,7 @@ on the API without receiving the worker's topology.
 A separate solution, [`Ark.MediatorFramework.AotSample`](../Ark.MediatorFramework.AotSample/README.md), has the same
 structure with a slimmer API and publishes every host as Native AOT.
 
-The network keeps four participants. Each runs in its own process in every
+The books network keeps four participants. Each runs in its own process in every
 variant, and a variant never mixes Rebus and native messaging. In the `Web` and
 `WebRebus` variants each messaging background host is an isolated
 `IHostedService` with its own application container and messaging composition, so
@@ -105,6 +105,7 @@ several of them.
 | Print worker (`ark-mediator-sample`) | Processes the sent messages; publishes `BookPrintCompleted` | `Processor` | `Processor` | `Processor` |
 | Notification subscriber | Records the notification | `NotificationProcessor` | `NotificationProcessor` | `Notifications` |
 | Audit subscriber | Records the print audit effect | `AuditProcessor` | `AuditProcessor` | `Audit` |
+| Stock worker (`sample-stock`) | Handles `SetBookStockRequest` one message at a time for each book, in the order of the sends | `Processor` | None | None |
 | Outbox drain | Dispatches committed envelopes | `OutboxProcessor` | Rebus outbox processor inside `Processor` | None: sends are direct |
 
 `BookPrintCompleted` is declared once in the Application assembly. The print
@@ -115,6 +116,10 @@ is `ark-mediator-sample-books/book-print.completed`; native Service Bus maps it
 to a provider entity name. Rebus and native headers, persisted envelopes, and
 serializers are incompatible, so the declaration types are reusable generator
 input, not a bridge.
+
+The stock worker belongs to a second network, `SampleStockNetwork`, because its contracts
+have an ordering key and Rebus hosts cannot use a network with ordered delivery. See
+[Keep the messages of one key in order](../../docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order).
 
 ## Domain entities and operations
 

@@ -31,7 +31,7 @@ try
     builder.Logging.AddNLog();
     builder.Services.AddArkRedaction();
     // An isolated hosted service: its own application container, transport and processor.
-    builder.Services.AddReceiverHost<SampleMessagingNotificationParticipant>(
+    builder.Services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingNotificationParticipant>(
         _ => WebHosting.CreateHostOptions(builder.Configuration),
         static container => ApplicationComposition.RegisterNotificationSubscriber(container, new LoggingBookPrintNotificationSink()));
     using var host = builder.Build();

@@ -156,7 +156,7 @@ public sealed class SampleStartup
                 // the contexts cover every contract (see HttpContractsResolveFromSourceGeneratedMetadata).
                 new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver());
         });
-        WebHosting.AddParticipant<SampleMessagingApiParticipant>(
+        WebHosting.AddParticipant<SampleMessagingNetwork, SampleMessagingApiParticipant>(
             services, _container, _transport, _dataBus, _resourceManagement, receiver: false);
         services.AddMcpServer()
             .WithHttpTransport()

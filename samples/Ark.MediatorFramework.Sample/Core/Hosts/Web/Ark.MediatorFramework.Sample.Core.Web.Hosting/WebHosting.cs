@@ -4,7 +4,6 @@
 using Ark.MediatorFramework.Sample.Core.Application.Authorization;
 using Ark.MediatorFramework.Sample.Core.Application.Host;
 using Ark.MediatorFramework.Sample.Core.Application.JsonContext;
-using Ark.MediatorFramework.Sample.Core.Application.Messages;
 using Ark.Tools.MediatorFramework;
 using Ark.Tools.MediatorFramework.Messaging;
 using Ark.Tools.Solid;
@@ -42,6 +41,7 @@ public static class WebHosting
     }
 
     /// <summary>Registers one messaging participant.</summary>
+    /// <typeparam name="TNetwork">The network of the participant.</typeparam>
     /// <typeparam name="TParticipant">The participant hosted by this process.</typeparam>
     /// <param name="services">The process service collection.</param>
     /// <param name="container">The application container.</param>
@@ -54,13 +54,14 @@ public static class WebHosting
     /// transport manages its own resources.
     /// </param>
     /// <param name="receiver"><see langword="true"/> to host a processor; <see langword="false"/> for a producer.</param>
-    public static void AddParticipant<TParticipant>(
+    public static void AddParticipant<TNetwork, TParticipant>(
         IServiceCollection services,
         Container container,
         IMessagingTransport transport,
         IMessagingDataBus dataBus,
         IMessagingTransportManagement? resourceManagement,
         bool receiver)
+        where TNetwork : class, IMessagingNetwork<TNetwork>
         where TParticipant : class, IMessagingParticipant<TParticipant>
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -83,8 +84,8 @@ public static class WebHosting
             services.AddSingleton(new UserContextIncomingStep(principal.Set));
             services.AddSingleton(new UserContextOutgoingStep(() => principal.Current));
             services.ConfigureArkMessaging(
-                SampleMessagingNetwork.CreateOptions(),
-                SampleMessagingNetwork.Registry,
+                TNetwork.CreateOptions(),
+                TNetwork.Registry,
                 messaging => messaging.Receiver<TParticipant>(r =>
                 {
                     r.UseTransport(transport)
@@ -101,8 +102,8 @@ public static class WebHosting
             services.AddSingleton(new UserContextOutgoingStep(
                 () => container.GetInstance<IContextProvider<ClaimsPrincipal>>().Current));
             services.ConfigureArkMessaging(
-                SampleMessagingNetwork.CreateOptions(),
-                SampleMessagingNetwork.Registry,
+                TNetwork.CreateOptions(),
+                TNetwork.Registry,
                 messaging => messaging.Producer<TParticipant>(p =>
                 {
                     p.UseTransport(transport)

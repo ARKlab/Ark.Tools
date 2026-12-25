@@ -76,6 +76,12 @@ public interface ISampleDataContext : IOutboxAsyncContext
 
     /// <summary>Cancels a pending or running book print process.</summary>
     Task<BookPrintProcessResponse?> CancelBookPrintProcessAsync(BookPrintProcessId id, CancellationToken ctk = default);
+
+    /// <summary>Saves the stock of a book, unless the stored revision is the same or newer.</summary>
+    Task SaveBookStockAsync(BookStock stock, CancellationToken ctk = default);
+
+    /// <summary>Reads the stock of a book.</summary>
+    Task<BookStock?> ReadBookStockAsync(BookId bookId, CancellationToken ctk = default);
 }
 
 /// <summary>Creates application contexts for handler-owned transactions.</summary>
@@ -399,6 +405,33 @@ public sealed class SampleDataContext : AbstractSqlAsyncContextWithOutbox<Sample
         var command = new CommandDefinition(sql, new { BookId = bookId, Skip = skip, Limit = limit }, Transaction, cancellationToken: ctk);
         var reviews = await Connection.QueryAsync<BookReview>(command).ConfigureAwait(false);
         return reviews.ToArray();
+    }
+
+    /// <summary>Saves the stock of a book in the current transaction, unless the stored revision is the same or newer.</summary>
+    public async Task SaveBookStockAsync(BookStock stock, CancellationToken ctk = default)
+    {
+        const string sql = """
+            UPDATE [dbo].[BookStock] WITH (UPDLOCK, HOLDLOCK)
+            SET [Quantity] = @Quantity, [Revision] = @Revision
+            WHERE [BookId] = @BookId AND [Revision] < @Revision;
+            INSERT INTO [dbo].[BookStock] ([BookId], [Quantity], [Revision])
+            SELECT @BookId, @Quantity, @Revision
+            WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BookStock] WHERE [BookId] = @BookId);
+            """;
+        var command = new CommandDefinition(sql, stock, Transaction, cancellationToken: ctk);
+        await Connection.ExecuteAsync(command).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the stock of a book in the current transaction.</summary>
+    public async Task<BookStock?> ReadBookStockAsync(BookId bookId, CancellationToken ctk = default)
+    {
+        const string sql = """
+            SELECT [BookId], [Quantity], [Revision]
+            FROM [dbo].[BookStock]
+            WHERE [BookId] = @BookId;
+            """;
+        var command = new CommandDefinition(sql, new { BookId = bookId }, Transaction, cancellationToken: ctk);
+        return await Connection.QuerySingleOrDefaultAsync<BookStock>(command).ConfigureAwait(false);
     }
 
     /// <summary>Saves reading activity in the current transaction.</summary>

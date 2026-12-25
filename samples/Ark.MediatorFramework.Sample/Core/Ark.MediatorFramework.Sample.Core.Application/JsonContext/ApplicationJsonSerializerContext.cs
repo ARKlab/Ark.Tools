@@ -26,6 +26,7 @@ namespace Ark.MediatorFramework.Sample.Core.Application.JsonContext;
     })]
 [JsonSerializable(typeof(ProcessBookPrintProcessRequest))]
 [JsonSerializable(typeof(BookPrintCompleted))]
+[JsonSerializable(typeof(SetBookStockRequest))]
 [JsonSerializable(typeof(BookPrintProcessResponse))]
 [JsonSerializable(typeof(CancelBookPrintProcessRequest.V1), TypeInfoPropertyName = "CancelBookPrintProcessRequestV1")]
 [JsonSerializable(typeof(CreateBookReviewRequest.V1), TypeInfoPropertyName = "CreateBookReviewRequestV1")]

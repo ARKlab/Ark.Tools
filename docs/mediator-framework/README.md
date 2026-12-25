@@ -32,7 +32,7 @@ reading activity, covers, streaming, editions, and Rebus printing.
 | 9 | JSON, MessagePack, protobuf, and generated metadata | [Serialization](serialization.md) |
 | 10 | Versioned OpenAPI and Scalar | [OpenAPI](openapi.md) |
 | 11 | Isolated Azure Functions HTTP host | [Azure Functions](azure-functions.md) |
-| 12 | Long-running messaging receivers: processor host, tuning, backpressure | [Messaging processing](messaging-processing.md) |
+| 12 | Long-running messaging receivers: processor host, tuning, backpressure | [Messaging processing](messaging-processing.md), [Move contracts to ordered delivery](ordered-delivery-migration.md) |
 | 13 | Reqnroll application and host-boundary testing | [Testing](testing.md) |
 | 14 | API-surface review and custom transport adapters | [API-surface snapshots](api-surface-snapshots.md), [Escape hatches](escape-hatches.md) |
 | 15 | Generator diagnostics, fallback behavior, and troubleshooting | [Diagnostics and troubleshooting](diagnostics-and-troubleshooting.md) |

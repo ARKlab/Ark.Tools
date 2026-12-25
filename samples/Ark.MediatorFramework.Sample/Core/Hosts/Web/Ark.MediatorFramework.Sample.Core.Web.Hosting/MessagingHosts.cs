@@ -35,14 +35,16 @@ public sealed class MessagingHostOptions
 }
 
 /// <summary>Hosts one receiving participant with its own application container, transport and processor.</summary>
+/// <typeparam name="TNetwork">The network of the participant.</typeparam>
 /// <typeparam name="TParticipant">The receiving participant.</typeparam>
 /// <param name="loggerFactory">The process logger factory.</param>
 /// <param name="options">The host options.</param>
 /// <param name="registerApplication">Adds participant-specific registrations to the application container.</param>
-public sealed class ReceiverHost<TParticipant>(
+public sealed class ReceiverHost<TNetwork, TParticipant>(
     ILoggerFactory loggerFactory,
     MessagingHostOptions options,
     Action<Container>? registerApplication) : IsolatedMessagingHost(loggerFactory)
+    where TNetwork : class, IMessagingNetwork<TNetwork>
     where TParticipant : class, IMessagingParticipant<TParticipant>
 {
     private Container? _container;
@@ -55,7 +57,7 @@ public sealed class ReceiverHost<TParticipant>(
         _container = WebHosting.CreateContainer(options.Application);
         registerApplication?.Invoke(_container);
         _transport = options.Transport();
-        WebHosting.AddParticipant<TParticipant>(
+        WebHosting.AddParticipant<TNetwork, TParticipant>(
             services, _container, _transport, options.DataBus, options.ResourceManagement, receiver: true);
         WebHosting.BridgeBus(_container, () => Services);
     }
@@ -113,20 +115,22 @@ public sealed class OutboxProcessorHost(
 public static class MessagingHostsServiceCollectionExtensions
 {
     /// <summary>Adds a receiving participant as one isolated hosted service.</summary>
+    /// <typeparam name="TNetwork">The network of the participant.</typeparam>
     /// <typeparam name="TParticipant">The receiving participant.</typeparam>
     /// <param name="services">The process service collection.</param>
     /// <param name="options">Creates the host options from the process provider.</param>
     /// <param name="registerApplication">Adds participant-specific registrations to the host's application container.</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddReceiverHost<TParticipant>(
+    public static IServiceCollection AddReceiverHost<TNetwork, TParticipant>(
         this IServiceCollection services,
         Func<IServiceProvider, MessagingHostOptions> options,
         Action<Container>? registerApplication = null)
+        where TNetwork : class, IMessagingNetwork<TNetwork>
         where TParticipant : class, IMessagingParticipant<TParticipant>
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
-        services.AddSingleton<IHostedService>(serviceProvider => new ReceiverHost<TParticipant>(
+        services.AddSingleton<IHostedService>(serviceProvider => new ReceiverHost<TNetwork, TParticipant>(
             serviceProvider.GetRequiredService<ILoggerFactory>(),
             options(serviceProvider),
             registerApplication));

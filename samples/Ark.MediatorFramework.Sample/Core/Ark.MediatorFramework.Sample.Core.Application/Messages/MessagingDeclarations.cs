@@ -73,3 +73,49 @@ public sealed class SampleMessagingRetryPolicy : IMessagingRetryPolicy
         | MessagingCapabilities.ScheduledSend,
     MaximumSchedulingDelaySeconds = 3600)]
 public sealed partial class SampleMessagingNetwork;
+
+/// <summary>Declares the warehouse, another system that sends the stock of the books.</summary>
+[MessagingParticipant(
+    Serializers = new[] { SerializationProtocol.Json },
+    DefaultSerializer = SerializationProtocol.Json)]
+public sealed partial class SampleWarehouseParticipant;
+
+/// <summary>Declares the stock worker, which handles the messages of one book one at a time and in order.</summary>
+[MessagingParticipant(
+    Processes = new[] { typeof(SetBookStockRequest) },
+    Serializers = new[] { SerializationProtocol.Json },
+    DefaultSerializer = SerializationProtocol.Json,
+    Retry = typeof(SampleStockRetryPolicy),
+    OrderedDelivery = true)]
+public sealed partial class SampleStockParticipant;
+
+/// <summary>Defines retry behavior for the stock worker.</summary>
+public sealed class SampleStockRetryPolicy : IMessagingRetryPolicy
+{
+    /// <summary>Gets the number of attempts. A crash and a shutdown use one too, so three are recommended.</summary>
+    public int MaximumDeliveryCount => 3;
+
+    /// <inheritdoc />
+    public bool SecondLevelRetriesEnabled => false;
+
+    /// <inheritdoc />
+    public TimeSpan MaximumHandlerDuration => TimeSpan.FromMinutes(1);
+
+    /// <inheritdoc />
+    public TimeSpan RetryDelay => TimeSpan.FromSeconds(1);
+}
+
+/// <summary>Declares the network that delivers in order.</summary>
+/// <remarks>
+/// Participants with and without order can share a network. This one is separate because the WebRebus variant hosts
+/// <see cref="SampleMessagingNetwork"/>, and Rebus does not support ordered delivery.
+/// </remarks>
+[MessagingNetwork(
+    Members = new[]
+    {
+        typeof(SampleWarehouseParticipant),
+        typeof(SampleStockParticipant),
+    },
+    Requires = MessagingCapabilities.SendReceive | MessagingCapabilities.OrderedDelivery,
+    MaximumSchedulingDelaySeconds = 3600)]
+public sealed partial class SampleStockNetwork;

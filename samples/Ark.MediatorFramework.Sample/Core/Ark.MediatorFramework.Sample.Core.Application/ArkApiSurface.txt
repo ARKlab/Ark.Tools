@@ -3,6 +3,10 @@ CONTRACT BookPrintCompleted -> BookPrintCompleted [group=Ark]
 CONTRACT BookPrintCompleted.BookId : BookId
 CONTRACT ProcessBookPrintProcessRequest -> ProcessBookPrintProcessRequest [group=Ark]
 CONTRACT ProcessBookPrintProcessRequest.Id : BookPrintProcessId
+CONTRACT SetBookStockRequest -> SetBookStockRequest [group=Ark]
+CONTRACT SetBookStockRequest.BookId : BookId
+CONTRACT SetBookStockRequest.Quantity : int
+CONTRACT SetBookStockRequest.Revision : long
 EVENT Ark.MediatorFramework.Sample.Core.Application.Messages.BookPrintCompleted
   name: books/book-print.completed
   former: -
@@ -11,6 +15,11 @@ MESSAGE Ark.MediatorFramework.Sample.Core.Application.Messages.ProcessBookPrintP
   name: books_process_book_print_process
   former:
     - ark_mediator_framework_sample_application_messages_process_book_print_process_request
+END
+MESSAGE Ark.MediatorFramework.Sample.Core.Application.Messages.SetBookStockRequest
+  name: books/book-stock.set
+  former: -
+  ordering-key: BookId
 END
 NETWORK Ark.MediatorFramework.Sample.Core.Application.Messages.SampleMessagingNetwork
   members:
@@ -22,6 +31,14 @@ NETWORK Ark.MediatorFramework.Sample.Core.Application.Messages.SampleMessagingNe
     - pubsub
     - receive
     - scheduled_send
+END
+NETWORK Ark.MediatorFramework.Sample.Core.Application.Messages.SampleStockNetwork
+  members:
+    - Ark.MediatorFramework.Sample.Core.Application.Messages.SampleStockParticipant
+    - Ark.MediatorFramework.Sample.Core.Application.Messages.SampleWarehouseParticipant
+  requires:
+    - ordered_delivery
+    - receive
 END
 PARTICIPANT Ark.MediatorFramework.Sample.Core.Application.Messages.SampleMessagingApiParticipant
   network: Ark.MediatorFramework.Sample.Core.Application.Messages.SampleMessagingNetwork
@@ -64,6 +81,28 @@ PARTICIPANT Ark.MediatorFramework.Sample.Core.Application.Messages.SampleMessagi
     - books_process_book_print_process
   publishes:
     - books/book-print.completed
+  subscribes: -
+  serializers:
+    - json
+  default: json
+END
+PARTICIPANT Ark.MediatorFramework.Sample.Core.Application.Messages.SampleStockParticipant
+  network: Ark.MediatorFramework.Sample.Core.Application.Messages.SampleStockNetwork
+  identity: sample-stock
+  processes:
+    - books/book-stock.set
+  publishes: -
+  subscribes: -
+  serializers:
+    - json
+  default: json
+  ordered: true
+END
+PARTICIPANT Ark.MediatorFramework.Sample.Core.Application.Messages.SampleWarehouseParticipant
+  network: Ark.MediatorFramework.Sample.Core.Application.Messages.SampleStockNetwork
+  identity: sample-warehouse
+  processes: -
+  publishes: -
   subscribes: -
   serializers:
     - json

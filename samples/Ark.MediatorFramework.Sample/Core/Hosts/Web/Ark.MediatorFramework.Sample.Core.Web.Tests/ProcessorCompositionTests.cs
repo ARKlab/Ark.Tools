@@ -25,6 +25,7 @@ public sealed class ProcessorCompositionTests
     [DataRow("Processor")]
     [DataRow("NotificationProcessor")]
     [DataRow("AuditProcessor")]
+    [DataRow("StockWorker")]
     public async Task EachProcessorHostsExactlyOneReceiver(string processor)
     {
         var services = new ServiceCollection();
@@ -58,6 +59,7 @@ public sealed class ProcessorCompositionTests
         _addReceiver("Processor", builder.Services, options);
         _addReceiver("NotificationProcessor", builder.Services, options);
         _addReceiver("AuditProcessor", builder.Services, options);
+        _addReceiver("StockWorker", builder.Services, options);
         builder.Services.AddOutboxProcessorHost(
             _ => options.Transport(),
             static _ => new InMemoryOutboxContextFactory());
@@ -67,10 +69,10 @@ public sealed class ProcessorCompositionTests
         try
         {
             var hosts = host.Services.GetServices<IHostedService>().OfType<IsolatedMessagingHost>().ToArray();
-            hosts.Should().HaveCount(4);
+            hosts.Should().HaveCount(5);
             hosts.Select(static h => h.Services).Should().OnlyHaveUniqueItems();
             hosts.SelectMany(static h => h.Services.GetServices<IHostedService>())
-                .OfType<MessagingProcessorHost>().Should().HaveCount(3);
+                .OfType<MessagingProcessorHost>().Should().HaveCount(4);
         }
         finally
         {
@@ -99,17 +101,20 @@ public sealed class ProcessorCompositionTests
         switch (processor)
         {
             case "Processor":
-                services.AddReceiverHost<SampleMessagingParticipant>(_ => options);
+                services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingParticipant>(_ => options);
                 break;
             case "NotificationProcessor":
-                services.AddReceiverHost<SampleMessagingNotificationParticipant>(
+                services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingNotificationParticipant>(
                     _ => options,
                     static container => ApplicationComposition.RegisterNotificationSubscriber(container, new NoOpBookPrintNotificationSink()));
                 break;
             case "AuditProcessor":
-                services.AddReceiverHost<SampleMessagingAuditParticipant>(
+                services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingAuditParticipant>(
                     _ => options,
                     static container => ApplicationComposition.RegisterAuditSubscriber(container, new NoOpBookPrintAuditSink()));
+                break;
+            case "StockWorker":
+                services.AddReceiverHost<SampleStockNetwork, SampleStockParticipant>(_ => options);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(processor), processor, "Unknown processor.");

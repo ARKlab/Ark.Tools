@@ -29,7 +29,10 @@ try
     builder.Logging.AddNLog();
     builder.Services.AddArkRedaction();
     // An isolated hosted service: its own application container, transport and processor.
-    builder.Services.AddReceiverHost<SampleMessagingParticipant>(
+    builder.Services.AddReceiverHost<SampleMessagingNetwork, SampleMessagingParticipant>(
+        _ => WebHosting.CreateHostOptions(builder.Configuration));
+    // The stock worker is another isolated host in the same process.
+    builder.Services.AddReceiverHost<SampleStockNetwork, SampleStockParticipant>(
         _ => WebHosting.CreateHostOptions(builder.Configuration));
     using var host = builder.Build();
     await host.RunAsync().ConfigureAwait(false);
