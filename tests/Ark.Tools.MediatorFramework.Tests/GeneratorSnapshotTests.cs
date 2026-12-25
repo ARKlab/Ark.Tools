@@ -111,18 +111,19 @@ public sealed class GeneratorSnapshotTests
         var services = new ServiceCollection()
             .AddArkMessagePack(MessagePackFormatterFactory.Default, maxMessageSize: 10)
             .BuildServiceProvider();
+
+        (await readAsync(10).ConfigureAwait(false)).Should().HaveLength(9);
+        var above = async () => await readAsync(11).ConfigureAwait(false);
+        await above.Should().ThrowAsync<MessagePackSerializationException>().WithMessage("*(10)*").ConfigureAwait(false);
+
         // A MessagePack string of this size has a one-byte header.
-        var read = async (int size) =>
+        async Task<string?> readAsync(int size)
         {
             var context = new DefaultHttpContext { RequestServices = services };
             context.Request.ContentType = "application/x-msgpack";
             context.Request.Body = new MemoryStream(MessagePackSerializer.Serialize(new string('a', size - 1), MessagePackSerializerOptions.Default));
             return await ArkMessagePackEx.ReadRequestAsync<string>(context, CancellationToken.None).ConfigureAwait(false);
-        };
-
-        (await read(10).ConfigureAwait(false)).Should().HaveLength(9);
-        var above = async () => await read(11).ConfigureAwait(false);
-        await above.Should().ThrowAsync<MessagePackSerializationException>().WithMessage("*(10)*").ConfigureAwait(false);
+        }
     }
 
     [TestMethod]
