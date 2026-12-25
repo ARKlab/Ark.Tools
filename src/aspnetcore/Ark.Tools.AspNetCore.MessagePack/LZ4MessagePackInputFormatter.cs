@@ -32,13 +32,16 @@ public sealed class LZ4MessagePackInputFormatter : InputFormatter
     {
     }
 
-    internal LZ4MessagePackInputFormatter(MessagePackSerializerOptions options, MessagePackFormatterFactory? factory)
+    internal LZ4MessagePackInputFormatter(
+        MessagePackSerializerOptions options,
+        MessagePackFormatterFactory? factory,
+        long maxDecompressedSize = Lz4BlockProcessor.DefaultMaxDecompressedSize)
     {
         ArgumentNullException.ThrowIfNull(options);
         _typeSupport = new MessagePackTypeSupport(factory);
         SupportedMediaTypes.Add(_contentType);
 
-        _options = options.WithLz4Block();
+        _options = options.WithLz4Block(maxDecompressedSize);
     }
 
     protected override bool CanReadType(Type type)
@@ -48,12 +51,6 @@ public sealed class LZ4MessagePackInputFormatter : InputFormatter
 
     public override async Task<InputFormatterResult> ReadRequestBodyAsync(InputFormatterContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
-        var request = context.HttpContext.Request;
-        var ctk = context.HttpContext.RequestAborted;
-
-        var result = await MessagePackSerializer.DeserializeAsync(context.ModelType, request.Body, _options, ctk).ConfigureAwait(false);
-        return await InputFormatterResult.SuccessAsync(result).ConfigureAwait(false);
+        return await MessagePackRequestBody.ReadAsync(context, _options).ConfigureAwait(false);
     }
 }

@@ -23,4 +23,17 @@ public static class Ex
             services.TryAddSingleton(factory);
         services.TryAddEnumerable(ServiceDescriptor.Transient<IConfigureOptions<MvcOptions>, MessagePackFormatterSetup>());
     }
+
+    /// <summary>Adds the MessagePack and LZ4 MVC formatters with a limit on the size of a request message.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="factory">A factory chain that can format the types of the application, or <see langword="null"/> to use the registered one.</param>
+    /// <param name="maxMessageSize">The largest message that a request can contain, in bytes, before and after decompression.
+    /// The other overload uses 64 MB. The server has its own limit on the size of the body.</param>
+    public static void AddMessagePackFormatter(this IServiceCollection services, MessagePackFormatterFactory? factory, long maxMessageSize)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMessageSize);
+
+        services.AddMessagePackFormatter(factory);
+        services.Configure<MessagePackFormatterLimits>(limits => limits.MaxMessageSize = maxMessageSize);
+    }
 }

@@ -10,10 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `Ark.Tools.MediatorFramework`: messages and events that share a key can be handled in order, on Azure Service Bus and in memory ([guide](docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order)).
 - `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
+- `Ark.Tools.AspNetCore.MessagePack`, `Ark.Tools.MediatorFramework.MinimalApi`: `AddMessagePackFormatter` and `AddArkMessagePack` accept `maxMessageSize`, the size limit of a MessagePack request. The default stays 64 MB.
 
 ### Fixed
 
 - `Ark.Tools.MediatorFramework`: a gRPC document upload or download chunk that repeats the `data` field now keeps the last value, as the protobuf specification requires. Before, all the values were appended, which was slow for many repeats.
+- `Ark.Tools.AspNetCore.MessagePack`: a MessagePack or LZ4 request body that cannot be read now gets a 400 with a model state error, not a 500.
 
 ## [7.3.0] - 2026-12-22
 
