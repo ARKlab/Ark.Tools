@@ -40,8 +40,8 @@ internal static class MessagePackRequestBody
     }
 
     // MessagePack 4 throws InvalidOperationException or NotSupportedException for a type that it cannot format.
-    // The others are a deployment fault, such as a missing native LZ4 library, or a server without memory.
+    // The others are a bug, a deployment fault such as a missing native LZ4 library, or a server without memory.
     private static bool _isHostError(Exception exception)
-        => exception is InvalidOperationException or NotSupportedException
+        => exception is InvalidOperationException or NotSupportedException or NullReferenceException
             or TypeLoadException or TypeInitializationException or OutOfMemoryException;
 }

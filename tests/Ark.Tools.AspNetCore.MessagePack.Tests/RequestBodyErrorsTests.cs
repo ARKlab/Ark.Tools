@@ -87,6 +87,16 @@ public sealed class RequestBodyErrorsTests
     }
 
     [TestMethod]
+    public async Task BugInFormatterIsNotReportedAsClientError()
+    {
+        await using var app = await _startAsync().ConfigureAwait(false);
+
+        var post = async () => await _postAsync(app, "rejected", _plain, [RejectedValueFactory.Bug]).ConfigureAwait(false);
+
+        await post.Should().ThrowAsync<NullReferenceException>().ConfigureAwait(false);
+    }
+
+    [TestMethod]
     [DataRow(_plain)]
     [DataRow(_lz4)]
     public async Task TransportErrorKeepsItsOwnStatus(string contentType)
@@ -231,6 +241,9 @@ internal sealed partial class RejectedValueFactory : MessagePackFormatterFactory
 {
     public const string Message = "internal detail";
 
+    /// <summary>The value on which the formatter fails with a bug of its own.</summary>
+    public const byte Bug = 0x02;
+
     public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
         => type == typeof(RejectedValue) ? new Formatter<TWriteBuffer, TReadBuffer>() : null;
 
@@ -246,7 +259,15 @@ internal sealed partial class RejectedValueFactory : MessagePackFormatterFactory
             => throw new NotSupportedException();
 
         public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref RejectedValue value)
-            => throw new ArgumentException(Message, nameof(value));
+        {
+            if (buffer.ReadInt32() == Bug)
+            {
+                string? missing = null;
+                _ = missing!.Length;
+            }
+
+            throw new ArgumentException(Message, nameof(value));
+        }
     }
 }
 
