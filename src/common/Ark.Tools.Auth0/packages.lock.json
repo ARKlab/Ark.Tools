@@ -4,11 +4,12 @@
     "net10.0": {
       "Auth0.AuthenticationApi": {
         "type": "Direct",
-        "requested": "[7.50.1, )",
-        "resolved": "7.50.1",
-        "contentHash": "uw4jHJSqHOpcxQNrHH7cv65/zSs1ht/8Auvq0JOrbb5LshJssVIq6BR4ed7HaOuXQ7AnI3y1iiEuD3lbJO1erg==",
+        "requested": "[7.51.0, )",
+        "resolved": "7.51.0",
+        "contentHash": "oWSuAVmz8c1s6W69RTQsr8kK7eoMG3ykjcN9TdAVfy1rZjCfEawC2LClAiKvvLpm6CRKdzoXivpIL5blvan5Hg==",
         "dependencies": {
-          "Auth0.Core": "7.50.1",
+          "Auth0.Core": "7.51.0",
+          "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.25.0",
           "System.IdentityModel.Tokens.Jwt": "8.25.0"
         }
@@ -90,8 +91,8 @@
       },
       "Auth0.Core": {
         "type": "Transitive",
-        "resolved": "7.50.1",
-        "contentHash": "UfwLo2r9Ct5I54x9Hp0mpOi6oESpl980eTVSpyBvpynop7o3vgUkLa4/KrvHeI6MkSLyAJ+w9VZgBKxqLV3l3w==",
+        "resolved": "7.51.0",
+        "contentHash": "FuR8SKRFYqFWfT46BFm/vsbrdZJsFBvZ43DyNKFlTwz6IJXowbRMu7qSJQhY8TebQW94qYhurLPfWZHDZ5JZ8g==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.4"
         }

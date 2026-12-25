@@ -41,11 +41,11 @@
       },
       "MessagePack.LZ4": {
         "type": "Direct",
-        "requested": "[4.1.1, )",
-        "resolved": "4.1.1",
-        "contentHash": "CGk8xApvK02XhGkioLs/ldpPva+QkhkpsK0XuKSBuRSAlSKtKijLCQ9bzu8Hd7D3ADpIkk8XHtOjRnP4n0zCIA==",
+        "requested": "[4.1.2, )",
+        "resolved": "4.1.2",
+        "contentHash": "QVieglaH+hLy+O/Qrc0dPeqKlEIuumw9tyKnvNhiHOSvsObxJ59MtuLJeaeQQMX1sGLHOCwnju4f95gI8lYI9A==",
         "dependencies": {
-          "MessagePack": "4.1.1",
+          "MessagePack": "4.1.2",
           "NativeCompressions.LZ4": "1.3.4"
         }
       },
@@ -312,9 +312,9 @@
       },
       "MessagePack": {
         "type": "CentralTransitive",
-        "requested": "[4.1.1, )",
-        "resolved": "4.1.1",
-        "contentHash": "K3Nf2mwp+yeFfZpmKrCMiJqrdMIUGrIxp0HwzO7JOfkWz4uxel4A3cczaZP5VOUUFVxmKyfOiwCzaQwQqEl5kw==",
+        "requested": "[4.1.2, )",
+        "resolved": "4.1.2",
+        "contentHash": "8CsjMfy56ivujRm3bhJAZGHfDQOXRthGdKfq/ZmKLXOCK+qXUGwdZTvTwLknkDkZy6ux2j3iGZdtFjM8v0bYQA==",
         "dependencies": {
           "SerializerFoundation": "1.4.2"
         }
