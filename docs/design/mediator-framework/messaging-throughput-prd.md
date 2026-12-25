@@ -114,8 +114,9 @@ triggering stays the Functions host's job.
 - Changing the Azure Functions receiver model. Functions receivers keep their
   generated triggers, the Functions host's concurrency settings, and the
   unchanged `MessagingDispatcher`.
-- Ordered processing and message sessions. (Noted where partitioning interacts
-  with them; not implemented.)
+- Ordered processing. It has its own design in
+  [`ordered-delivery.md`](ordered-delivery.md), which leaves the processor host of
+  this document unchanged.
 - Exactly-once delivery. The framework stays at-least-once.
 - Autoscaling infrastructure. The PRD emits the metrics KEDA/Container Apps need;
   it does not provision scalers.
@@ -694,7 +695,7 @@ carry forever:
 | The controller oscillates or fights an external autoscaler. | Hysteresis + min dwell time; `AdaptiveConcurrency = false` escape hatch; metrics expose the limit. |
 | The framework owns the Service Bus receive loop instead of using the SDK pump. | Only public `ServiceBusReceiver` operations are used; AMQP credit, link recovery and retries stay inside the SDK (§4.3). The loop is a bounded channel plus workers, and the conformance suite runs it against the Service Bus emulator. |
 | Partitioning misconfiguration is unfixable in place. | Loud reconciler diagnostic naming the entity and the required recreation. |
-| Scope creep into ordering/sessions. | Explicit non-goal. |
+| Scope creep into ordering/sessions. | Non-goal here; designed separately in [`ordered-delivery.md`](ordered-delivery.md). |
 
 ## 15. Rejected approaches
 

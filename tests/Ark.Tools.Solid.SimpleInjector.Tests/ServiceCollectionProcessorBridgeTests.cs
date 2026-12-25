@@ -60,7 +60,9 @@ public sealed class ServiceCollectionProcessorBridgeTests
     [TestMethod]
     public async Task AddArkSolidProcessors_uses_the_configured_scoped_lifestyle()
     {
+#pragma warning disable CS0618 // Obsolete: proves that a configured lifestyle other than the default AsyncScopedLifestyle is used.
         await using var container = _createContainer(scopedLifestyle: new ThreadScopedLifestyle());
+#pragma warning restore CS0618
         await using var provider = _createProvider(container);
         var requestProcessor = provider.GetRequiredService<IRequestProcessor>();
 
