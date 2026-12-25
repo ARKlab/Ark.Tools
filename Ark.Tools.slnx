@@ -210,6 +210,7 @@
     <Project Path="tests/Ark.Tools.MediatorFramework.Hosting.GrpcClient/Ark.Tools.MediatorFramework.Hosting.GrpcClient.csproj" />
     <Project Path="tests/Ark.Tools.MediatorFramework.Hosting.Tests/Ark.Tools.MediatorFramework.Hosting.Tests.csproj" />
     <Project Path="tests/Ark.Tools.Core.Analyzers.Tests/Ark.Tools.Core.Analyzers.Tests.csproj" />
+    <Project Path="tests/Ark.Tools.AspNetCore.MessagePack.Tests/Ark.Tools.AspNetCore.MessagePack.Tests.csproj" />
     <Project Path="tests/Ark.Tools.AspNetCore.MinimalApi.Tests/Ark.Tools.AspNetCore.MinimalApi.Tests.csproj" />
     <Project Path="tests/Ark.Tools.AspNetCore.ProblemDetails.Tests/Ark.Tools.AspNetCore.ProblemDetails.Tests.csproj" />
     <Project Path="tests/Ark.Tools.AspNetCore.BasicAuthProxy.Tests/Ark.Tools.AspNetCore.BasicAuthProxy.Tests.csproj" />
