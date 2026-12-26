@@ -44,4 +44,4 @@ marketplace:
     - name: ark-csharp
       description: Ark CSharp development skills and agents
       source: ./agents-plugins/published/ark-csharp
-      version: 1.4.0
+      version: 2.0.0

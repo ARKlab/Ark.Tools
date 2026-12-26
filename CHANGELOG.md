@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
 - `Ark.Tools.AspNetCore.MessagePack`, `Ark.Tools.MediatorFramework.MinimalApi`: `AddMessagePackFormatter` and `AddArkMessagePack` accept `maxMessageSize`, the size limit of a MessagePack request. The default stays 64 MB.
 
+### Removed
+
+- **Breaking:** the `ark-csharp` agent plugin no longer has the `ark-csharp-expert` agent. Use the default agent of your tool with the skills of the plugin.
+
 ### Fixed
 
 - `Ark.Tools.MediatorFramework`: a gRPC document upload or download chunk that repeats the `data` field now keeps the last value, as the protobuf specification requires. Before, all the values were appended, which was slow for many repeats.
