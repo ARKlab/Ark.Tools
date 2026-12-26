@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The example of the `ark-reqnroll` agent skill now follows its own rules: each scenario step has a matching binding.
 - `Ark.Tools.MediatorFramework`: a gRPC document upload or download chunk that repeats the `data` field now keeps the last value, as the protobuf specification requires. Before, all the values were appended, which was slow for many repeats.
 - `Ark.Tools.AspNetCore.MessagePack`: a MessagePack or LZ4 request body that cannot be read now gets a 400 with a model state error, not a 500.
 
