@@ -77,7 +77,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.0.0" />
     <!-- Keep BenchmarkDotNet and Microsoft.Testing.Extensions.HangDump on one diagnostics client assembly version. -->
-    <PackageVersion Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.750501" />
+    <PackageVersion Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.756701" />
   </ItemGroup>
 
 </Project>

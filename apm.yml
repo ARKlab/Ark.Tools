@@ -13,8 +13,8 @@ scripts:
 devDependencies:
   apm:
     - microsoft/apm/packages/apm-guide#v1.0.0
-    - Aaronontheweb/dotnet-skills/skills/aot-trimming#v1.7.1
-    - Aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation#v1.7.1
+    - Aaronontheweb/dotnet-skills/skills/aot-trimming#v1.8.0
+    - Aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation#v1.8.0
     - dotnet/skills/plugins/dotnet#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
     - dotnet/skills/plugins/dotnet-diag#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main
     - dotnet/skills/plugins/dotnet-msbuild#33c0c744b09ba5c8c0f73b0ec12cbedbc8806412 # main

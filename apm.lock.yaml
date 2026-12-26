@@ -51,8 +51,8 @@ dependencies:
   materialization_repo_url: Aaronontheweb/dotnet-skills
   name: aot-trimming
   host: github.com
-  resolved_commit: 84b5beecd592a32d62c3b6f38d04a34abbf74357
-  resolved_ref: v1.7.1
+  resolved_commit: 73ec630730908b1a1af00bf9475a05fd344649e3
+  resolved_ref: v1.8.0
   version: unknown
   virtual_path: skills/aot-trimming
   is_virtual: true
@@ -62,22 +62,26 @@ dependencies:
   - .agents/skills/aot-trimming/LICENSE
   - .agents/skills/aot-trimming/SKILL.md
   - .agents/skills/aot-trimming/aot-trimming-playbook-reference.md
+  - .agents/skills/aot-trimming/feature-switch-guards-reference.md
   - .agents/skills/aot-trimming/trimming-attributes-reference.md
   - .claude/skills/aot-trimming
   - .claude/skills/aot-trimming/LICENSE
   - .claude/skills/aot-trimming/SKILL.md
   - .claude/skills/aot-trimming/aot-trimming-playbook-reference.md
+  - .claude/skills/aot-trimming/feature-switch-guards-reference.md
   - .claude/skills/aot-trimming/trimming-attributes-reference.md
   deployed_file_hashes:
     .agents/skills/aot-trimming/LICENSE: sha256:1de738de902858f27f12152b1d0f85e7e7ec12802d99084ee858a651e25c82ff
-    .agents/skills/aot-trimming/SKILL.md: sha256:3fe49e8120a9869191722c8020e0505901eb21ce2a0e8644c5116e2b19476d9f
-    .agents/skills/aot-trimming/aot-trimming-playbook-reference.md: sha256:057fd3427794ede9bc4d3ff2c587ab17cdd5667a93de57a451b9a8fe530b04b8
-    .agents/skills/aot-trimming/trimming-attributes-reference.md: sha256:80d57a9a4efc7c83605f2c8af8408dde3e2d57e67a75af299e655cb76370925f
+    .agents/skills/aot-trimming/SKILL.md: sha256:5c9bbacf40a7359f8ef98d31aa381f07ebca08bf928c2f436a98230354485732
+    .agents/skills/aot-trimming/aot-trimming-playbook-reference.md: sha256:535b170e8910a4e1f959c1492a9e8470fd6293531041a23eb6bfcc3667c02bab
+    .agents/skills/aot-trimming/feature-switch-guards-reference.md: sha256:5a5918f872f3e3950db4bf37dc2b959a7bd7ca461ecc7a85b29bec5d475dea33
+    .agents/skills/aot-trimming/trimming-attributes-reference.md: sha256:aca8e0fa4fc8d012cbd0612f68e442704320a7e7e80b9d476d0767f949c5673e
     .claude/skills/aot-trimming/LICENSE: sha256:1de738de902858f27f12152b1d0f85e7e7ec12802d99084ee858a651e25c82ff
-    .claude/skills/aot-trimming/SKILL.md: sha256:3fe49e8120a9869191722c8020e0505901eb21ce2a0e8644c5116e2b19476d9f
-    .claude/skills/aot-trimming/aot-trimming-playbook-reference.md: sha256:057fd3427794ede9bc4d3ff2c587ab17cdd5667a93de57a451b9a8fe530b04b8
-    .claude/skills/aot-trimming/trimming-attributes-reference.md: sha256:80d57a9a4efc7c83605f2c8af8408dde3e2d57e67a75af299e655cb76370925f
-  content_hash: sha256:c5e8737b80faac65e5fbedec7b40473956d494e0c0cd01c0398c8b2c3a2efaee
+    .claude/skills/aot-trimming/SKILL.md: sha256:5c9bbacf40a7359f8ef98d31aa381f07ebca08bf928c2f436a98230354485732
+    .claude/skills/aot-trimming/aot-trimming-playbook-reference.md: sha256:535b170e8910a4e1f959c1492a9e8470fd6293531041a23eb6bfcc3667c02bab
+    .claude/skills/aot-trimming/feature-switch-guards-reference.md: sha256:5a5918f872f3e3950db4bf37dc2b959a7bd7ca461ecc7a85b29bec5d475dea33
+    .claude/skills/aot-trimming/trimming-attributes-reference.md: sha256:aca8e0fa4fc8d012cbd0612f68e442704320a7e7e80b9d476d0767f949c5673e
+  content_hash: sha256:99e7623594dab2dd6e6eddb1eac45774bf5865ac8ece6017cc6caf9ffc3d6633
   is_dev: true
   carried_licenses:
   - path: LICENSE
@@ -87,8 +91,8 @@ dependencies:
   materialization_repo_url: Aaronontheweb/dotnet-skills
   name: opentelemetry-net-instrumentation
   host: github.com
-  resolved_commit: 84b5beecd592a32d62c3b6f38d04a34abbf74357
-  resolved_ref: v1.7.1
+  resolved_commit: 73ec630730908b1a1af00bf9475a05fd344649e3
+  resolved_ref: v1.8.0
   version: unknown
   virtual_path: skills/opentelementry-dotnet-instrumentation
   is_virtual: true
@@ -108,16 +112,16 @@ dependencies:
   - .claude/skills/opentelementry-dotnet-instrumentation/traces-and-propagation-reference.md
   deployed_file_hashes:
     .agents/skills/opentelementry-dotnet-instrumentation/LICENSE: sha256:1de738de902858f27f12152b1d0f85e7e7ec12802d99084ee858a651e25c82ff
-    .agents/skills/opentelementry-dotnet-instrumentation/SKILL.md: sha256:ee4c4d2d7583c73668c55c022be0b3e2d246b2680058a3ca48d41e279bcffe4b
+    .agents/skills/opentelementry-dotnet-instrumentation/SKILL.md: sha256:88396b908cbcbf852b2f45e35528b4c09bcc7f0b402316181bd91f2dac794268
     .agents/skills/opentelementry-dotnet-instrumentation/metrics-and-instruments-reference.md: sha256:adeac10db48213a291a843f66e613ded3d98c6d88a490dbc324ec40ebf14c06c
-    .agents/skills/opentelementry-dotnet-instrumentation/sdk-resources-and-logs-reference.md: sha256:81859cc6b1c6468c5754ef486a2c0bc8e0683db30989d0992e5bd2f474a40efa
+    .agents/skills/opentelementry-dotnet-instrumentation/sdk-resources-and-logs-reference.md: sha256:39f373508dd2da50a0203fa6bbbc5af569b58447b301a36d9a102e083d20cc83
     .agents/skills/opentelementry-dotnet-instrumentation/traces-and-propagation-reference.md: sha256:aef2b17ac091dfdee54d04ffcdc425cd2d6d299b653e3979ea97df0bb2d4426d
     .claude/skills/opentelementry-dotnet-instrumentation/LICENSE: sha256:1de738de902858f27f12152b1d0f85e7e7ec12802d99084ee858a651e25c82ff
-    .claude/skills/opentelementry-dotnet-instrumentation/SKILL.md: sha256:ee4c4d2d7583c73668c55c022be0b3e2d246b2680058a3ca48d41e279bcffe4b
+    .claude/skills/opentelementry-dotnet-instrumentation/SKILL.md: sha256:88396b908cbcbf852b2f45e35528b4c09bcc7f0b402316181bd91f2dac794268
     .claude/skills/opentelementry-dotnet-instrumentation/metrics-and-instruments-reference.md: sha256:adeac10db48213a291a843f66e613ded3d98c6d88a490dbc324ec40ebf14c06c
-    .claude/skills/opentelementry-dotnet-instrumentation/sdk-resources-and-logs-reference.md: sha256:81859cc6b1c6468c5754ef486a2c0bc8e0683db30989d0992e5bd2f474a40efa
+    .claude/skills/opentelementry-dotnet-instrumentation/sdk-resources-and-logs-reference.md: sha256:39f373508dd2da50a0203fa6bbbc5af569b58447b301a36d9a102e083d20cc83
     .claude/skills/opentelementry-dotnet-instrumentation/traces-and-propagation-reference.md: sha256:aef2b17ac091dfdee54d04ffcdc425cd2d6d299b653e3979ea97df0bb2d4426d
-  content_hash: sha256:6de992ceb09bea2ad303a6ac1642c070dd93753ec5cee1f8717ed1becd2b9e51
+  content_hash: sha256:fa6af5202596eb8bb21bc34fb58bf1fa375eb74f71c77790b9a198a6c5d8956d
   is_dev: true
   carried_licenses:
   - path: LICENSE
@@ -619,7 +623,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:3fe49e8120a9869191722c8020e0505901eb21ce2a0e8644c5116e2b19476d9f
+  content_hash: sha256:5c9bbacf40a7359f8ef98d31aa381f07ebca08bf928c2f436a98230354485732
 - kind: project-relative
   target: claude
   value: .claude/skills/aot-trimming/aot-trimming-playbook-reference.md
@@ -628,7 +632,16 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:057fd3427794ede9bc4d3ff2c587ab17cdd5667a93de57a451b9a8fe530b04b8
+  content_hash: sha256:535b170e8910a4e1f959c1492a9e8470fd6293531041a23eb6bfcc3667c02bab
+- kind: project-relative
+  target: claude
+  value: .claude/skills/aot-trimming/feature-switch-guards-reference.md
+  runtime: null
+  scope: project
+  owners:
+  - aaronontheweb/dotnet-skills/skills/aot-trimming
+  active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
+  content_hash: sha256:5a5918f872f3e3950db4bf37dc2b959a7bd7ca461ecc7a85b29bec5d475dea33
 - kind: project-relative
   target: claude
   value: .claude/skills/aot-trimming/trimming-attributes-reference.md
@@ -637,7 +650,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:80d57a9a4efc7c83605f2c8af8408dde3e2d57e67a75af299e655cb76370925f
+  content_hash: sha256:aca8e0fa4fc8d012cbd0612f68e442704320a7e7e80b9d476d0767f949c5673e
 - kind: project-relative
   target: claude
   value: .claude/skills/apm-usage
@@ -817,7 +830,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
   active_owner: aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
-  content_hash: sha256:ee4c4d2d7583c73668c55c022be0b3e2d246b2680058a3ca48d41e279bcffe4b
+  content_hash: sha256:88396b908cbcbf852b2f45e35528b4c09bcc7f0b402316181bd91f2dac794268
 - kind: project-relative
   target: claude
   value: .claude/skills/opentelementry-dotnet-instrumentation/metrics-and-instruments-reference.md
@@ -835,7 +848,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
   active_owner: aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
-  content_hash: sha256:81859cc6b1c6468c5754ef486a2c0bc8e0683db30989d0992e5bd2f474a40efa
+  content_hash: sha256:39f373508dd2da50a0203fa6bbbc5af569b58447b301a36d9a102e083d20cc83
 - kind: project-relative
   target: claude
   value: .claude/skills/opentelementry-dotnet-instrumentation/traces-and-propagation-reference.md
@@ -898,7 +911,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:3fe49e8120a9869191722c8020e0505901eb21ce2a0e8644c5116e2b19476d9f
+  content_hash: sha256:5c9bbacf40a7359f8ef98d31aa381f07ebca08bf928c2f436a98230354485732
 - kind: project-relative
   target: copilot
   value: .agents/skills/aot-trimming/aot-trimming-playbook-reference.md
@@ -907,7 +920,16 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:057fd3427794ede9bc4d3ff2c587ab17cdd5667a93de57a451b9a8fe530b04b8
+  content_hash: sha256:535b170e8910a4e1f959c1492a9e8470fd6293531041a23eb6bfcc3667c02bab
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/aot-trimming/feature-switch-guards-reference.md
+  runtime: null
+  scope: project
+  owners:
+  - aaronontheweb/dotnet-skills/skills/aot-trimming
+  active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
+  content_hash: sha256:5a5918f872f3e3950db4bf37dc2b959a7bd7ca461ecc7a85b29bec5d475dea33
 - kind: project-relative
   target: copilot
   value: .agents/skills/aot-trimming/trimming-attributes-reference.md
@@ -916,7 +938,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/aot-trimming
   active_owner: aaronontheweb/dotnet-skills/skills/aot-trimming
-  content_hash: sha256:80d57a9a4efc7c83605f2c8af8408dde3e2d57e67a75af299e655cb76370925f
+  content_hash: sha256:aca8e0fa4fc8d012cbd0612f68e442704320a7e7e80b9d476d0767f949c5673e
 - kind: project-relative
   target: copilot
   value: .agents/skills/apm-usage
@@ -1096,7 +1118,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
   active_owner: aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
-  content_hash: sha256:ee4c4d2d7583c73668c55c022be0b3e2d246b2680058a3ca48d41e279bcffe4b
+  content_hash: sha256:88396b908cbcbf852b2f45e35528b4c09bcc7f0b402316181bd91f2dac794268
 - kind: project-relative
   target: copilot
   value: .agents/skills/opentelementry-dotnet-instrumentation/metrics-and-instruments-reference.md
@@ -1114,7 +1136,7 @@ deployments:
   owners:
   - aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
   active_owner: aaronontheweb/dotnet-skills/skills/opentelementry-dotnet-instrumentation
-  content_hash: sha256:81859cc6b1c6468c5754ef486a2c0bc8e0683db30989d0992e5bd2f474a40efa
+  content_hash: sha256:39f373508dd2da50a0203fa6bbbc5af569b58447b301a36d9a102e083d20cc83
 - kind: project-relative
   target: copilot
   value: .agents/skills/opentelementry-dotnet-instrumentation/traces-and-propagation-reference.md
