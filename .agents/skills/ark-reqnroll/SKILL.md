@@ -33,7 +33,9 @@ Use this skill when adding or reviewing Reqnroll features or Binding/Steps class
   clock, or client between scenarios.
 - Steps classes are not per-Feature file and are supposed to be re-used even across features.
 - Let drivers own domain state and contract dispatch; bindings should only map
-  Gherkin input to driver calls and implement assertions. Drivers should swallow exceptions and track them for assertions to check.
+  Gherkin input to driver calls and implement assertions. For an "I try to" verb the
+  driver catches the exception and tracks it for assertions to check; other verbs let it
+  fail the scenario.
 - Model remote dependencies behind mock drivers. Do not mock
   application-owned infrastructure such as databases or message buses.
 - For asynchronous workflows, build independent sender and receiver
@@ -47,6 +49,8 @@ Use this skill when adding or reviewing Reqnroll features or Binding/Steps class
   source style.
 - A `Given` setup binding may invoke the same operation as a `When`, but it must
   assert that the operation succeeded.
+- Assert with `AwesomeAssertions`, not the deprecated `FluentAssertions`. `MergeInstance`
+  comes from the `Ark.Tools.Reqnroll` package.
 - Every scenario must finish with a `Then` assertion (or an `And` continuation
   of one); never leave the last action as an unchecked `When`.
 
@@ -65,27 +69,32 @@ Scenario: Update an active entity
         | Ada Lovelace|
 
 
-Scenario: Update an active entity with invalid name
+Scenario: Update an active entity with a name already in use
     Given I create an entity with
+        | Name  |
+        | Grace |
+    And I create an entity with
         | Name |
         | Ada  |
     When I try to update the current entity with
-        | Name        |
-        | <Invalid>  |
-    Then I get an error of type 'InvalidName'
+        | Name  |
+        | Grace |
+    Then I get an error of type 'EntityNameAlreadyUsedViolation'
 ```
 
 ```cs
 public sealed class EntityDriver
 {
-    private readonly TestContext _ctx;
+    private readonly EntityTestContext _ctx;
 
-    public EntityDriver(TestContext ctx)
+    public EntityDriver(EntityTestContext ctx)
     {
         _ctx = ctx;
     }
 
     public Entity Current => _current ?? throw new InvalidOperationException("No current entity is available in this scenario.");
+
+    public Exception? LastException { get; private set; }
 
     private Entity? _current;
 
@@ -108,6 +117,19 @@ public sealed class EntityDriver
             new Entity_UpdateRequest(input, Current.Id),
             ctk).ConfigureAwait(false);
     }
+
+    public async Task TryAsync(Func<Task> action)
+    {
+        LastException = null;
+        try
+        {
+            await action().ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            LastException = e;
+        }
+    }
 }
 
 ```
@@ -118,67 +140,64 @@ public sealed class EntityDriver
 public sealed class EntitySteps
 {
     private readonly EntityDriver _entity;
-    private Exception? _exception = null;
 
-    public EntitySteps(EntityDriver entitys)
+    public EntitySteps(EntityDriver entity)
     {
-        _entity = entitys;
+        _entity = entity;
     }
 
-    [Given("I create a Entity with")]
+    [Given("I create an entity with")]
     public async Task GivenCreateEntity(Table table)
     {
         await CreateEntity(table).ConfigureAwait(false);
         _entity.Current.Should().NotBeNull();
     }
 
-    [When("I create a Entity with")]
+    [When("I create an entity with")]
     public async Task CreateEntity(Table table)
     {
         await _entity.CreateAsync(table.CreateInstance<Entity.V1.Create>()).ConfigureAwait(false);
     }
 
-    [When("I try to create a Entity with")]
+    [When("I try to create an entity with")]
     public async Task TryCreateEntity(Table table)
     {
-        await _try(() => CreateEntity(table)).ConfigureAwait(false);
+        await _entity.TryAsync(() => CreateEntity(table)).ConfigureAwait(false);
     }
 
-    [When("I retrieve the current Entity")]
+    [When("I retrieve the current entity")]
     public async Task RetrieveCurrentEntity()
     {
         await _entity.RetrieveCurrentAsync().ConfigureAwait(false);
     }
 
-    [When("I update the current Entity with")]
+    [When("I update the current entity with")]
     public async Task UpdateCurrentEntity(Table table)
     {
         var merged = table.MergeInstance(_entity.Current);
         await _entity.UpdateCurrentAsync(new Entity.V1.Input
         {
-            Title = merged.Title,
-            Author = merged.Author,
-            Genre = merged.Genre,
+            Name = merged.Name,
         }).ConfigureAwait(false);
+    }
+
+    [When("I try to update the current entity with")]
+    public async Task TryUpdateCurrentEntity(Table table)
+    {
+        await _entity.TryAsync(() => UpdateCurrentEntity(table)).ConfigureAwait(false);
+    }
+
+    [Then("the current entity is")]
+    public void CurrentEntityIs(Table table)
+    {
+        table.CompareToInstance(_entity.Current);
     }
 
     [Then("I get an error of type '(.*)'")]
     public void CheckException(string type)
     {
-        _exception.Should().BeOfType<BusinessRuleViolationException>()
-          .Which.BusinessRuleViolation.Type.Should().Be(type);
-    }
-
-    private async Task _try(Func<Task> action)
-    {
-        try
-        {
-            await action();
-        }
-        catch (Exception e)
-        {
-            _exception = e;
-        }
+        _entity.LastException.Should().BeOfType<BusinessRuleViolationException>()
+          .Which.BusinessRuleViolation.GetType().Name.Should().Be(type);
     }
 }
 

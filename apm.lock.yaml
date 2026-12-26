@@ -6,7 +6,7 @@ manifest_targets:
 dependencies:
 - repo_url: _local/ark-csharp
   name: ark-csharp
-  version: 1.5.1
+  version: 2.0.0
   package_type: apm_package
   deployed_files:
   - .agents/skills/ark-compliance
@@ -18,7 +18,6 @@ dependencies:
   - .agents/skills/roslyn-incremental-generator-specialist
   - .agents/skills/roslyn-incremental-generator-specialist/SKILL.md
   - .agents/skills/roslyn-incremental-generator-specialist/references/guidelines.md
-  - .claude/agents/ark-csharp-expert.md
   - .claude/agents/roslyn-incremental-generator-specialist.md
   - .claude/skills/ark-compliance
   - .claude/skills/ark-compliance/SKILL.md
@@ -29,26 +28,23 @@ dependencies:
   - .claude/skills/roslyn-incremental-generator-specialist
   - .claude/skills/roslyn-incremental-generator-specialist/SKILL.md
   - .claude/skills/roslyn-incremental-generator-specialist/references/guidelines.md
-  - .github/agents/ark-csharp-expert.agent.md
   - .github/agents/roslyn-incremental-generator-specialist.agent.md
   deployed_file_hashes:
     .agents/skills/ark-compliance/SKILL.md: sha256:8d56b011582f23a9448987b0261cd0045dec1b975438b6938cd53b47f6712cb5
     .agents/skills/ark-mediator-framework/SKILL.md: sha256:5944885770ebe72b230bd230d4ac10a93da12e3d479ba167730a334e49945f49
-    .agents/skills/ark-reqnroll/SKILL.md: sha256:dcf3848157bcfd4a167c592425eed795286e295cbbe675678ca9e2bfe3292a93
+    .agents/skills/ark-reqnroll/SKILL.md: sha256:b00c9e96f6031babd8849ad61c824b1e89a43e040abdb4c981e1dc9188abb38c
     .agents/skills/roslyn-incremental-generator-specialist/SKILL.md: sha256:90e89e345158201e31e7f41c6e055cc6f96676c77568d33f1eb00599380048e6
     .agents/skills/roslyn-incremental-generator-specialist/references/guidelines.md: sha256:5e5802fa036e9d90e6793599e482d2b397a207cdb0b24d550f847da4887b93a5
-    .claude/agents/ark-csharp-expert.md: sha256:64a86fd8ee7ffb82c30efb84429829029e5ea2bbb52b29f91408b14a9959041d
     .claude/agents/roslyn-incremental-generator-specialist.md: sha256:358df0dca518d2c0f278843485d6b49a3712e71e53cfc214ca22d795103a1426
     .claude/skills/ark-compliance/SKILL.md: sha256:8d56b011582f23a9448987b0261cd0045dec1b975438b6938cd53b47f6712cb5
     .claude/skills/ark-mediator-framework/SKILL.md: sha256:5944885770ebe72b230bd230d4ac10a93da12e3d479ba167730a334e49945f49
-    .claude/skills/ark-reqnroll/SKILL.md: sha256:dcf3848157bcfd4a167c592425eed795286e295cbbe675678ca9e2bfe3292a93
+    .claude/skills/ark-reqnroll/SKILL.md: sha256:b00c9e96f6031babd8849ad61c824b1e89a43e040abdb4c981e1dc9188abb38c
     .claude/skills/roslyn-incremental-generator-specialist/SKILL.md: sha256:90e89e345158201e31e7f41c6e055cc6f96676c77568d33f1eb00599380048e6
     .claude/skills/roslyn-incremental-generator-specialist/references/guidelines.md: sha256:5e5802fa036e9d90e6793599e482d2b397a207cdb0b24d550f847da4887b93a5
-    .github/agents/ark-csharp-expert.agent.md: sha256:64a86fd8ee7ffb82c30efb84429829029e5ea2bbb52b29f91408b14a9959041d
     .github/agents/roslyn-incremental-generator-specialist.agent.md: sha256:b77d3bb0961cc5afc42a4f3ffe3d27fa81faa24717ab3419b74a3650afc8871e
   source: local
   local_path: ./agents-plugins/ark-csharp
-  content_hash: sha256:afa0953d98752c6f0f3fb6c2fc763d24a31bbb7fa6551ea9dca1b167cfbc79c4
+  content_hash: sha256:23c5fa4bd292ef491320a93ca046ef2a09940a7ee40601552739cc5783b6b4fe
   is_dev: true
   declared_license: MIT
 - repo_url: aaronontheweb/dotnet-skills
@@ -590,15 +586,6 @@ deployments:
   content_hash: sha256:e710ff88b7e4a96b55cb6a636bdc256b0b255492a87b3a5b008112d01ca441e5
 - kind: project-relative
   target: claude
-  value: .claude/agents/ark-csharp-expert.md
-  runtime: null
-  scope: project
-  owners:
-  - ./agents-plugins/ark-csharp
-  active_owner: ./agents-plugins/ark-csharp
-  content_hash: sha256:64a86fd8ee7ffb82c30efb84429829029e5ea2bbb52b29f91408b14a9959041d
-- kind: project-relative
-  target: claude
   value: .claude/agents/roslyn-incremental-generator-specialist.md
   runtime: null
   scope: project
@@ -803,7 +790,7 @@ deployments:
   owners:
   - ./agents-plugins/ark-csharp
   active_owner: ./agents-plugins/ark-csharp
-  content_hash: sha256:dcf3848157bcfd4a167c592425eed795286e295cbbe675678ca9e2bfe3292a93
+  content_hash: sha256:b00c9e96f6031babd8849ad61c824b1e89a43e040abdb4c981e1dc9188abb38c
 - kind: project-relative
   target: claude
   value: .claude/skills/opentelementry-dotnet-instrumentation
@@ -1082,7 +1069,7 @@ deployments:
   owners:
   - ./agents-plugins/ark-csharp
   active_owner: ./agents-plugins/ark-csharp
-  content_hash: sha256:dcf3848157bcfd4a167c592425eed795286e295cbbe675678ca9e2bfe3292a93
+  content_hash: sha256:b00c9e96f6031babd8849ad61c824b1e89a43e040abdb4c981e1dc9188abb38c
 - kind: project-relative
   target: copilot
   value: .agents/skills/opentelementry-dotnet-instrumentation
@@ -1173,15 +1160,6 @@ deployments:
   - microsoft/apm/packages/apm-guide
   active_owner: microsoft/apm/packages/apm-guide
   content_hash: sha256:aecc7ce509b98322b8391b96f813234b6584c4889f5b6da8c5e9f230f07f643e
-- kind: project-relative
-  target: copilot
-  value: .github/agents/ark-csharp-expert.agent.md
-  runtime: null
-  scope: project
-  owners:
-  - ./agents-plugins/ark-csharp
-  active_owner: ./agents-plugins/ark-csharp
-  content_hash: sha256:64a86fd8ee7ffb82c30efb84429829029e5ea2bbb52b29f91408b14a9959041d
 - kind: project-relative
   target: copilot
   value: .github/agents/roslyn-incremental-generator-specialist.agent.md
