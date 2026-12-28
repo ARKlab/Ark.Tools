@@ -141,12 +141,12 @@
     <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.94.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.94.0" />
     <PackageVersion Include="JWT" Version="13.0.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Validators" Version="8.25.0" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Validators" Version="8.26.0" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />

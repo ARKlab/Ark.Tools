@@ -2,6 +2,8 @@
 
 ## String forms (in apm.yml `dependencies.apm`)
 
+`dependencies.apm` and `dependencies.mcp` (and their `devDependencies` twins) are lists. A single value such as `apm: ./pkg` (or a mapping) is refused with the fix, write `apm: ["./pkg"]`; the [manifest reference](https://microsoft.github.io/apm/reference/manifest-schema/#4-dependencies) lists the commands that refuse it.
+
 ```yaml
 dependencies:
   apm:
@@ -147,6 +149,8 @@ fallback enabled with `--allow-protocol-fallback`).
 - Use the `ssh://` form to specify an SSH port
   (e.g. `ssh://git@host:7999/owner/repo.git`). The SCP shorthand
   `git@host:path` **cannot** carry a port -- the `:` is the path separator.
+  `apm install` keeps that `ssh://` URL in `apm.yml` (`git:` form). An entry
+  written before 1.0.1 as `host:PORT/...` was lossy: re-add it with its `ssh://` URL.
 - For HTTPS, prefer a full URL or object form when entering a custom port.
   APM may write the dependency to `apm.yml` as
   `host:PORT/owner/repo[#ref]`; the parser accepts this shorthand and
@@ -203,7 +207,10 @@ Cross-protocol retry remains off unless `--allow-protocol-fallback`,
 `APM_ALLOW_PROTOCOL_FALLBACK=1`, or
 `apm config set allow-protocol-fallback true` enables it.
 The selected protocol also governs remote tag enumeration when APM resolves a
-Git-source semver range.
+Git-source semver range. It also governs the install checks: under SSH, APM checks that the
+repository exists over SSH (a private github.com repository installs with an
+SSH key and no token), and the `--update` access check of a non-GitHub host
+runs over SSH too.
 
 Match local `git clone` behavior by configuring `insteadOf` once:
 
@@ -617,6 +624,7 @@ Object-form fields:
 | `registry` | no | Name from the merged registry map; defaults to the effective default |
 | `path` | no | Sub-path to a file or directory within the published package |
 | `alias` | no | Install-directory name (`^[a-zA-Z0-9._-]+$`), excluding exactly `.` and `..`. Dotted names such as `my-skill.v2` are valid. |
+| `skills` | no | Skills to install from the package; omit for all. `apm install owner/repo#<version> --skill <name>` writes this form when a default registry is active and the package's host is `GITHUB_HOST` (or `github.com` if that is unset); for any other host, including one that comes only from `default_host:`, the pin stays on Git, even where a plain install uses the registry |
 
 Routing rules when a default registry is active:
 
@@ -685,8 +693,10 @@ package-content validation still apply. The actual package shape -- APM package
 time. See [install validation](commands.md#install-validation-chain-virtual-subdirectory-packages).
 
 Compatibility-only `.codex-plugin/plugin.json` uses the same local or pinned
-Git dependency syntax, not a new reference format. Use `-g --target codex`
-with the entire bundle and its executable types approved. See the
+Git dependency syntax, not a new reference format. Use `-g --target codex`;
+with the executables gate on, approve the entire bundle first (with the gate
+off, the default, it registers without an approval; a bundle that ships `bin/`
+also needs `--trust-bin` in a non-interactive run). See the
 [native Codex contract](https://microsoft.github.io/apm/consumer/installing-from-marketplaces/#codex-compatibility-bundles-through-apm)
 for exact version, scope, and measured-platform limits. Do not select a skill subset. Native
 transport generations never replace the original dependency pin or publisher
@@ -797,6 +807,12 @@ dependencies:
       transport: stdio                          # stdio|sse|http|streamable-http (MCP transport names, not URL schemes; remote connects over HTTPS)
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # A static value here (LOG_LEVEL: debug) is written as authored only by
+        # OpenCode (not for an oci package); Codex, Hermes, Windsurf and
+        # user-scope Antigravity write the apm.yml value; project-scope
+        # Antigravity skips the server. Other targets write a runtime reference
+        # (${VAR}; ${env:VAR} for Cursor and JetBrains): export the variable
+        # (Claude Code and Copilot warn when it is unset).
       args: ["--port", "3000"]
       version: "1.5.0"
       package: npm                              # npm|pypi|oci
