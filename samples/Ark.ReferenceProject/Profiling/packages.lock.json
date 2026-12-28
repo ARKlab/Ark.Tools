@@ -28,9 +28,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.359, )",
-        "resolved": "3.0.359",
-        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
+        "requested": "[3.0.362, )",
+        "resolved": "3.0.362",
+        "contentHash": "/HeB5mHXr5oL0TjU/96jCDMh7KDNrmxJQbSSeActdpv+4wK6NfB+HPwEXPAr5fG44V/3BYm3VdjTJXYPwvyORQ=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -66,9 +66,9 @@
       },
       "Polyfill": {
         "type": "Direct",
-        "requested": "[12.0.0, )",
-        "resolved": "12.0.0",
-        "contentHash": "7Q6tAh5ubKDoC7UNXdTkSktKdud1RexSkA2hfqkG6nBahFR8XYXgc4lZ6+yBzbBZJFxOdXn03DDJWRDQxDvYWQ=="
+        "requested": "[12.1.0, )",
+        "resolved": "12.1.0",
+        "contentHash": "gBbRyYvlQxiN70OdFIkinKxN6SDjnHRPESWquVzMdzNJoXcvsE5xbKGhSx2Zh+v3bUi4uSTPZ6D5pL1TsvZ+BQ=="
       },
       "ReferenceTrimmer": {
         "type": "Direct",
@@ -1138,33 +1138,33 @@
       },
       "Microsoft.IdentityModel.Abstractions": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "Su5wiPvKLl+KdDKA1X7+Wz7LvFGA+h2c9xoJ1MmeHZ7VET81gn1eTSfgHDYz2FuAMJAAmd03/Nr+Xo//x9oWYw=="
+        "resolved": "8.26.0",
+        "contentHash": "/G1RNRS5FF3IoRnNp9w9cHYUoEqetl4E2VxNdlANDu34xBxzd1iySl7kJc2IG6YwwfucGMCPbrY0PnnS013wtw=="
       },
       "Microsoft.IdentityModel.JsonWebTokens": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "++8ZR14h98rpr1RLQ2tInp5WQ3l5jYr8FKm2qsl9V4Mjmgsd0oqazo42gWZg280xaXdTkMGBfHNWND14fp/yjg==",
+        "resolved": "8.26.0",
+        "contentHash": "EzqL3P+uj++DGdaoPXfl3xkmJxb5eMgxmL0d5nTuNJ7XkDk74DU5/M9TDjMnePoa90vQJ18f9mBNmWSn+Pkrrw==",
         "dependencies": {
-          "Microsoft.IdentityModel.Tokens": "8.25.0"
+          "Microsoft.IdentityModel.Tokens": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Logging": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "0mvUTes3Ep4GJJV1lEd/IMn8Ymd55YHI4F6KtF9dOYEDVuj8csCoF2PioiiiX8Ng6PFcL9iH1hXBE1C9zVaLhA==",
+        "resolved": "8.26.0",
+        "contentHash": "YKU97vK+DG59A7TpzjhN0Yj0tqAexWr+ugic4QNmtG1klEp2kVjaTTNUzm/D0G1PJxO7n2to1aX+Pj+YPuNdZA==",
         "dependencies": {
-          "Microsoft.IdentityModel.Abstractions": "8.25.0"
+          "Microsoft.IdentityModel.Abstractions": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Tokens": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "mW6KmgkJlnD6TpHeRzaevgHdpCMsHAqA3/u6E7f/LBMvuzwDzxfvVpp/M0UOZxcF0ozL/6ZuzeMvngqCi9Bdxg==",
+        "resolved": "8.26.0",
+        "contentHash": "oSsEdGpv19VZ8URXENBqd2ap95CYTV2Fi8Xrw8aqhV9+3AgObMtdSU+epPZJC1c4cbPYIdb0sLqac1Ke+7VSUA==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.2",
+          "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.Extensions.Logging.Abstractions": "8.0.0",
-          "Microsoft.IdentityModel.Logging": "8.25.0"
+          "Microsoft.IdentityModel.Logging": "8.26.0"
         }
       },
       "Microsoft.NETCore.Platforms": {
@@ -2406,9 +2406,9 @@
       },
       "Microsoft.Diagnostics.NETCore.Client": {
         "type": "CentralTransitive",
-        "requested": "[0.2.750501, )",
-        "resolved": "0.2.750501",
-        "contentHash": "XVOWyjoikpjTecPv8fYWspgNGhXtOeMX3K3wq9kXftU9U04V6IwCY4NQuVrY/BIBwmui6lF8z7pNP64cwFvUNQ==",
+        "requested": "[0.2.756701, )",
+        "resolved": "0.2.756701",
+        "contentHash": "CqdB8UBdwu/asClMCDGLlyGYV6oDF364tcbjFhYPTm9JObzInkWg+0JpOGxMwXxdbpWgQXWMLbmJWcM1lXX7yQ==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "8.0.3"
         }
@@ -2430,43 +2430,43 @@
       },
       "Microsoft.IdentityModel.LoggingExtensions": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "PDLaM+eVZv43M7/w9lom2Zfcfo9itH9Z72ikqM+CKCuvJKzTTirMshOwgT3JaJVUsaVRZO1ZXP5zGS/mrSEIEQ==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "+zEitnnpF/251KHxSO6FEWcidB0+iK8KtWGkUDelaqs3Fvgd1W88WLlAT5iqnQ7pBmDCnn56SIIt5OQf3Vxf/A==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "2.1.1",
-          "Microsoft.IdentityModel.Abstractions": "8.25.0"
+          "Microsoft.IdentityModel.Abstractions": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Protocols": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "Wv3hn0tIXGr4iEIeWGuF1IimeYNt9dxuK+1Sx5T+EnlcxpR5hoti/yT26X3HdC0dREKgA1sfJiJiHyv/ir2fiQ==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "NzWEC5ZvfPu9JMYf3gNtjIwic8FqzQTHRcoSPE65MwnhRKhdcZAdYAxtXFzR+9eaPFeVzSBMwN8Q3fdUDEMC9w==",
         "dependencies": {
-          "Microsoft.IdentityModel.Tokens": "8.25.0"
+          "Microsoft.IdentityModel.Tokens": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Protocols.OpenIdConnect": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "ffPXk/tjOS4DdoDO2f5gaOT5JUgEGz5nEnjPcrh4kuadCAQy8/LSCkihIBPwPHH98Uu148SCBB5YnmFlfOdXrQ==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "otzt7l5Pw1U/sMlyWWTl0KQr58wq7rIkKvHxTQYPPXqgCY25+ORJ/Yu7N0G0yCZ/ff+MT2patv2lm0kBafolhQ==",
         "dependencies": {
-          "Microsoft.IdentityModel.Protocols": "8.25.0",
-          "System.IdentityModel.Tokens.Jwt": "8.25.0"
+          "Microsoft.IdentityModel.Protocols": "8.26.0",
+          "System.IdentityModel.Tokens.Jwt": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Validators": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "H+Sde6CotchzZL+zcpc7l13UIpavcArkbvzsP3AqDSvYMyHR5iC55ogAV0HZr9aJnwk46NLVA4KqD5GZKdvIHw==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "h30ep0pR9DfNODv1/j/zaErtgKw5vZLlaT2XHnOT7Pc3cQJsOBWSq7uQNKQ4YXnMkIqm+PDokFu/ouecvMiouw==",
         "dependencies": {
-          "Microsoft.IdentityModel.Protocols": "8.25.0",
-          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.25.0",
-          "Microsoft.IdentityModel.Tokens": "8.25.0",
-          "System.IdentityModel.Tokens.Jwt": "8.25.0"
+          "Microsoft.IdentityModel.Protocols": "8.26.0",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.26.0",
+          "Microsoft.IdentityModel.Tokens": "8.26.0",
+          "System.IdentityModel.Tokens.Jwt": "8.26.0"
         }
       },
       "Polly.Core": {
@@ -2477,12 +2477,12 @@
       },
       "System.IdentityModel.Tokens.Jwt": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "U+k7OUddECAW1A+6WK4qMMTMIc6oXPlEEgJwT4xFJ9xYzQF56UI/UgWIsBAzWLE8WoNdpyx/mDclkEMjUh9fJg==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "eAfrYqL4Bk4+TFssiz2CFZDFps2/nBDeeXT/kf5w3Vt4juTbvvd1M16bJ7CtYVt2/JPOXyAWOce8uiLuESSYgQ==",
         "dependencies": {
-          "Microsoft.IdentityModel.JsonWebTokens": "8.25.0",
-          "Microsoft.IdentityModel.Tokens": "8.25.0"
+          "Microsoft.IdentityModel.JsonWebTokens": "8.26.0",
+          "Microsoft.IdentityModel.Tokens": "8.26.0"
         }
       },
       "System.Security.Cryptography.Pkcs": {
