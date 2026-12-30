@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The example of the `ark-reqnroll` agent skill now follows its own rules: each scenario step has a matching binding.
 - `Ark.Tools.MediatorFramework`: a gRPC document upload or download chunk that repeats the `data` field now keeps the last value, as the protobuf specification requires. Before, all the values were appended, which was slow for many repeats.
 - `Ark.Tools.AspNetCore.MessagePack`: a MessagePack or LZ4 request body that cannot be read now gets a 400 with a model state error, not a 500.
+- **Breaking:** `Ark.Tools.NLog`: error mails are sent again when `UseSsl=true` and the SMTP port is not 465, for example 587. The mail target now uses STARTTLS on those ports, and implicit TLS on port 465 only: a server with implicit TLS on another port, for example 2465, is no longer supported.
 
 ## [7.3.0] - 2026-12-22
 

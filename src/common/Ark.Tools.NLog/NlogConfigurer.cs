@@ -4,6 +4,8 @@ using Ark.Tools.Compliance;
 using Ark.Tools.Compliance.NLog;
 using Ark.Tools.NLog.Slack;
 
+using MailKit.Security;
+
 using Microsoft.Data.SqlClient;
 
 using NLog.Common;
@@ -385,7 +387,10 @@ VALUES
                 target.From = from ?? NLogConfigurer.MailFromDefault;
                 target.To = to;
 
-                target.EnableSsl = useSsl;
+                // Not EnableSsl: NLog.MailKit maps it to implicit TLS on any port, which fails on STARTTLS ports such as 587.
+                if (useSsl)
+                    target.SecureSocketOption = smtpPort == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+
                 target.SmtpAuthentication = SmtpAuthenticationMode.Basic;
                 target.SmtpServer = smtpServer;
                 target.SmtpPort = smtpPort;

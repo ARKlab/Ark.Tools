@@ -5,7 +5,10 @@ using AwesomeAssertions;
 
 using Ark.Tools.NLog;
 
+using MailKit.Security;
+
 using NLog;
+using NLog.MailKit;
 
 namespace Ark.Tools.Core.Tests;
 
@@ -65,6 +68,37 @@ public class NLogConfigurerTests
             azureRule.IsLoggingEnabledForLevel(LogLevel.Trace).Should().BeFalse();
             azureRule.IsLoggingEnabledForLevel(LogLevel.Info).Should().BeFalse();
             azureRule.IsLoggingEnabledForLevel(LogLevel.Warn).Should().BeTrue();
+        }
+        finally
+        {
+            LogManager.Configuration = originalConfiguration;
+        }
+    }
+
+    /// <summary>
+    /// Verifies the TLS mode of the mail target: implicit TLS on port 465 only, STARTTLS on the other ports.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true, 587, SecureSocketOptions.StartTls)]
+    [DataRow(true, 25, SecureSocketOptions.StartTls)]
+    [DataRow(true, 465, SecureSocketOptions.SslOnConnect)]
+    [DataRow(false, 25, SecureSocketOptions.StartTlsWhenAvailable)]
+    public void WithMailTarget_UsesTlsModeOfThePort(bool useSsl, int port, SecureSocketOptions expected)
+    {
+        var originalConfiguration = LogManager.Configuration;
+
+        try
+        {
+            NLogConfigurer.For("NLogConfigurerTests")
+                .WithMailTarget("to@example.com", "smtp.example.com", port, "user", "test", useSsl, async: false)
+                .Apply();
+
+            var target = LogManager.Configuration!.FindTargetByName<MailTarget>(NLogConfigurer.MailTarget)!;
+            var logEvent = LogEventInfo.CreateNullEvent();
+
+            // EnableSsl forces implicit TLS on any port and overrides SecureSocketOption.
+            target.EnableSsl.RenderValue(logEvent).Should().BeFalse();
+            target.SecureSocketOption.RenderValue(logEvent).Should().Be(expected);
         }
         finally
         {
