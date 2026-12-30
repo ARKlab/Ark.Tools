@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.362, )",
-        "resolved": "3.0.362",
-        "contentHash": "/HeB5mHXr5oL0TjU/96jCDMh7KDNrmxJQbSSeActdpv+4wK6NfB+HPwEXPAr5fG44V/3BYm3VdjTJXYPwvyORQ=="
+        "requested": "[3.0.363, )",
+        "resolved": "3.0.363",
+        "contentHash": "w7zFwgmsRGO9PIBgwt3w/PxH4xJR9L8GwdfJ14gvaFeKPqbkYXzf1P3sMUYZnfsxklnBcDtE1C09cIJHiyHu2A=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -28,9 +28,9 @@
       },
       "Polyfill": {
         "type": "Direct",
-        "requested": "[12.1.0, )",
-        "resolved": "12.1.0",
-        "contentHash": "gBbRyYvlQxiN70OdFIkinKxN6SDjnHRPESWquVzMdzNJoXcvsE5xbKGhSx2Zh+v3bUi4uSTPZ6D5pL1TsvZ+BQ=="
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "oOYjY3FhCIZBltiTe5eqnj2SBVZNwCbpnfokpcRMo2097WLoSDlD33XRvzpw1C72S1G6AZwvGkpFVGoE17BBFg=="
       },
       "ReferenceTrimmer": {
         "type": "Direct",
