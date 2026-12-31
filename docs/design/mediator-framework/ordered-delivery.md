@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted on 2026-12-23. The implementation is in review as stacked pull requests, and
-this document has the corrections that the implementation showed. The delivery
+Accepted on 2026-12-23 and released in Ark.Tools 7.4.0. This document has the
+corrections that the implementation showed. The delivery
 sequence is in
 [`ordered-delivery-plan.md`](../../plans/mediator-framework/ordered-delivery-plan.md).
 
