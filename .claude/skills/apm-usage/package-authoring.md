@@ -21,6 +21,14 @@ An `apm.yml` is eligible when the root also has `.apm/` or the manifest
 declares APM or MCP dependencies. To intentionally select a plugin layout,
 omit `apm.yml` or keep it metadata-only, without `.apm/` or dependencies.
 
+A root `plugin.json` with the recognized Agent Plugins `$schema` takes
+precedence over a co-located `.claude-plugin/plugin.json`, unless the package
+has an `apm.yml` with an `.apm/` folder or declared dependencies. The package
+then installs only as a portable Agent Plugin: only the `copilot` target
+receives it; `claude`, `codex` and other targets receive nothing from it, even
+when `.claude-plugin/plugin.json` is valid. Without the root `plugin.json`, it
+installs as a Claude plugin collection.
+
 Claude plugin MCP files (`.mcp.json`, `mcp.json`, `.github/.mcp.json`, or JSON
 files named by `plugin.json` `mcpServers`) may use `{"mcpServers": {...}}` or a
 flat top-level server map whose values are all server objects. A file with no
@@ -400,9 +408,17 @@ Windsurf / Kiro; Antigravity commands are relative to `.agents/`, where
 Antigravity runs them). Native hook files contain only upstream schema fields; each
 merged target keeps APM reconciliation ownership in a sibling `apm-hooks.json`
 sidecar, so clones, contributors, and CI runners do not see the installer's
-machine-local absolute prefix. `apm install -g` (user-scope, e.g.
+machine-local absolute prefix. When the config already holds an entry identical
+to a hook, and the sidecar does not record it, install keeps that entry unowned
+(`[i] Kept`) instead of writing a second copy. It adopts the entry if it runs a
+script APM deployed for the package and the sidecar records nothing for it.
+An unreadable sidecar refuses the install; fix or remove it. `apm install -g` (user-scope, e.g.
 `~/.claude/settings.json`) rewrites `${PLUGIN_ROOT}` and relative `./`
-references so the user-scope config resolves without a fixed cwd. Where the
+references so the user-scope config resolves without a fixed cwd. On
+macOS/Linux each path a hook shell runs is one shell word: a space or other
+shell character in the home folder or a moved tool root (`CLAUDE_CONFIG_DIR`,
+`CODEX_HOME`, `COPILOT_HOME`) is backslash-escaped, and `$HOME` is written
+`"$HOME"` only when the home path needs it. Where the
 harness documents POSIX shell execution, the path is anchored to `$HOME` on
 macOS/Linux (for example `$HOME/.claude/hooks/<pkg>/run.sh`) so the file stays
 identical across machines: Claude Code shell-form `command` (not `args` exec
@@ -604,7 +620,10 @@ Reference files that instructions link to, kept in `.apm/context/` (or
 `.apm/memory/`). Link them by a path relative to the instruction, for example
 `[architecture](../context/arch.context.md)`. `apm compile` resolves each link
 from its own instruction: the instruction's own package wins over a same-name
-file elsewhere. A bare name resolves only when exactly one package ships it;
+file elsewhere. Exception: if a package links a context file by path and also
+registers one with the same file name, install points the link at the
+registered copy (a link with a `#fragment` or `?query` keeps the linked file).
+A bare name resolves only when exactly one package ships it;
 otherwise compile warns and leaves the link as written. A path that names no
 file never falls back to another package's copy. A link that leaves its
 package (`../` or a symlink) is left as written and named. Qualified
@@ -942,6 +961,8 @@ distinct from the portable Agent Plugins v1 `plugin.json` produced by
 for the portable format.
 
 When `apm.yml` `targets:` includes `claude`, `copilot`, or `codex`, `apm pack` also generates an ecosystem-specific `plugin.json` automatically (`.codex-plugin/plugin.json` for Codex) -- authors no longer need to maintain this file manually. The manifest is synthesised from `apm.yml` identity fields (`name`, `version`, `description`, `author`, `license`). A bundle build never reads back a manifest the same pack writes; the bundle's `plugin.json` comes from `apm.yml` or a root `plugin.json`. See the apm pack reference (reference/cli/pack/#plugin-manifests) for output paths, credential stripping, and per-ecosystem differences, or run `apm pack --help`.
+
+MCP credentials are stripped from `plugin.json` and from the bundle's `.mcp.json`, but a pure reference (`${MY_TOKEN}`, `$MY_TOKEN`, `${env:MY_TOKEN}`, `${{ secrets.MY_TOKEN }}`) is kept, so write MCP secrets as references. A bundle packed by APM 1.0.0 may carry `***REDACTED***` in their place; `apm install` of it warns, naming each server and field. Re-pack it with APM 1.0.1 or later.
 
 When a marketplace `plugin.json` declares `skills`, that declaration is the
 complete deploy list: declare each skill directory or an immediate container.

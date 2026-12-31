@@ -41,11 +41,11 @@
     <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.19.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.Validators" Version="8.25.0" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.LoggingExtensions" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Validators" Version="8.26.0" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
     <PackageVersion Include="Microsoft.SqlServer.DacFx" Version="170.6.60" />
     <!-- Transitive pin above the vulnerable range (GHSA-6527-9fp8-r4x6); Ark.Tools.Reqnroll brings it in through AwesomeAssertions.Web. -->
     <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.16" />
@@ -59,7 +59,7 @@
     <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
     <PackageVersion Include="MSTest.Analyzers" Version="4.5.3" />
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
+    <PackageVersion Include="NodaTime.Testing" Version="3.3.9" />
     <PackageVersion Include="Reqnroll.MsTest" Version="3.3.4" />
     <PackageVersion Include="Reqnroll.Tools.MsBuild.Generation" Version="3.3.4" />
     
@@ -77,7 +77,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.0.0" />
     <!-- Keep BenchmarkDotNet and Microsoft.Testing.Extensions.HangDump on one diagnostics client assembly version. -->
-    <PackageVersion Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.750501" />
+    <PackageVersion Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.756701" />
   </ItemGroup>
 
 </Project>

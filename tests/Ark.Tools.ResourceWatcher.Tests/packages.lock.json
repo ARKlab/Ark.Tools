@@ -16,9 +16,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.359, )",
-        "resolved": "3.0.359",
-        "contentHash": "CBaezvN539ze4Sdr357ulqInzj5KpEWLNNDy+OGwLFPD64MWzG0cxylnuHteoTyFZd/97d8o8NB7qsxIfJL6TA=="
+        "requested": "[3.0.365, )",
+        "resolved": "3.0.365",
+        "contentHash": "E/jzsj29ebSvdGfuj+OmLXlTPhnYFqKpXAQp+xfbkhcYyOHb1RNsqJysFUFGw5amJiFkxO5boE94WU9Mi8wI9w=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -164,18 +164,18 @@
       },
       "NodaTime.Testing": {
         "type": "Direct",
-        "requested": "[3.3.7, )",
-        "resolved": "3.3.7",
-        "contentHash": "ptfIoUDryA8dHpxfXx5eicRpToV2a/k0jBj4Fqx+elS69JKTsyVVQTwJamsmh67kxOTl09mWnOp3WYItQFfdKg==",
+        "requested": "[3.3.9, )",
+        "resolved": "3.3.9",
+        "contentHash": "9qWjGK003o32ZMRKwecY+z/VsLjl1y+KtLHchykoqmGe32kvFFRPOCyJRN4LGOo/dNrx5YhZ2W4YLX83lQjwWA==",
         "dependencies": {
-          "NodaTime": "3.3.7"
+          "NodaTime": "3.3.9"
         }
       },
       "Polyfill": {
         "type": "Direct",
-        "requested": "[12.0.0, )",
-        "resolved": "12.0.0",
-        "contentHash": "7Q6tAh5ubKDoC7UNXdTkSktKdud1RexSkA2hfqkG6nBahFR8XYXgc4lZ6+yBzbBZJFxOdXn03DDJWRDQxDvYWQ=="
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "oOYjY3FhCIZBltiTe5eqnj2SBVZNwCbpnfokpcRMo2097WLoSDlD33XRvzpw1C72S1G6AZwvGkpFVGoE17BBFg=="
       },
       "ReferenceTrimmer": {
         "type": "Direct",
@@ -440,25 +440,25 @@
       },
       "Microsoft.IdentityModel.Abstractions": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "Su5wiPvKLl+KdDKA1X7+Wz7LvFGA+h2c9xoJ1MmeHZ7VET81gn1eTSfgHDYz2FuAMJAAmd03/Nr+Xo//x9oWYw=="
+        "resolved": "8.26.0",
+        "contentHash": "/G1RNRS5FF3IoRnNp9w9cHYUoEqetl4E2VxNdlANDu34xBxzd1iySl7kJc2IG6YwwfucGMCPbrY0PnnS013wtw=="
       },
       "Microsoft.IdentityModel.Logging": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "0mvUTes3Ep4GJJV1lEd/IMn8Ymd55YHI4F6KtF9dOYEDVuj8csCoF2PioiiiX8Ng6PFcL9iH1hXBE1C9zVaLhA==",
+        "resolved": "8.26.0",
+        "contentHash": "YKU97vK+DG59A7TpzjhN0Yj0tqAexWr+ugic4QNmtG1klEp2kVjaTTNUzm/D0G1PJxO7n2to1aX+Pj+YPuNdZA==",
         "dependencies": {
-          "Microsoft.IdentityModel.Abstractions": "8.25.0"
+          "Microsoft.IdentityModel.Abstractions": "8.26.0"
         }
       },
       "Microsoft.IdentityModel.Tokens": {
         "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "mW6KmgkJlnD6TpHeRzaevgHdpCMsHAqA3/u6E7f/LBMvuzwDzxfvVpp/M0UOZxcF0ozL/6ZuzeMvngqCi9Bdxg==",
+        "resolved": "8.26.0",
+        "contentHash": "oSsEdGpv19VZ8URXENBqd2ap95CYTV2Fi8Xrw8aqhV9+3AgObMtdSU+epPZJC1c4cbPYIdb0sLqac1Ke+7VSUA==",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.2",
+          "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.Extensions.Logging.Abstractions": "8.0.0",
-          "Microsoft.IdentityModel.Logging": "8.25.0"
+          "Microsoft.IdentityModel.Logging": "8.26.0"
         }
       },
       "Microsoft.Net.Http.Headers": {
@@ -740,7 +740,7 @@
         "type": "Project",
         "dependencies": {
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
-          "NodaTime": "[3.3.7, )"
+          "NodaTime": "[3.3.9, )"
         }
       },
       "ark.tools.http": {
@@ -752,7 +752,7 @@
           "Flurl.Http": "[4.0.2, )",
           "Flurl.Http.Newtonsoft": "[0.9.1, )",
           "MessagePack.LZ4": "[4.1.2, )",
-          "MessagePack.NodaTime": "[4.0.1, )"
+          "MessagePack.NodaTime": "[4.0.2, )"
         }
       },
       "ark.tools.newtonsoftjson": {
@@ -812,7 +812,7 @@
           "Ark.Tools.Http": "[1.0.0, )",
           "AwesomeAssertions": "[9.6.0, )",
           "AwesomeAssertions.Web": "[4.0.0, )",
-          "Microsoft.IdentityModel.JsonWebTokens": "[8.25.0, )",
+          "Microsoft.IdentityModel.JsonWebTokens": "[8.26.0, )",
           "Reqnroll": "[3.3.4, )"
         }
       },
@@ -977,12 +977,12 @@
       },
       "MessagePack.NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[4.0.1, )",
-        "resolved": "4.0.1",
-        "contentHash": "cw5OesO9k0GjPjAtzNu7sbF127z1QXhpS1IhVGkz/ci2GbYEwVIQSz1CeyetGtvEImGUfwYOg+J4xpROV8eY0g==",
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "2+GiqDRGpEC94IEPVyMusP6hhOZcnpqyLdzkfS7nz4gSHRIdSXoldGgimjFcUxladXCQui2FZPgzYWVU55iQZw==",
         "dependencies": {
-          "MessagePack": "4.1.1",
-          "NodaTime": "3.3.7"
+          "MessagePack": "4.1.2",
+          "NodaTime": "3.3.9"
         }
       },
       "Microsoft.ApplicationInsights": {
@@ -1175,11 +1175,11 @@
       },
       "Microsoft.IdentityModel.JsonWebTokens": {
         "type": "CentralTransitive",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "++8ZR14h98rpr1RLQ2tInp5WQ3l5jYr8FKm2qsl9V4Mjmgsd0oqazo42gWZg280xaXdTkMGBfHNWND14fp/yjg==",
+        "requested": "[8.26.0, )",
+        "resolved": "8.26.0",
+        "contentHash": "EzqL3P+uj++DGdaoPXfl3xkmJxb5eMgxmL0d5nTuNJ7XkDk74DU5/M9TDjMnePoa90vQJ18f9mBNmWSn+Pkrrw==",
         "dependencies": {
-          "Microsoft.IdentityModel.Tokens": "8.25.0"
+          "Microsoft.IdentityModel.Tokens": "8.26.0"
         }
       },
       "Newtonsoft.Json": {
@@ -1224,9 +1224,9 @@
       },
       "NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.3.7, )",
-        "resolved": "3.3.7",
-        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
+        "requested": "[3.3.9, )",
+        "resolved": "3.3.9",
+        "contentHash": "m7Ojjtg/95dhIeWe6Jz69xZs8aE7+3LM8c2V5wpChaug+3EO83uhC6cIitA8wqDeyYTauaNUW45p0xO9c8q0DA=="
       },
       "NodaTime.Serialization.JsonNet": {
         "type": "CentralTransitive",
