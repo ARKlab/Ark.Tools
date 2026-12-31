@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `Ark.Tools.Sql`: `Transaction` of an async SQL context now throws an `InvalidOperationException` after the server ended the transaction, for example after an error with `XACT_ABORT ON`. Before, the next command ran outside any transaction and its changes stayed in the database.
+
 ## [7.4.0] - 2026-12-31
 
 ### Added
