@@ -221,12 +221,46 @@ A deviation needs a reason.
 | --- | --- |
 | Event: who publishes, who subscribes? | Name every subscriber and what happens when one is unavailable. |
 | Message: who sends, who consumes, which queue or participant? | Named participant; see [Rebus](rebus.md) and [Messaging processing](messaging-processing.md). |
-| Do handlers need order for each entity? | No by default. If yes, name the ordering key; see [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
+| Must messages about the same entity be handled in strict order? | No by default. Answer it for every new message and event with [the alternatives below](#order-of-messages). |
 | Logical names | Stable; keep `FormerNames` when renaming. |
 | Retry and dead-letter | State the retry policy and who handles dead-lettered messages. |
 | Outbox | A handler that changes state and sends or publishes enlists the outbox. |
 | Retention | Queues have a TTL where the broker supports it; every dead-letter queue and outbox has an explicit retention and cleanup mechanism (drain job, scheduled purge) with a stated retention period. State each value. |
 | Audience | Cross-service, or internal to one service? A service is the boundary, not the process: the web host, workers and Functions of the same service (for example its Core) are internal to each other. This decides what personal data the message may carry ([§15](#15-privacy-gdpr)). |
+
+### Order of messages
+
+Messages are handled in parallel and in no fixed order. Retries and several instances
+also change the order. For each new message or event, ask what goes wrong when two
+messages about the same entity are handled at the same time, or the older one after the
+newer one. Then choose:
+
+| Alternative | Choose it when | Consequence |
+| --- | --- | --- |
+| A) No order | Each message stands alone, the messages only add up, or the handler reads the current state itself. | Default. Fastest, and works on every transport. A handler that stores what it read also compares its version in the same write, as in B. |
+| B) No order, with a version in the message | Each message carries the full state, and only the newest one counts. | The handler skips a message that is older than the stored version. It compares and writes in one step, for example `UPDATE ... WHERE Version < @Version`. Works on every transport, also when a message is sent again later. |
+| C) Ordered delivery by key | Each message is a step or a change that needs the one before it. | One message of a key at a time. Slower, and with the limits below. |
+
+Recommendation: A when nothing goes wrong or the handler can read the current state, B when
+the message can carry the full state, and C only when neither is possible. The full state
+must respect [§15](#15-privacy-gdpr). If personal data must not travel in the message, send
+the id and use A. A and C still need the deduplication key of
+[§7](#7-concurrency-and-idempotency).
+
+C needs a package version that has the `[OrderingKey]` attribute. It also needs these
+answers:
+
+| Question | Default / rule |
+| --- | --- |
+| Which participant? | `[OrderingKey]` alone does nothing. The consumer participant sets `OrderedDelivery = true`, and the network requires `MessagingCapabilities.OrderedDelivery`. Each contract of that participant then needs a key, so put the others in another participant, with its own host. See [Ordered delivery by key](azure-functions.md#ordered-delivery-by-key). |
+| Which key? | The smallest entity whose messages depend on each other, for example the order and not the customer. Many keys run in parallel, and one key for everything makes the queue sequential. The key is not personal data and not a secret. |
+| Which version? | A number that counts the messages of one key in one destination (the queue, or one event type). Order does not replace it: a message can arrive twice, and a handler that lost its lock can still write old data. The handler skips a message that it already applied. |
+| Is the order needed between different types? | Order holds between the messages sent to one queue, or between the events of one type. Two event types have no order, even in the same queue. If the order must hold between types, send them as messages to one queue. |
+| Who sets the order? | The sender. Two concurrent sends for one key have no order, so serialize them, for example with a lock on the row of the entity. |
+| What happens after a failure? | A message that is retried holds the later messages of its key. After its dead-letter, the next one is delivered, and the version shows the gap. State how the handler recovers. If it skips a step that it did not apply, that change is lost. On Azure Functions, a later message can also come first [in a rare case](azure-functions.md#run-an-ordered-participant-in-functions). |
+| Does the load fit? | Concurrency is at most the number of keys that have messages. The outbox sends messages with a key from one processor at a time. State the expected rate for the busiest key. |
+| Does the host support it? | Azure Service Bus, in a processor host or in Azure Functions, the in-memory transport, and your own transport that implements `IMessagingOrderedTransport`. Storage Queues and Rebus do not. `Defer` throws. |
+| Is the message in use already? | Do not change a queue, topic or contract in use. Add a new participant and new contracts next to the old ones, and remove the old ones in a later release ([guide](ordered-delivery-migration.md)). |
 
 ## 14. Versioning and compatibility
 
@@ -307,7 +341,7 @@ See [Testing](testing.md).
 | --- | --- |
 | Application behaviour | Direct dispatch tests for the handler, validation, authorization, business rules and effects. |
 | Transport boundary | HTTP route, status, binding and authorization; gRPC status and schema; OpenAPI. |
-| Messaging | Routing, retries, outbox delivery, subscribers and eventual effects. |
+| Messaging | Routing, retries, outbox delivery, subscribers and eventual effects. For ordered delivery, also the order of one key and the gap after a dead-letter. |
 | Compatibility | Old and new clients when a version is added. |
 
 ## Brief template
