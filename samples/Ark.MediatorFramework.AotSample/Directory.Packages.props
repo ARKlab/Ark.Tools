@@ -28,7 +28,7 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <!-- Transitive pin: aligns the version Ark.Tools.MediatorFramework.MinimalApi builds against. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.1" />
-    <PackageVersion Include="NodaTime" Version="3.3.7" />
+    <PackageVersion Include="NodaTime" Version="3.3.9" />
     <PackageVersion Include="Vogen" Version="8.0.7" />
   </ItemGroup>
   <ItemGroup Label="Testing packages">

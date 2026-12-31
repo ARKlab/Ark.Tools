@@ -382,7 +382,7 @@
           "Ark.Tools.Compliance": "[999.9.9, )",
           "Ark.Tools.MediatorFramework": "[1.0.0, )",
           "Ark.Tools.Solid": "[1.0.0, )",
-          "NodaTime": "[3.3.7, )",
+          "NodaTime": "[3.3.9, )",
           "Vogen": "[8.0.7, )"
         }
       },
@@ -468,7 +468,7 @@
         "type": "Project",
         "dependencies": {
           "Ark.Tools.Compliance.Abstractions": "[999.9.9, )",
-          "NodaTime": "[3.3.7, )"
+          "NodaTime": "[3.3.9, )"
         }
       },
       "ark.tools.dapper": {
@@ -494,7 +494,7 @@
           "Ark.Tools.Solid": "[1.0.0, )",
           "Google.Protobuf": "[3.37.1, )",
           "MessagePack": "[4.1.2, )",
-          "NodaTime": "[3.3.7, )"
+          "NodaTime": "[3.3.9, )"
         }
       },
       "ark.tools.mediatorframework.messaging.azure": {
@@ -636,9 +636,9 @@
       },
       "NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.3.7, )",
-        "resolved": "3.3.7",
-        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
+        "requested": "[3.3.9, )",
+        "resolved": "3.3.9",
+        "contentHash": "m7Ojjtg/95dhIeWe6Jz69xZs8aE7+3LM8c2V5wpChaug+3EO83uhC6cIitA8wqDeyYTauaNUW45p0xO9c8q0DA=="
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "CentralTransitive",
