@@ -29,6 +29,10 @@ public abstract class AbstractSqlAsyncContext<TTag> : ISqlAsyncContext<TTag>, ID
     {
         get
         {
+            // SqlClient drops an ended transaction from the command and runs it in autocommit, with no error.
+            if (_transaction is { Connection: null })
+                throw new InvalidOperationException("The transaction has already ended, for example because the server rolled it back after an error. Use a new instance.");
+
             return _transaction ?? throw new InvalidOperationException("There's no transaction. Use CommitAsync(true,ctk) if you want to reuse a Context. Prefer to use a new instance.");
         }
     }
