@@ -6,11 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-31
+
 ### Added
 
 - `Ark.Tools.MediatorFramework`: messages and events that share a key can be handled in order, on Azure Service Bus and in memory ([guide](docs/mediator-framework/messaging-processing.md#keep-the-messages-of-one-key-in-order)).
 - `Ark.Tools.MediatorFramework`: the build now reports a transport that does not support what the network needs ([details](docs/analyzer-rules/ARKMSG030.md)).
 - `Ark.Tools.AspNetCore.MessagePack`, `Ark.Tools.MediatorFramework.MinimalApi`: `AddMessagePackFormatter` and `AddArkMessagePack` accept `maxMessageSize`, the size limit of a MessagePack request. The default stays 64 MB.
+
+### Changed
+
+- **Breaking:** `Ark.Tools.Auth0` now requires JWT 13. This affects you only if your code validates tokens with the JWT package: `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim, and `ValidateNotBeforeTime` controls `nbf`.
+- Ark.Tools packages now require MessagePack 4.1.2 or later and MessagePack.NodaTime 4.0.2 or later. MessagePack 4.1.2 writes a `[DataContract]` collection class as its elements again, as MessagePack 3 did. If you stored such a class as a root value with Ark.Tools 7.3.0, check that data before you upgrade ([details](https://github.com/Cysharp/MessagePack-CSharp/releases/tag/v4.1.2)).
 
 ### Removed
 
