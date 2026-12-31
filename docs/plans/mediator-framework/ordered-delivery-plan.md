@@ -1,6 +1,6 @@
 # Ordered delivery plan
 
-Status: accepted on 2026-12-23, in progress.
+Status: accepted on 2026-12-23, done. The feature is in Ark.Tools 7.4.0.
 
 **What changes:** a participant queue can ask for ordered delivery by key, and a
 transport that cannot give it is rejected, at compile time where the code names
@@ -12,14 +12,14 @@ the transport.
 
 | PR | One change | Depends on | Status |
 | --- | --- | --- | --- |
-| ORD-01 | Compile-time check of the capabilities of the selected transport | none | in review, #1369 |
-| ORD-02 | Ordering vocabulary, topology rules, and rejection on every host | none | in review, #1370 |
-| ORD-03 | Key header and in-memory ordered delivery | ORD-02 | in review, #1371 |
-| ORD-04 | One active outbox processor for messages with a key | ORD-02 | in review, #1372 |
-| ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 | in review, #1373 |
-| ORD-06 | Azure Functions trigger | ORD-05 | in review, #1374 |
-| ORD-07 | Sample and migration guide | ORD-06 | in review, #1376 |
-| ORD-08 | Strict order question in the agent skill and its checklist | ORD-07 | in review, #1378 |
+| ORD-01 | Compile-time check of the capabilities of the selected transport | none | done, #1369 |
+| ORD-02 | Ordering vocabulary, topology rules, and rejection on every host | none | done, #1370 |
+| ORD-03 | Key header and in-memory ordered delivery | ORD-02 | done, #1371 |
+| ORD-04 | One active outbox processor for messages with a key | ORD-02 | done, #1372 |
+| ORD-05 | Service Bus send, provisioning and receive | ORD-01, ORD-03, ORD-04 | done, #1373 |
+| ORD-06 | Azure Functions trigger | ORD-05 | done, #1374 |
+| ORD-07 | Sample and migration guide | ORD-06 | done, #1376 |
+| ORD-08 | Strict order question in the agent skill and its checklist | ORD-07 | done, #1378 |
 
 ```mermaid
 graph LR
