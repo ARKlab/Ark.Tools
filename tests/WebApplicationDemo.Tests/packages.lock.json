@@ -1075,7 +1075,7 @@
           "Flurl.Http": "[4.0.2, )",
           "Flurl.Http.Newtonsoft": "[0.9.1, )",
           "MessagePack.LZ4": "[4.1.2, )",
-          "MessagePack.NodaTime": "[4.0.1, )"
+          "MessagePack.NodaTime": "[4.0.2, )"
         }
       },
       "ark.tools.newtonsoftjson": {
@@ -1469,12 +1469,12 @@
       },
       "MessagePack.NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[4.0.1, )",
-        "resolved": "4.0.1",
-        "contentHash": "cw5OesO9k0GjPjAtzNu7sbF127z1QXhpS1IhVGkz/ci2GbYEwVIQSz1CeyetGtvEImGUfwYOg+J4xpROV8eY0g==",
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "2+GiqDRGpEC94IEPVyMusP6hhOZcnpqyLdzkfS7nz4gSHRIdSXoldGgimjFcUxladXCQui2FZPgzYWVU55iQZw==",
         "dependencies": {
-          "MessagePack": "4.1.1",
-          "NodaTime": "3.3.7"
+          "MessagePack": "4.1.2",
+          "NodaTime": "3.3.9"
         }
       },
       "Microsoft.ApplicationInsights": {
