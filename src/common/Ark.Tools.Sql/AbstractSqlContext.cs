@@ -53,6 +53,11 @@ public abstract class AbstractSqlContext<TTag> : ISqlContext<TTag>
         get
         {
             _ensureOpened();
+
+            // SqlClient drops an ended transaction from the command and runs it in autocommit, with no error.
+            if (_transaction.Connection is null)
+                throw new InvalidOperationException("The transaction has already ended, for example because the server rolled it back after an error. Use a new instance.");
+
             return _transaction;
         }
     }
