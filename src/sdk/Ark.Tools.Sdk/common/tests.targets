@@ -17,6 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsTestProject)' == 'true' and '$(EnableArkToolsMtpTestProfile)' != 'false'">
+    <!-- Ark.Tools repo: repeat each package and version in the root Directory.Packages.props, or Renovate leaves packages.lock.json stale. -->
     <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" IsImplicitlyDefined="true" PrivateAssets="all" Condition="'$(EnableArkToolsMtpCrashDump)' != 'false'" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" IsImplicitlyDefined="true" PrivateAssets="all" Condition="'$(EnableArkToolsMtpCodeCoverage)' != 'false'" />
     <PackageReference Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" IsImplicitlyDefined="true" PrivateAssets="all" Condition="'$(EnableArkToolsMtpHangDump)' != 'false'" />

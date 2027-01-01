@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UsingMicrosoftBuildSqlSdk)' != 'true'">
+    <!-- Ark.Tools repo: repeat each package and version in the root Directory.Packages.props, or Renovate leaves packages.lock.json stale. -->
     <PackageReference Include="Microsoft.Sbom.Targets" Version="4.1.13" IsImplicitlyDefined="true" PrivateAssets="all" Condition="'$(EnableArkToolsSbom)' != 'false'" />
     <PackageReference Include="Polyfill" Version="12.2.0" IsImplicitlyDefined="true" PrivateAssets="all" Condition="'$(EnableArkToolsPolyfill)' != 'false'" />
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" IsImplicitlyDefined="true" PrivateAssets="all" IncludeAssets="runtime;build;native;contentfiles;analyzers;buildtransitive" Condition="'$(EnableArkToolsBannedApi)' != 'false'" />
