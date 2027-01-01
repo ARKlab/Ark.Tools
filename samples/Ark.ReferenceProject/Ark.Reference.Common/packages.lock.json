@@ -32,9 +32,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.365, )",
-        "resolved": "3.0.365",
-        "contentHash": "E/jzsj29ebSvdGfuj+OmLXlTPhnYFqKpXAQp+xfbkhcYyOHb1RNsqJysFUFGw5amJiFkxO5boE94WU9Mi8wI9w=="
+        "requested": "[3.0.366, )",
+        "resolved": "3.0.366",
+        "contentHash": "PpIuZApgYT+mGQAiRukt28OVAP2SYwUNmSezlBqPCXNBdwmdg8FiFVuZPSN0XQN1+bACD+lP6eGDO1gUDuyUjg=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
