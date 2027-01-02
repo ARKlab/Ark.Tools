@@ -175,7 +175,7 @@
     <PackageVersion Include="Microsoft.Sbom.Targets" Version="4.1.13" />
     <PackageVersion Include="Polyfill" Version="12.2.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.366" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.367" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="ErrorProne.NET.CoreAnalyzers" Version="0.1.2" />
     <PackageVersion Include="ReferenceTrimmer" Version="3.5.14" />
